@@ -6,7 +6,7 @@ THE PIT sits at the centre, ringed by eight bays and the belt transport. The gal
 
 ## Contents
 
-- `ironhold-mecha-depot-ring.glb` — the model, in metres, Y-up: 108,632 vertices, 54,316 triangles, 4 materials, about 5.5 MB (5,804,204 bytes).
+- `ironhold-mecha-depot-ring.glb` — the model, in metres, Y-up: 108,632 vertices, 54,316 triangles, 4 materials, about 4.0 MB (4,031,440 bytes).
 - `ring-collision.json` — collision shapes, mech sizes and door-header clearance for gameplay.
 - `renders/` — 1600x1000 stills: `topdown`, `overview`, `overview2`, `eye-pit`, `eye-ring`, `eye-gallery`, `eye-construction`, `eye-maintenance`, `eye-staging`, `eye-practice`, `eye-armory`, `eye-warehouse`. `manifest.json` lists them.
 
@@ -17,6 +17,7 @@ THE PIT sits at the centre, ringed by eight bays and the belt transport. The gal
 | 1-3 | Geometry for the ring plan, signs and nameplates, six procedural textures with world-space UVs (tile sizes: floor and wall 4.0 m, mech armour 1.7 m, crates 1.5 m, hazard 1.15 m) |
 | 4 | Normal and roughness maps for the six textures, surface atlas and emissive atlas, 71 materials merged to 4 draw calls, per-vertex tangents, collision export, viewer camera buttons, load bar and texture switch, softer fill lights |
 | 5 | Smaller GLB: base, normal and roughness atlases embedded as JPEG (quality 90, 4:4:4) while the emissive atlas stays PNG, `COLOR_0` stored as normalized bytes, 16-bit indices. Size drops from 10.8 MB to 5.5 MB; renders stay the same |
+| 6 | Quantized mesh attributes (`KHR_mesh_quantization`: normalized 16-bit positions, 8-bit normals and tangents) and the shared viewer module with walk-through, labels, orbit, maps, quality panel, collision overlay and deep links. Size drops from 5.5 MB to 4.0 MB |
 
 ## Materials
 
@@ -59,10 +60,16 @@ npm run serve           # then open http://127.0.0.1:4180/ring-3d.html
 
 ## Viewer
 
-`ring-3d.html` shows 36 lights (one main lamp and two softer fill lamps per area).
+`ring-3d.html` uses the shared viewer module `level-viewer.mjs` with the config `ring-viewer.config.mjs` (cameras, lights, room and door labels, walkable shapes, spawn point). It shows 36 lights (one main lamp and two softer fill lamps per area).
 
-- Camera preset buttons along the bottom switch between the 12 cameras.
-- `Surface textures: on/off` turns the atlas base, normal and roughness maps off and on; signs, trims and glow lamps stay.
+- Camera preset buttons along the bottom switch between the 12 cameras (`[` and `]` cycle).
+- `Free orbit` (`o`): drag to rotate, wheel or pinch to zoom, shift-drag or right-drag to pan.
+- `Walk-through` (`w`): first-person at 1.7 m eye height; WASD or arrows move, Shift runs, drag or click to lock the mouse to look, Esc exits. Movement uses the collision shapes in `ring-collision.json` and the walkable shapes in the config; the pit floor is 0.9 m lower.
+- `Labels: on/off` (`l`): room, door and mech labels over the level. Click one to jump the camera to it and open an info card (area, centre, ceiling, size; door clear width and header height; mech height, width and radius).
+- `Surface textures: on/off` (`t`) and the Surface maps panel: base colour, normal, roughness and emissive maps switch separately, with a normal-strength slider (0 to 2).
+- Quality & speed panel: FPS, draw calls, triangles, and High / Medium / Low presets (shadows, pixel ratio, fill lamps).
+- `Collision: on/off` (`c`): wireframe overlay of collision boxes, oriented boxes, cylinders, arcs, walkable floor, door openings and mech clearance volumes.
 - A load bar shows progress while the GLB loads.
-- `?render=1` hides all overlays for headless stills; `?ui=1` forces them on; `?cam=eye-pit` picks a start camera.
-- Script hooks: `window.__setCam(name)`, `window.__setTextures(on)`, `window.__ready`, `window.__error`, `window.__camNames`.
+- `?render=1` hides all overlays for headless stills; `?ui=1` forces them on. Deep links: `?cam=`, `?mode=walk|orbit`, `?labels=0|1`, `?maps=base,normal,rough,emissive`, `?normal=1.5`, `?quality=high|medium|low`, `?collision=1`. The page updates the URL as state changes.
+- Keyboard: `h` hides or shows the HUD, `Esc` returns to the preset cameras.
+- Script hooks: `window.__setCam(name)`, `window.__setTextures(on)`, `window.__setMode('walk'|'orbit'|'cam')`, `window.__setLabels(on)`, `window.__setQuality(q)`, `window.__setCollision(on)`, `window.__state()`, `window.__walkState()`, `window.__ready`, `window.__error`, `window.__camNames`.

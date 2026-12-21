@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import sharp from 'sharp';
 
-/* Generic GLB writer for the Ring level. A material can carry
-   textures on baseColorTexture, emissiveTexture, normalTexture and
+/* Generic GLB writer shared by the ring and Hub & Spoke levels. A material can
+   carry textures on baseColorTexture, emissiveTexture, normalTexture and
    metallicRoughnessTexture, and per-vertex COLOR_0 colours (mat.vertexColor,
    from bag.col). Materials with mat.uvWorld get world-space tiled UVs (metres
    per tile) from vertex position and normal; other textured materials use the
@@ -14,7 +14,11 @@ import sharp from 'sharp';
      emissive atlas stay PNG.
    - COLOR_0 is stored as normalized bytes (4 per vertex, 0..1), a core glTF
      format, instead of 4 floats.
-   - Indices use 16 bits when a primitive has at most 65,535 vertices. */
+   - Indices use 16 bits when a primitive has at most 65,535 vertices.
+   - Mesh attributes are quantized with KHR_mesh_quantization: positions are
+     normalized 16-bit integers over one box that covers the whole level (the
+     node translation and uniform scale restore metres), normals and tangents
+     are normalized 8-bit integers. Vertex strides are padded to 4 bytes. */
 
 const ALIGN = 4;
 const pad = (n) => (ALIGN - (n % ALIGN)) % ALIGN;
@@ -38,10 +42,10 @@ export async function writeSceneGlb(file, prims, { generator = 'ring-3d builder'
   const images = [];
   const texByPath = new Map();
 
-  const addView = (buf, target) => {
+  const addView = (buf, target, extra = {}) => {
     const p = pad(binLen);
     if (p) { chunks.push(Buffer.alloc(p)); binLen += p; }
-    const view = { buffer: 0, byteOffset: binLen, byteLength: buf.length };
+    const view = { buffer: 0, byteOffset: binLen, byteLength: buf.length, ...extra };
     if (target) view.target = target;
     bufferViews.push(view);
     chunks.push(buf);
@@ -71,69 +75,103 @@ export async function writeSceneGlb(file, prims, { generator = 'ring-3d builder'
     return i;
   };
 
-  const primitives = [];
+  // one quantization box for the whole level: uniform scale keeps normals exact
+  const items = [];
+  let gmin = [Infinity, Infinity, Infinity], gmax = [-Infinity, -Infinity, -Infinity];
   for (const { bag, mat } of prims) {
     if (!bag || !bag.vertices) continue;
-    const pos = new Float32Array(bag.pos);
-    const nrm = new Float32Array(bag.nrm);
-    const wideIdx = bag.vertices > 65535;
-    const idx = wideIdx ? new Uint32Array(bag.idx) : new Uint16Array(bag.idx);
-    if (pos.length % 3 || nrm.length !== pos.length) throw new Error(`bad bag arrays in material ${mat.name}`);
-    let min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-    for (let i = 0; i < pos.length; i += 3) {
+    if (bag.pos.length % 3) throw new Error(`bad position array in material ${mat.name}`);
+    for (let i = 0; i < bag.pos.length; i += 3) {
       for (let k = 0; k < 3; k++) {
-        const v = pos[i + k];
+        const v = bag.pos[i + k];
         if (!Number.isFinite(v)) throw new Error(`non-finite vertex in ${mat.name}`);
-        if (v < min[k]) min[k] = v;
-        if (v > max[k]) max[k] = v;
+        if (v < gmin[k]) gmin[k] = v;
+        if (v > gmax[k]) gmax[k] = v;
       }
     }
-    const pv = addView(Buffer.from(pos.buffer, pos.byteOffset, pos.byteLength), 34962);
-    const nv = addView(Buffer.from(nrm.buffer, nrm.byteOffset, nrm.byteLength), 34962);
+    items.push({ bag, mat });
+  }
+  const center = gmin.map((v, k) => (v + gmax[k]) / 2);
+  const half = Math.max(0.001, ...gmin.map((v, k) => (gmax[k] - v) / 2), 0.5) * 1.0001;
+  const QQ = 32767, QB = 127;
+
+  const primitives = [];
+  for (const { bag, mat } of items) {
+    if (bag.nrm.length !== bag.pos.length) throw new Error(`bad normal array in material ${mat.name}`);
+    const n = bag.vertices;
+    // positions: normalized signed short, 4th slot padding, stride 8
+    const pos = new Int16Array(n * 4);
+    const qmin = [QQ, QQ, QQ], qmax = [-QQ, -QQ, -QQ];
+    for (let i = 0; i < n; i++) {
+      for (let k = 0; k < 3; k++) {
+        const q = Math.round(Math.max(-1, Math.min(1, (bag.pos[i * 3 + k] - center[k]) / half)) * QQ);
+        pos[i * 4 + k] = q;
+        if (q < qmin[k]) qmin[k] = q;
+        if (q > qmax[k]) qmax[k] = q;
+      }
+    }
+    const pv = addView(Buffer.from(pos.buffer, pos.byteOffset, pos.byteLength), 34962, { byteStride: 8 });
+    // normals: normalized signed byte, stride 4
+    const nrm = new Int8Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      for (let k = 0; k < 3; k++) {
+        nrm[i * 4 + k] = Math.round(Math.max(-1, Math.min(1, bag.nrm[i * 3 + k])) * QB);
+      }
+    }
+    const nv = addView(Buffer.from(nrm.buffer, nrm.byteOffset, nrm.byteLength), 34962, { byteStride: 4 });
+    const wideIdx = n > 65535;
+    const idx = wideIdx ? new Uint32Array(bag.idx) : new Uint16Array(bag.idx);
     const iv = addView(Buffer.from(idx.buffer, idx.byteOffset, idx.byteLength), 34963);
     const attributes = {
-      POSITION: addAccessor(pv, 5126, bag.vertices, 'VEC3', { min, max }),
-      NORMAL: addAccessor(nv, 5126, bag.vertices, 'VEC3'),
+      POSITION: addAccessor(pv, 5122, n, 'VEC3', {
+        normalized: true,
+        min: qmin, max: qmax,
+      }),
+      NORMAL: addAccessor(nv, 5120, n, 'VEC3', { normalized: true }),
     };
     if (mat.vertexColor) {
-      if (!bag.col || bag.col.length !== bag.vertices * 4) throw new Error(`missing vertex colours for material ${mat.name}`);
-      const col = new Uint8Array(bag.vertices * 4);
+      if (!bag.col || bag.col.length !== n * 4) throw new Error(`missing vertex colours for material ${mat.name}`);
+      const col = new Uint8Array(n * 4);
       for (let i = 0; i < col.length; i++) {
         const v = bag.col[i];
         if (!(v >= 0 && v <= 1)) throw new Error(`vertex colour out of 0..1 range in material ${mat.name}`);
         col[i] = Math.round(v * 255);
       }
       const cv = addView(Buffer.from(col.buffer, col.byteOffset, col.byteLength), 34962);
-      attributes.COLOR_0 = addAccessor(cv, 5121, bag.vertices, 'VEC4', { normalized: true });
+      attributes.COLOR_0 = addAccessor(cv, 5121, n, 'VEC4', { normalized: true });
     }
     if (mat.tangent) {
       if (!mat.normalTexture) throw new Error(`material ${mat.name} asks for tangents without a normal map`);
-      if (!bag.tan || bag.tan.length !== bag.vertices * 4) throw new Error(`missing tangents for material ${mat.name}`);
-      const tan = new Float32Array(bag.tan);
-      const tv = addView(Buffer.from(tan.buffer, tan.byteOffset, tan.byteLength), 34962);
-      attributes.TANGENT = addAccessor(tv, 5126, bag.vertices, 'VEC4');
+      if (!bag.tan || bag.tan.length !== n * 4) throw new Error(`missing tangents for material ${mat.name}`);
+      const tan = new Int8Array(n * 4);
+      for (let i = 0; i < tan.length; i++) {
+        tan[i] = Math.round(Math.max(-1, Math.min(1, bag.tan[i])) * QB);
+      }
+      const tv = addView(Buffer.from(tan.buffer, tan.byteOffset, tan.byteLength), 34962, { byteStride: 4 });
+      attributes.TANGENT = addAccessor(tv, 5120, n, 'VEC4', { normalized: true });
     }
     const usesTexture = !!(mat.texture || mat.emissiveTexture || mat.normalTexture || mat.roughnessTexture);
     if (usesTexture) {
       let uv;
       if (mat.uvWorld && mat.texture) {
-        uv = new Float32Array(bag.vertices * 2);
+        uv = new Float32Array(n * 2);
         const s = 1 / mat.uvWorld;
-        for (let i = 0; i < bag.vertices; i++) {
+        for (let i = 0; i < n; i++) {
           const p = i * 3;
-          const ax = Math.abs(nrm[p]), ay = Math.abs(nrm[p + 1]), az = Math.abs(nrm[p + 2]);
+          const ax = Math.abs(bag.nrm[p]), ay = Math.abs(bag.nrm[p + 1]), az = Math.abs(bag.nrm[p + 2]);
           let u, v;
-          if (ay >= ax && ay >= az) { u = pos[p] * s; v = pos[p + 2] * s; }
-          else if (ax >= az) { u = pos[p + 2] * s; v = pos[p + 1] * s; }
-          else { u = pos[p] * s; v = pos[p + 1] * s; }
-          uv[i * 2] = u; uv[i * 2 + 1] = v;
+          if (ay >= ax && ay >= az) { u = bag.pos[p] * s; v = bag.pos[p + 2] * s; }
+          else if (ax >= az) { u = bag.pos[p + 2] * s; v = bag.pos[p + 1] * s; }
+          else { u = bag.pos[p] * s; v = bag.pos[p + 1] * s; }
+          uv[i * 2] = u;
+          uv[i * 2 + 1] = v;
         }
       } else {
-        if (bag.uv.length !== bag.vertices * 2) throw new Error(`missing UVs for textured material ${mat.name}`);
+        if (bag.uv.length !== n * 2) throw new Error(`missing UVs for textured material ${mat.name}`);
         uv = new Float32Array(bag.uv);
       }
       const uvView = addView(Buffer.from(uv.buffer, uv.byteOffset, uv.byteLength), 34962);
-      attributes.TEXCOORD_0 = addAccessor(uvView, 5126, bag.vertices, 'VEC2');
+      attributes.TEXCOORD_0 = addAccessor(uvView, 5126, n, 'VEC2');
     }
     const indexAcc = addAccessor(iv, wideIdx ? 5125 : 5123, bag.idx.length, 'SCALAR');
 
@@ -152,18 +190,10 @@ export async function writeSceneGlb(file, prims, { generator = 'ring-3d builder'
       base[3] = mat.alpha;
       material.alphaMode = 'BLEND';
     }
-    if (mat.texture) {
-      material.pbrMetallicRoughness.baseColorTexture = { index: addTexture(mat.texture), texCoord: 0 };
-    }
-    if (mat.emissiveTexture) {
-      material.emissiveTexture = { index: addTexture(mat.emissiveTexture), texCoord: 0 };
-    }
-    if (mat.roughnessTexture) {
-      material.pbrMetallicRoughness.metallicRoughnessTexture = { index: addTexture(mat.roughnessTexture), texCoord: 0 };
-    }
-    if (mat.normalTexture) {
-      material.normalTexture = { index: addTexture(mat.normalTexture), texCoord: 0, scale: mat.normalScale ?? 1 };
-    }
+    if (mat.texture) material.pbrMetallicRoughness.baseColorTexture = { index: addTexture(mat.texture), texCoord: 0 };
+    if (mat.emissiveTexture) material.emissiveTexture = { index: addTexture(mat.emissiveTexture), texCoord: 0 };
+    if (mat.roughnessTexture) material.pbrMetallicRoughness.metallicRoughnessTexture = { index: addTexture(mat.roughnessTexture), texCoord: 0 };
+    if (mat.normalTexture) material.normalTexture = { index: addTexture(mat.normalTexture), texCoord: 0, scale: mat.normalScale ?? 1 };
     materials.push(material);
     primitives.push({
       attributes,
@@ -182,9 +212,11 @@ export async function writeSceneGlb(file, prims, { generator = 'ring-3d builder'
 
   const gltf = {
     asset: { version: '2.0', generator },
+    extensionsUsed: ['KHR_mesh_quantization'],
+    extensionsRequired: ['KHR_mesh_quantization'],
     scene: 0,
     scenes: [{ nodes: [0], name }],
-    nodes: [{ mesh: 0, name }],
+    nodes: [{ mesh: 0, name, translation: center, scale: [half, half, half] }],
     meshes: [{ name, primitives }],
     materials,
     accessors,

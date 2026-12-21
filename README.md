@@ -54,10 +54,10 @@ All lore, maps, sessions and 3D work must follow this layout.
 
 The 3D level follows the ring floorplan above: THE PIT at the centre, eight bays and the belt transport ring around it, the construction and maintenance work areas and the gallery on the left, the staging hall with three cranes, the practice lane, the armory workshop and vault and the warehouse on the right, and two opposing red arena blast doors at the top and bottom.
 
-- Model: `worldsmith/mecha-depot/3d-ring/ironhold-mecha-depot-ring.glb` — metres, Y-up, 54k triangles, footprint 108 m by 62 m, 4 materials from 71 source materials (about 5.5 MB). Textures, normal maps and roughness maps sit in base, normal, roughness and emissive atlases. The GLB embeds the base, normal and roughness atlases as JPEG and the flat emissive atlas as PNG.
+- Model: `worldsmith/mecha-depot/3d-ring/ironhold-mecha-depot-ring.glb` — metres, Y-up, 54k triangles, footprint 108 m by 62 m, 4 materials from 71 source materials (about 4.0 MB). Textures, normal maps and roughness maps sit in base, normal, roughness and emissive atlases. The GLB embeds the base, normal and roughness atlases as JPEG and the flat emissive atlas as PNG; mesh attributes are quantized with `KHR_mesh_quantization`.
 - Renders: `worldsmith/mecha-depot/3d-ring/renders/` — 1600x1000 stills (`topdown`, `overview`, `overview2`, and nine eye-level views); `manifest.json` lists them.
 - Collision data: `worldsmith/mecha-depot/3d-ring/ring-collision.json` — collision shapes in the walking band, 20 mechs with size, and door-header clearance (tallest mech 5.0 m under the 5.3 m headers).
-- Viewer: `ring-3d.html`. It has 12 camera preset buttons, a load bar, a surface texture switch and 3 lights per area. Run `npm run serve`, then open `http://127.0.0.1:4180/ring-3d.html` (`?cam=eye-pit` picks a camera).
+- Viewer: `ring-3d.html` — 12 camera presets, free orbit and zoom, first-person walk-through with collision, room / door / mech labels with click-to-jump info cards, per-map texture switches and normal strength, quality and speed panel, collision debug overlay, deep links. Both levels share one module (`level-viewer.mjs`) and one small config each (`ring-viewer.config.mjs`, `hubspoke-viewer.config.mjs`); `index.html` is the start page. Run `npm run serve`, then open `http://127.0.0.1:4180/` or `http://127.0.0.1:4180/ring-3d.html` (`?cam=eye-pit` picks a camera, `?mode=walk` starts in walk-through).
 - Signs and nameplates in `assets/ring/` carry the numbers and names from the floorplan key.
 
 Rebuild, validate and render with one command: `npm run ring:all`. The render step starts the local server itself. The same steps with bun:
@@ -105,7 +105,7 @@ Status: the images are attached to both the live WorldSmith entries and the matc
 | `worldsmith/mecha-depot/images/` | Images saved in WorldSmith |
 | `worldsmith/mecha-depot/index.json`, `manifest.json` | Export index: item ids, types, file names |
 | `worldsmith/mecha-depot/3d-ring/` | Ring 3D level (layout of record): GLB and renders |
-| `ring-3d.html`, `serve.mjs` | Viewer for the ring 3D level (run `bun serve.mjs`, then open `http://127.0.0.1:4180/ring-3d.html`) |
+| `ring-3d.html`, `hubspoke-3d.html`, `level-viewer.mjs`, `ring-viewer.config.mjs`, `hubspoke-viewer.config.mjs`, `index.html`, `serve.mjs` | Shared level viewer, per-level configs, start page (run `npm run serve`, then open `http://127.0.0.1:4180/`) |
 | `build-ring3d.mjs`, `render-ring.mjs`, `ring-glb.mjs`, `ring-textures.mjs`, `yard3d-geom.mjs`, `validate-glb.mjs` | Scripts that build, render and check the ring 3D level |
 | `assets/ring/` | Area signs, mech nameplates and textures for the ring 3D level |
 | `worldsmith/mecha-depot/3d/` | Superseded Hub & Spoke 3D level: GLB, gameplay data (`hubspoke-gameplay.json`), renders, `PIPELINE.md` (reference only) |
