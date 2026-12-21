@@ -2,15 +2,20 @@ import fs from 'node:fs';
 import path from 'node:path';
 import sharp from 'sharp';
 
-/* Procedural PNG textures for the Ring level (pass 3).
+/* Procedural PNG textures for the Ring level (pass 3 + pass 4 maps).
    Every texture is 512x512, seamless, and built from deterministic hash noise
    so repeated builds give the same files. UVs are applied in world metres by
-   ring-glb.mjs (mat.uvWorld), so one tile covers a fixed floor/wall area. */
+   the builder (mat.uvWorld), so one tile covers a fixed floor/wall area.
+   For each base colour map this module also writes:
+     <name>_n.png  tangent-space normal map from the luminance height
+     <name>_r.png  metallic-roughness map (G = roughness, B = 255 so the
+                   material metallicFactor still applies, R unused) */
 
 const N = 512;
 const TEX_DIR = 'assets/ring/tex';
 
 const clampByte = (v) => Math.max(0, Math.min(255, Math.round(v)));
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
 function hash(ix, iy, seed) {
   let h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 1442695041)) | 0;
@@ -57,6 +62,8 @@ function boltShade(l, lu, lv, panelPx, inset, radius) {
   return l;
 }
 
+const NORMAL_STRENGTH = 2.6;
+
 async function writeTex(name, fn) {
   const data = Buffer.alloc(N * N * 3);
   for (let y = 0; y < N; y++) {
@@ -66,17 +73,58 @@ async function writeTex(name, fn) {
       data[i] = clampByte(c[0]); data[i + 1] = clampByte(c[1]); data[i + 2] = clampByte(c[2]);
     }
   }
-  const file = path.join(TEX_DIR, `${name}.png`);
-  await sharp(data, { raw: { width: N, height: N, channels: 3 } }).png({ compressionLevel: 9 }).toFile(file);
-  return file;
+  const baseFile = path.join(TEX_DIR, `${name}.png`);
+  await sharp(data, { raw: { width: N, height: N, channels: 3 } }).png({ compressionLevel: 9 }).toFile(baseFile);
+
+  // luminance height, relative to the texture mean so tinted maps keep contrast
+  const lum = new Float32Array(N * N);
+  let sum = 0;
+  for (let i = 0; i < N * N; i++) {
+    const l = (0.299 * data[i * 3] + 0.587 * data[i * 3 + 1] + 0.114 * data[i * 3 + 2]) / 255;
+    lum[i] = l; sum += l;
+  }
+  const mean = sum / (N * N) || 1;
+  const rel = new Float32Array(N * N);
+  for (let i = 0; i < N * N; i++) rel[i] = lum[i] / mean;
+
+  // normal map: n = normalize(-dh/du, +dh/dv, 1); v runs down the PNG rows
+  const nrm = Buffer.alloc(N * N * 3);
+  const rgh = Buffer.alloc(N * N * 3);
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const i = (y * N + x) * 3;
+      const l = rel[y * N + wrap(x - 1, N)], r = rel[y * N + wrap(x + 1, N)];
+      const u = rel[wrap(y - 1, N) * N + x], d = rel[wrap(y + 1, N) * N + x];
+      const gx = (r - l) * 0.5, gy = (d - u) * 0.5;
+      let nx = -gx * NORMAL_STRENGTH, ny = gy * NORMAL_STRENGTH, nz = 1;
+      const len = Math.hypot(nx, ny, nz) || 1;
+      nx /= len; ny /= len; nz /= len;
+      nrm[i] = clampByte((nx * 0.5 + 0.5) * 255);
+      nrm[i + 1] = clampByte((ny * 0.5 + 0.5) * 255);
+      nrm[i + 2] = clampByte((nz * 0.5 + 0.5) * 255);
+      // rough: dark seams and grime are rougher, bright tread and plate faces smoother
+      const rough = clamp01(0.68 + (1 - rel[y * N + x]) * 0.45); // 0.25..0.98 range below
+      const g = clampByte(clamp01(rough < 0.25 ? 0.25 : rough > 0.98 ? 0.98 : rough) * 255);
+      rgh[i] = 255; rgh[i + 1] = g; rgh[i + 2] = 255;
+    }
+  }
+  const normalFile = path.join(TEX_DIR, `${name}_n.png`);
+  const roughFile = path.join(TEX_DIR, `${name}_r.png`);
+  await sharp(nrm, { raw: { width: N, height: N, channels: 3 } }).png({ compressionLevel: 9 }).toFile(normalFile);
+  await sharp(rgh, { raw: { width: N, height: N, channels: 3 } }).png({ compressionLevel: 9 }).toFile(roughFile);
+  return { base: baseFile, normal: normalFile, rough: roughFile };
 }
 
 export async function makeTextures() {
   fs.mkdirSync(TEX_DIR, { recursive: true });
-  const out = {};
+  const maps = { base: {}, normal: {}, rough: {} };
+  const tex = async (name, fn) => {
+    const r = await writeTex(name, fn);
+    maps.base[name] = r.base; maps.normal[name] = r.normal; maps.rough[name] = r.rough;
+  };
 
   // deck floor: 2x2 concrete/metal plates per tile, seams, bolts, grime
-  out.floor_deck = await writeTex('floor_deck', (u, v, x, y) => {
+  await tex('floor_deck', (u, v, x, y) => {
     const du = seamDist(u, 0.5) * N, dv = seamDist(v, 0.5) * N;
     const seam = Math.min(du, dv);
     const grunge = fbm(u, v, 3, 11, 4);
@@ -92,7 +140,7 @@ export async function makeTextures() {
   });
 
   // wall cladding: staggered panels with seams, rivet rows and wear
-  out.wall_panel = await writeTex('wall_panel', (u, v, x, y) => {
+  await tex('wall_panel', (u, v, x, y) => {
     const band = Math.floor(v * 3);
     const lv = (v * 3) % 1;
     const dv = Math.min(lv, 1 - lv) * (N / 3);
@@ -112,7 +160,7 @@ export async function makeTextures() {
   });
 
   // crate wood: four horizontal planks per tile, grain, gaps and nails
-  out.crate_wood = await writeTex('crate_wood', (u, v, x, y) => {
+  await tex('crate_wood', (u, v, x, y) => {
     const planks = 4;
     const pv = v * planks;
     const pi = Math.floor(pv);
@@ -133,7 +181,7 @@ export async function makeTextures() {
   });
 
   // metal crate: painted steel plates with diamond tread and rivets
-  out.crate_metal = await writeTex('crate_metal', (u, v, x, y) => {
+  await tex('crate_metal', (u, v, x, y) => {
     const du = seamDist(u, 0.5) * N, dv = seamDist(v, 0.5) * N;
     const seam = Math.min(du, dv);
     let l = 0.9 + (fbm(u, v, 3, 511, 4) - 0.5) * 0.16 + (fbm(u, v, 22, 541, 3) - 0.5) * 0.08;
@@ -147,7 +195,7 @@ export async function makeTextures() {
   });
 
   // hazard stripes: diagonal yellow / black bands with worn paint
-  out.hazard_stripes = await writeTex('hazard_stripes', (u, v, x, y) => {
+  await tex('hazard_stripes', (u, v, x, y) => {
     const s = (x + y) % 128;
     const isYellow = s < 64;
     const wear = fbm(u, v, 4, 303, 4);
@@ -163,7 +211,7 @@ export async function makeTextures() {
   });
 
   // mech armor: light neutral plate so material base colour keeps the paint job
-  out.mech_armor = await writeTex('mech_armor', (u, v, x, y) => {
+  await tex('mech_armor', (u, v, x, y) => {
     const du = seamDist(u, 0.5) * N, dv = seamDist(v, 0.5) * N;
     const seam = Math.min(du, dv);
     let l = 0.93 + (fbm(u, v, 3, 401, 4) - 0.5) * 0.14 + (fbm(u, v, 26, 433, 3) - 0.5) * 0.07 + (hash(x, y, 19) - 0.5) * 0.03;
@@ -178,5 +226,5 @@ export async function makeTextures() {
     return [l * 0.97 * 255, l * 0.99 * 255, l * 1.02 * 255];
   });
 
-  return out;
+  return maps;
 }

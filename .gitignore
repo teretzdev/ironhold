@@ -17,6 +17,7 @@
 !/render-hubspoke.mjs
 !/render-ring.mjs
 !/ring-3d.html
+!/ring-atlas.mjs
 !/ring-glb.mjs
 !/ring-textures.mjs
 !/serve.mjs

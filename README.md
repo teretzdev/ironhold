@@ -54,17 +54,20 @@ All lore, maps, sessions and 3D work must follow this layout.
 
 The 3D level follows the ring floorplan above: THE PIT at the centre, eight bays and the belt transport ring around it, the construction and maintenance work areas and the gallery on the left, the staging hall with three cranes, the practice lane, the armory workshop and vault and the warehouse on the right, and two opposing red arena blast doors at the top and bottom.
 
-- Model: `worldsmith/mecha-depot/3d-ring/ironhold-mecha-depot-ring.glb` — metres, Y-up, 54k triangles, footprint 108 m by 62 m.
-- Renders: `worldsmith/mecha-depot/3d-ring/renders/` — 1600x1000 stills (`topdown`, `overview`, `overview2`, and ten eye-level views); `manifest.json` lists them.
-- Viewer: `ring-3d.html`. Run `bun serve.mjs`, then open `http://127.0.0.1:4180/ring-3d.html` (add `?cam=eye-pit&ui=1` to pick a camera and show the title).
+- Model: `worldsmith/mecha-depot/3d-ring/ironhold-mecha-depot-ring.glb` — metres, Y-up, 54k triangles, footprint 108 m by 62 m, 4 materials from 71 source materials (about 11.3 MB). Textures, normal maps and roughness maps sit in base, normal, roughness and emissive atlases.
+- Renders: `worldsmith/mecha-depot/3d-ring/renders/` — 1600x1000 stills (`topdown`, `overview`, `overview2`, and nine eye-level views); `manifest.json` lists them.
+- Collision data: `worldsmith/mecha-depot/3d-ring/ring-collision.json` — collision shapes in the walking band, 20 mechs with size, and door-header clearance (tallest mech 5.0 m under the 5.3 m headers).
+- Viewer: `ring-3d.html`. It has 12 camera preset buttons, a load bar, a surface texture switch and 3 lights per area. Run `npm run serve`, then open `http://127.0.0.1:4180/ring-3d.html` (`?cam=eye-pit` picks a camera).
 - Signs and nameplates in `assets/ring/` carry the numbers and names from the floorplan key.
 
-Rebuild and render:
+Rebuild, validate and render with one command: `npm run ring:all`. The render step starts the local server itself. The same steps with bun:
 
     bun build-ring3d.mjs
-    PORT=4180 bun serve.mjs          # in another terminal
+    PORT=4180 bun serve.mjs          # in another terminal, only if you want to render by hand
     bun render-ring.mjs
     bun validate-glb.mjs worldsmith/mecha-depot/3d-ring/ironhold-mecha-depot-ring.glb
+
+Details are in `worldsmith/mecha-depot/3d-ring/README.md`.
 
 ## Superseded: the hub-and-spoke layout
 

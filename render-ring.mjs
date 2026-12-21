@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Render stills of the Ring 3D level from ring-3d.html over headless Chrome CDP.
-// Needs `node serve.mjs` on http://127.0.0.1:4180 (or RENDER_BASE).
+// Starts `node serve.mjs` itself when nothing answers at http://127.0.0.1:4180 (or RENDER_BASE).
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -69,6 +69,10 @@ async function launchChrome() {
     'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
     'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
     'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
   ].filter(Boolean);
   const exe = candidates.find((p) => fs.existsSync(p));
   if (!exe) throw new Error('No Chrome or Edge found. Set CHROME_PATH.');
@@ -95,9 +99,29 @@ async function launchChrome() {
   return { proc, userDir, wsUrl, exe };
 }
 
+// start the local server when it is not already answering; returns the child process or null
+async function ensureServer() {
+  try { await httpGet(`${BASE}/ring-3d.html?render=1`); return null; }
+  catch {
+    const u = new URL(BASE);
+    if (!/^(127\.0\.0\.1|localhost)$/.test(u.hostname)) {
+      throw new Error(`No server at ${BASE}. Start it with: node serve.mjs`);
+    }
+    const child = spawn(process.execPath, ['serve.mjs'], {
+      cwd: ROOT, stdio: 'ignore', windowsHide: true, env: { ...process.env, PORT: u.port || '4180' },
+    });
+    for (let i = 0; i < 40; i++) {
+      await sleep(250);
+      try { await httpGet(`${BASE}/ring-3d.html?render=1`); console.log(`started serve.mjs on ${BASE}`); return child; }
+      catch {}
+    }
+    try { child.kill(); } catch {}
+    throw new Error(`serve.mjs did not answer at ${BASE}`);
+  }
+}
+
 async function main() {
-  try { await httpGet(`${BASE}/ring-3d.html?render=1`); }
-  catch (e) { throw new Error(`Local server is not answering at ${BASE}. Start it with: node serve.mjs (${e.message})`); }
+  const ownServer = await ensureServer();
   fs.mkdirSync(OUT, { recursive: true });
   const chrome = await launchChrome();
   const devPort = new URL(chrome.wsUrl).port;
@@ -131,9 +155,9 @@ async function main() {
       if (state && (state.ready || state.error)) break;
       await sleep(250);
     }
-    if (!state || state.error) {
+    if (!state || state.error || !state.ready) {
       const log = (cdp.events || []).slice(-10).join(' | ');
-      throw new Error(`render page failed: ${state?.error || 'timeout after 120 s'}${log ? '; page log: ' + log : ''}`);
+      throw new Error(`render page failed: ${state?.error || 'not ready after 120 s'}${log ? '; page log: ' + log : ''}`);
     }
     console.log(`page ready in ${((Date.now() - started) / 1000).toFixed(1)} s`);
     const renders = [];
@@ -161,6 +185,7 @@ async function main() {
     try { chrome.proc.kill(); } catch {}
     await sleep(250);
     try { fs.rmSync(chrome.userDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}
+    if (ownServer) { try { ownServer.kill(); } catch {} }
   }
 }
 

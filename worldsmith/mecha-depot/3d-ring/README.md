@@ -4,5 +4,64 @@ The model and renders in this folder follow the layout of record: the ring floor
 
 THE PIT sits at the centre, ringed by eight bays and the belt transport. The gallery, construction work area and maintenance work area are on the left; the staging hall with three cranes, the practice lane, the armory workshop and vault, the warehouse and the NE storage bay are on the right; two opposing red arena blast doors open onto THE PIT at the top and bottom.
 
-- `ironhold-mecha-depot-ring.glb` — the model, in metres, Y-up.
+## Contents
+
+- `ironhold-mecha-depot-ring.glb` — the model, in metres, Y-up: 108,632 vertices, 54,316 triangles, 4 materials, about 11.3 MB.
+- `ring-collision.json` — collision shapes, mech sizes and door-header clearance for gameplay.
 - `renders/` — 1600x1000 stills: `topdown`, `overview`, `overview2`, `eye-pit`, `eye-ring`, `eye-gallery`, `eye-construction`, `eye-maintenance`, `eye-staging`, `eye-practice`, `eye-armory`, `eye-warehouse`. `manifest.json` lists them.
+
+## Passes
+
+| Pass | What it added |
+| --- | --- |
+| 1-3 | Geometry for the ring plan, signs and nameplates, six procedural textures with world-space UVs (tile sizes: floor and wall 4.0 m, mech armour 1.7 m, crates 1.5 m, hazard 1.15 m) |
+| 4 | Normal and roughness maps for the six textures, surface atlas and emissive atlas, 71 materials merged to 4 draw calls, per-vertex tangents, collision export, viewer camera buttons, load bar and texture switch, softer fill lights |
+
+## Materials
+
+| Material | Source materials | Maps |
+| --- | --- | --- |
+| `ring_world` | 10 floors, corridor floor, 2 walls, 3 crates, hazard, 7 mech armours | base + normal + roughness atlas |
+| `ring_emissive` | 10 zone trims, `trim_2_glow`, `screen`, `lamp`, `spark`, `door_red`, 10 signs, 13 nameplates | emissive atlas |
+| `ring_solids` | `ground`, `concrete`, `metal`, `metal_dark`, `hazard_dark`, `rock`, `panel`, `pipe`, `belt` | none (vertex colour only) |
+| `glass` | display-case glass, kept separate because it is translucent | none (alpha blend) |
+
+Base textures and colours are stored as per-vertex colour (`COLOR_0`) that multiplies the base atlas. The surface atlas is 2048x1024 (six 504 px cells at 512 px pitch with a 4 px wrapped gutter); the emissive atlas is 4096x2048. The Khronos validator reports 0 errors, 0 warnings, 0 infos, 0 hints.
+
+## Collision export
+
+`ring-collision.json` is written by `build-ring3d.mjs` on every build. Units are metres; +Y is up; the floor is y = 0.
+
+| Field | Content |
+| --- | --- |
+| `doorHeaderY` | 5.3 m, the underside of every door header |
+| `clearance` | Tallest and widest mech, height margin, `mechsPassDoorHeaders` |
+| `mechs` | Every mech: centre, height, max radius, width (turning circle), part count |
+| `collision` | Blockers that cross the walking band y = 0.05..2.6 m: axis-aligned boxes, oriented boxes (OBBs), cylinders, round-wall arcs. Overhead parts (headers, trusses, lights) are left out |
+
+Walkable areas and room-to-room links are not exported; the areas are hand-built, so use the wall and portal collision shapes to place them.
+
+## Commands
+
+From the repo root:
+
+```
+npm install
+npm run ring:build      # textures, atlases, GLB, ring-collision.json
+npm run ring:validate   # Khronos glTF validator on the GLB
+npm run ring:render     # 12 stills into renders/ (starts serve.mjs itself)
+npm run ring:all        # build + validate + render
+npm run serve           # then open http://127.0.0.1:4180/ring-3d.html
+```
+
+`CHROME_PATH` picks a browser for the renders. `RENDER_BASE` overrides the server URL.
+
+## Viewer
+
+`ring-3d.html` shows 36 lights (one main lamp and two softer fill lamps per area).
+
+- Camera preset buttons along the bottom switch between the 12 cameras.
+- `Surface textures: on/off` turns the atlas base, normal and roughness maps off and on; signs, trims and glow lamps stay.
+- A load bar shows progress while the GLB loads.
+- `?render=1` hides all overlays for headless stills; `?ui=1` forces them on; `?cam=eye-pit` picks a start camera.
+- Script hooks: `window.__setCam(name)`, `window.__setTextures(on)`, `window.__ready`, `window.__error`, `window.__camNames`.

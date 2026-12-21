@@ -9,10 +9,31 @@
   #title { position: fixed; left: 18px; top: 14px; color: #eaf4f8; font: 700 15px/1.2 "Segoe UI", Arial, sans-serif; letter-spacing: .04em; text-shadow: 0 1px 4px #000; pointer-events: none; display: none; }
   #title small { display: block; margin-top: 4px; color: #7fb6ca; font: 400 11px ui-monospace, Consolas, monospace; letter-spacing: .02em; }
   body.ui #title { display: block; }
+
+  #hud { position: fixed; left: 18px; right: 18px; bottom: 14px; display: none; align-items: flex-end; justify-content: space-between; gap: 12px; pointer-events: none; }
+  body.ui #hud { display: flex; }
+  #cams { display: flex; flex-wrap: wrap; gap: 6px; pointer-events: auto; }
+  #cams button, #texbtn {
+    font: 600 12px/1 "Segoe UI", Arial, sans-serif; color: #d7e8f0; background: rgba(10, 18, 24, .82);
+    border: 1px solid #2a3d4d; border-radius: 6px; padding: 7px 10px; cursor: pointer;
+  }
+  #cams button:hover, #texbtn:hover { border-color: #7fb6ca; color: #fff; }
+  #cams button.active { background: #ff9f1c; border-color: #ff9f1c; color: #081016; }
+  #texbtn { pointer-events: auto; white-space: nowrap; }
+  #texbtn.off { border-color: #8e3b3b; color: #fb7185; }
+
+  #load { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(7, 12, 18, .72); z-index: 5; }
+  #load.done { display: none; }
+  body:not(.ui) #load { display: none; }
+  #loadbox { width: 280px; color: #eaf4f8; font: 600 13px/1.3 "Segoe UI", Arial, sans-serif; text-align: center; }
+  #loadbar { margin-top: 10px; height: 8px; border-radius: 4px; background: #14222c; border: 1px solid #2a3d4d; overflow: hidden; }
+  #loadfill { display: block; height: 100%; width: 0%; background: #ff9f1c; transition: width .12s linear; }
 </style>
 </head>
 <body>
 <div id="title">IRONHOLD MECHA DEPOT - RING LEVEL<small>THE PIT / 8 bays / belt / floorplan of record</small></div>
+<div id="hud"><div id="cams"></div><button id="texbtn" type="button">Surface textures: on</button></div>
+<div id="load"><div id="loadbox"><span id="loadtxt">Loading level ...</span><div id="loadbar"><i id="loadfill"></i></div></div></div>
 <script type="importmap">
 { "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }
 </script>
@@ -21,7 +42,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const params = new URLSearchParams(location.search);
-if (params.get('ui') === '1') document.body.classList.add('ui');
+// render=1 (headless stills) hides every overlay; ui=1 forces it on
+if (params.get('render') !== '1' || params.get('ui') === '1') document.body.classList.add('ui');
 
 const W = () => window.innerWidth || 1600;
 const H = () => window.innerHeight || 1000;
@@ -65,6 +87,7 @@ const rim = new THREE.DirectionalLight(0xffb066, 0.55);
 rim.position.set(15, 30, -90);
 scene.add(rim);
 
+// one main lamp per area + two softer fill lamps placed off-centre in each area
 const ZONE_LIGHTS = [
   { p: [0, 4.4, 0], c: 0xff9f1c, i: 190 },       // THE PIT
   { p: [-44, 4.6, 0], c: 0x38bdf8, i: 130 },     // Gallery
@@ -79,10 +102,17 @@ const ZONE_LIGHTS = [
   { p: [0, 4.0, -24], c: 0xf43f5e, i: 90 },      // Arena doors
   { p: [0, 4.0, 24], c: 0xf43f5e, i: 90 },
 ];
+const ZONE_FILL_OFFSETS = [[-6.5, -6.0, 40], [6.5, 6.0, 40]];
 for (const l of ZONE_LIGHTS) {
-  const pl = new THREE.PointLight(l.c, l.i, 44, 2);
-  pl.position.set(...l.p);
-  scene.add(pl);
+  const main = new THREE.PointLight(l.c, l.i, 44, 2);
+  main.position.set(...l.p);
+  scene.add(main);
+  const soft = new THREE.Color(l.c).lerp(new THREE.Color(0xffffff), 0.35);
+  for (const [ox, oz, inten] of ZONE_FILL_OFFSETS) {
+    const fl = new THREE.PointLight(soft, inten, 28, 2);
+    fl.position.set(l.p[0] + ox, Math.min(l.p[1] - 0.4, 4.4), l.p[2] + oz);
+    scene.add(fl);
+  }
 }
 
 const CAMS = {
@@ -173,16 +203,52 @@ const CAMS = {
     return cam;
   },
 };
+const CAM_LABELS = {
+  topdown: 'Top-down', overview: 'Overview', overview2: 'Overview 2',
+  'eye-pit': 'The Pit', 'eye-ring': 'Bay ring', 'eye-gallery': 'Gallery', 'eye-construction': 'Construction',
+  'eye-maintenance': 'Maintenance', 'eye-staging': 'Staging & cranes', 'eye-practice': 'Practice lane',
+  'eye-armory': 'Armory', 'eye-warehouse': 'Warehouse',
+};
 
 let current = 'overview';
 let model = null;
+const camButtons = new Map();
+for (const name of Object.keys(CAMS)) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = CAM_LABELS[name] || name;
+  b.addEventListener('click', () => renderCam(name));
+  document.getElementById('cams').appendChild(b);
+  camButtons.set(name, b);
+}
+const texBtn = document.getElementById('texbtn');
 function renderCam(name) {
   current = name;
+  for (const [n, b] of camButtons) b.classList.toggle('active', n === name);
   const cam = (CAMS[name] || CAMS.overview)();
   renderer.render(scene, cam);
 }
 window.__setCam = (name) => { renderCam(name); return true; };
 window.__camNames = Object.keys(CAMS);
+
+// surface texture switch: turns the atlas base, normal and roughness maps off/on
+const textured = new Set();
+let texturesOn = true;
+function applyTextures(on) {
+  for (const m of textured) {
+    const saved = m.userData.savedMaps;
+    m.map = on ? saved.map : null;
+    m.normalMap = on ? saved.normalMap : null;
+    m.roughnessMap = on ? saved.roughnessMap : null;
+    m.needsUpdate = true;
+  }
+  texturesOn = on;
+  texBtn.textContent = `Surface textures: ${on ? 'on' : 'off'}`;
+  texBtn.classList.toggle('off', !on);
+  if (model) renderCam(current);
+}
+texBtn.addEventListener('click', () => applyTextures(!texturesOn));
+window.__setTextures = (on) => { applyTextures(!!on); return true; };
 
 function onResize() {
   renderer.setSize(W(), H());
@@ -190,20 +256,46 @@ function onResize() {
 }
 addEventListener('resize', onResize);
 
+const loadEl = document.getElementById('load');
+const loadTxt = document.getElementById('loadtxt');
+const loadFill = document.getElementById('loadfill');
+function setProgress(loaded, total) {
+  if (total > 0) {
+    const pct = Math.max(0, Math.min(100, Math.round((loaded / total) * 100)));
+    loadTxt.textContent = `Loading level ${pct}%`;
+    loadFill.style.width = `${pct}%`;
+  } else {
+    loadTxt.textContent = `Loading level ${(loaded / 1048576).toFixed(1)} MB`;
+  }
+}
+
 new GLTFLoader().load('/worldsmith/mecha-depot/3d-ring/ironhold-mecha-depot-ring.glb', (gltf) => {
   model = gltf.scene;
   model.traverse((o) => {
     if (o.isMesh) {
       o.castShadow = true;
       o.receiveShadow = true;
-      if (o.material && o.material.map) o.material.map.anisotropy = 4;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) {
+        if (!m) continue;
+        if (m.map) m.map.anisotropy = 4;
+        if (m.map && m.normalMap && !m.userData.savedMaps) {
+          m.userData.savedMaps = { map: m.map, normalMap: m.normalMap, roughnessMap: m.roughnessMap };
+          textured.add(m);
+        }
+      }
     }
   });
   scene.add(model);
+  setProgress(1, 1);
+  loadEl.classList.add('done');
   renderCam(params.get('cam') || 'overview');
   window.__ready = true;
-}, undefined, (err) => {
+}, (ev) => {
+  setProgress(ev.loaded || 0, ev.total || 0);
+}, (err) => {
   window.__error = String(err && err.message || err);
+  loadTxt.textContent = 'Load failed';
   console.error(err);
 });
 </script>

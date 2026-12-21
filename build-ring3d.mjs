@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import { Bag } from './yard3d-geom.mjs';
 import { writeSceneGlb } from './ring-glb.mjs';
 import { makeTextures } from './ring-textures.mjs';
+import { EMIS, atlasUV, buildTexAtlas, buildEmissiveAtlas, emissiveSwatch } from './ring-atlas.mjs';
 
 /* Build the IRONHOLD MECHA DEPOT ring level from the layout of record
    (worldsmith/mecha-depot/layout/ironhold-floorplan-topdown.png), in metres,
@@ -15,6 +16,14 @@ import { makeTextures } from './ring-textures.mjs';
 const OUT_DIR = 'worldsmith/mecha-depot/3d-ring';
 const ASSET_DIR = 'assets/ring';
 const GLB_FILE = path.join(OUT_DIR, 'ironhold-mecha-depot-ring.glb');
+const COLLISION_FILE = path.join(OUT_DIR, 'ring-collision.json');
+const ATLAS_DIR = 'assets/ring/tex';
+const ATLAS_FILES = {
+  base: path.join(ATLAS_DIR, 'atlas_base.png'),
+  normal: path.join(ATLAS_DIR, 'atlas_normal.png'),
+  rough: path.join(ATLAS_DIR, 'atlas_rough.png'),
+  emissive: path.join(ATLAS_DIR, 'atlas_emissive.png'),
+};
 fs.mkdirSync(OUT_DIR, { recursive: true });
 fs.mkdirSync(ASSET_DIR, { recursive: true });
 
@@ -89,7 +98,7 @@ const TEX = await makeTextures();
 const brighten = (b, k) => [Math.min(1, b[0] * k), Math.min(1, b[1] * k), Math.min(1, b[2] * k), b[3]];
 function texMat(name, tex, uvWorld, patch = {}) {
   const m = MATS[name];
-  Object.assign(m, { texture: TEX[tex], uvWorld, base: brighten(m.base, 1.12) }, patch);
+  Object.assign(m, { texture: TEX.base[tex], texKey: tex, uvWorld, base: brighten(m.base, 1.12) }, patch);
 }
 for (const n of Object.keys(ZONES)) texMat(`floor_${n}`, 'floor_deck', 4.0);
 texMat('corridor_floor', 'floor_deck', 4.0);
@@ -101,8 +110,28 @@ texMat('crate_metal', 'crate_metal', 1.5, { base: [1, 1, 1, 1] });
 texMat('hazard', 'hazard_stripes', 1.15, { base: [1, 1, 1, 1], metallic: 0.05 });
 for (const m of ['mech_light', 'mech_steel', 'mech_frame', 'mech_dark', 'mech_red', 'mech_blue', 'mech_hazard']) texMat(m, 'mech_armor', 1.7);
 
+// ------------------------------------------------- gameplay colliders (pass 4) ---
+const COL = { boxes: [], obbs: [], cyls: [], arcs: [], mechs: [] };
+const COL_BAGS = new Set(['wall', 'wall_dark', 'metal_dark', 'metal', 'hazard', 'hazard_dark', 'crate', 'crate_dark', 'crate_metal',
+  'mech_light', 'mech_steel', 'mech_frame', 'mech_dark', 'mech_red', 'mech_blue', 'mech_hazard', 'rock', 'belt', 'door_red', 'glass']);
+const BAND_Y0 = 0.05, BAND_Y1 = 2.6; // vertical band a walking body occupies
+const r2 = (v) => Math.round(v * 100) / 100;
+const r3 = (v) => Math.round(v * 1000) / 1000;
+const inBand = (a, b) => a < BAND_Y1 && b > BAND_Y0;
+let mechCap = null;
+const rawBagBox = Bag.prototype.box;
+Bag.prototype.box = function (x0, y0, z0, x1, y1, z1) {
+  if (x1 > x0 && y1 > y0 && z1 > z0 && COL_BAGS.has(this._name) && inBand(y0, y1)) {
+    COL.boxes.push({ min: [r2(x0), r2(y0), r2(z0)], max: [r2(x1), r2(y1), r2(z1)] });
+  }
+  return rawBagBox.call(this, x0, y0, z0, x1, y1, z1);
+};
+
 const bags = new Map();
-const B = (name) => { if (!bags.has(name)) bags.set(name, new Bag()); return bags.get(name); };
+const B = (name) => {
+  if (!bags.has(name)) { const b = new Bag(); b._name = name; bags.set(name, b); }
+  return bags.get(name);
+};
 
 // ------------------------------------------------------------- geometry helpers ---
 const UV = [[0, 0], [1, 0], [1, 1], [0, 1]];
@@ -114,6 +143,7 @@ function upQuad(bag, x0, z0, x1, z1, y) {
 function discUp(bag, cx, cz, r, y, segs = 56) { bag.disc(cx, cz, r, y, segs, true); }
 function discDown(bag, cx, cz, r, y, segs = 56) { bag.disc(cx, cz, r, y, segs, false); }
 function solidCyl(bag, cx, cz, r, y0, y1, segs = 28) {
+  if (COL_BAGS.has(bag._name) && inBand(y0, y1)) COL.cyls.push({ x: r2(cx), z: r2(cz), r: r2(r), y0: r2(y0), y1: r2(y1) });
   bag.tube(cx, cz, r, y0, y1, segs);
   bag.disc(cx, cz, r, y1, segs, true);
   bag.disc(cx, cz, r, y0, segs, false);
@@ -129,6 +159,7 @@ function ringUp(bag, cx, cz, r0, r1, y, segs = 72) {
   }
 }
 function arcWall(bag, cx, cz, r, a0, a1, thick, y0, y1, uvs = UV) {
+  if (COL_BAGS.has(bag._name) && inBand(y0, y1)) COL.arcs.push({ cx: r2(cx), cz: r2(cz), r: r2(r), thick: r2(thick), a0: r3(a0), a1: r3(a1), y0: r2(y0), y1: r2(y1) });
   const steps = Math.max(2, Math.ceil((a1 - a0) / 0.04));
   const ro = r + thick / 2, ri = r - thick / 2;
   for (let i = 0; i < steps; i++) {
@@ -149,6 +180,8 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 // oriented box, y0 = bottom, rot turns local +x toward (cos rot, sin rot) in (x, z)
 function obox(bag, cx, y0, cz, w, h, d, rot = 0) {
+  if (COL_BAGS.has(bag._name) && inBand(y0, y0 + h)) COL.obbs.push({ x: r2(cx), z: r2(cz), w: r2(w), d: r2(d), rot: r3(rot), y0: r2(y0), y1: r2(y0 + h) });
+  if (mechCap && bag._name && bag._name.startsWith('mech_')) mechCap.push({ cx, cz, w, h, d, rot, y0 });
   const c = Math.cos(rot), s = Math.sin(rot);
   const hx = w / 2, hz = d / 2;
   const local = [
@@ -344,9 +377,10 @@ function floorSign(num, cx, cz, signs, y = 0.045) {
 
 // ------------------------------------------------------------------ props ---
 function faceRot(px, pz, tx, tz) { return Math.atan2(px - tx, -(pz - tz)); }
-const MECH_SCALE = 0.86;
+const MECH_SCALE = 0.86; // tallest frame 5.02 m fits under the 5.3 m door headers (see ring-collision.json)
 function mech(x, z, rot, scale, opts = {}) {
   scale *= MECH_SCALE;
+  const cap = []; mechCap = cap;
   const main = opts.main || 'mech_steel';
   const dark = opts.dark || 'mech_dark';
   const accent = opts.accent || 'mech_frame';
@@ -415,6 +449,18 @@ function mech(x, z, rot, scale, opts = {}) {
   if (opts.shield) { P(accent, -2.16 * bulk, hipY + 0.1, 0.42, 0.3, 1.65, 1.4); P(dark, -2.32 * bulk, hipY + 0.45, 0.42, 0.08, 0.55, 0.75); }
   if (opts.hammer) { P('metal_dark', 1.9 * bulk, hipY - 1.1, 0.6, 0.55, 0.55, 1.35); P('mech_hazard', 1.9 * bulk, hipY - 1.32, 2.1, 1.05, 1.2, 0.8); }
   if (opts.damaged) { P('spark', -1.95 * bulk, hipY + 0.35, 0.3, 0.18, 0.18, 0.18); P(dark, 1.1, hipY + 0.2, 0.9, 0.5, 0.3, 0.35); }
+  mechCap = null;
+  let maxR = 0, maxY = 0;
+  for (const p of cap) {
+    const c = Math.cos(p.rot), s = Math.sin(p.rot);
+    for (const lx of [-p.w / 2, p.w / 2]) for (const lz of [-p.d / 2, p.d / 2]) {
+      const wx = p.cx + lx * c - lz * s, wz = p.cz + lx * s + lz * c;
+      const rr = Math.hypot(wx - x, wz - z);
+      if (rr > maxR) maxR = rr;
+    }
+    if (p.y0 + p.h > maxY) maxY = p.y0 + p.h;
+  }
+  COL.mechs.push({ key: opts.key || 'mech', x: r2(x), z: r2(z), height: r2(maxY), radius: r2(maxR), parts: cap.length });
 }
 
 function targetDummy(x, z, rot = 0, accent = 'hazard') {
@@ -1232,6 +1278,19 @@ function buildExterior() {
 // ------------------------------------------------------------------------ build ---
 const signs = await makeSigns();
 await makeNameplates();
+
+// pass 4: texture atlases (surface maps + emissive decals and glow swatches)
+await buildTexAtlas(TEX, 'base', ATLAS_FILES.base);
+await buildTexAtlas(TEX, 'normal', ATLAS_FILES.normal);
+await buildTexAtlas(TEX, 'rough', ATLAS_FILES.rough);
+const emisItems = [];
+for (const [num, s] of Object.entries(signs)) emisItems.push({ key: `sign_${num}`, kind: 'image', file: s.path, w: 1024, h: 512 });
+for (const [key, t] of Object.entries(PLATE_TEX)) emisItems.push({ key: `name_${key}`, kind: 'image', file: t.path, w: 512, h: 256 });
+const GLOW = { screen: MATS.screen.emissive, lamp: MATS.lamp.emissive, spark: MATS.spark.emissive, trim_2_glow: MATS.trim_2_glow.emissive, door_red: MATS.door_red.emissive };
+for (const n of Object.keys(ZONES)) GLOW[`trim_${n}`] = MATS[`trim_${n}`].emissive;
+for (const [key, e] of Object.entries(GLOW)) emisItems.push({ key: `glow_${key}`, kind: 'color', rgb: emissiveSwatch(e) });
+const EMIS_ATLAS = await buildEmissiveAtlas(emisItems, ATLAS_FILES.emissive);
+
 buildBase();
 buildHull();
 buildRing();
@@ -1259,13 +1318,168 @@ floorSign(7, 41.2, -8.4, signs);
 floorSign(8, 30.2, 0, signs);
 floorSign(9, 29.6, 7.6, signs);
 floorSign(10, 45.0, 24.4, signs);
-
-const prims = [];
-for (const [name, bag] of bags) {
-  if (!bag.vertices) continue;
-  const material = MATS[name];
-  if (!material) throw new Error(`no material for bag ${name}`);
-  prims.push({ bag, mat: material });
+// every emissive material (zone trim, glow lamps, arena doors, signs, nameplates) gets its atlas cell
+for (const [key, c] of Object.entries(EMIS_ATLAS.cells)) {
+  const name = key.startsWith('glow_') ? key.slice(5) : key;
+  if (!MATS[name]) throw new Error(`emissive atlas cell ${key} has no material`);
+  MATS[name].atlasRect = c;
 }
-const info = writeSceneGlb(GLB_FILE, prims, { generator: 'build-ring3d.mjs', name: 'ironhold-mecha-depot-ring' });
-console.log(JSON.stringify({ glb: GLB_FILE, ...info, boundsMetres: { x: [FOOT.x0, FOOT.x1], z: [FOOT.z0, FOOT.z1] } }, null, 1));
+
+// --------------------------------------------- pass 4: merge to 4 draw calls ---
+// 71 source materials collapse into four groups:
+//   world    - floors, walls, crates, hazard, mech armour (surface atlas)
+//   emissive - room signs, mech nameplates, zone trim and glow lamps, arena doors (emissive atlas)
+//   solids   - plain painted parts (no texture)
+//   glass    - display-case glass, kept separate because it is translucent (alpha blend)
+const WORLD_MEMBERS = [
+  ...Object.keys(ZONES).map((n) => `floor_${n}`), 'corridor_floor', 'wall', 'wall_dark',
+  'crate', 'crate_dark', 'crate_metal', 'hazard',
+  'mech_light', 'mech_steel', 'mech_frame', 'mech_dark', 'mech_red', 'mech_blue', 'mech_hazard',
+];
+const SOLID_MEMBERS = ['ground', 'concrete', 'metal', 'metal_dark', 'hazard_dark', 'rock', 'panel', 'pipe', 'belt'];
+const EMISSIVE_MEMBERS = [
+  ...Object.keys(ZONES).map((n) => `trim_${n}`), 'trim_2_glow', 'screen', 'lamp', 'spark', 'door_red',
+  ...Object.keys(signs).map((n) => `sign_${n}`), ...Object.keys(PLATE_TEX).map((k) => `name_${k}`),
+];
+{
+  const assigned = new Set([...WORLD_MEMBERS, ...SOLID_MEMBERS, ...EMISSIVE_MEMBERS, 'glass']);
+  const missing = [...bags.keys()].filter((k) => bags.get(k).vertices && !assigned.has(k));
+  if (missing.length) throw new Error(`materials not in a merge group: ${missing.join(', ')}`);
+  const noBag = [...assigned].filter((k) => !MATS[k]);
+  if (noBag.length) throw new Error(`merge group members with no material: ${noBag.join(', ')}`);
+}
+const MATS_COUNT = [...bags.keys()].filter((k) => bags.get(k).vertices && MATS[k]).length;
+
+function mergeGroup(kind, members, mat) {
+  const m = { pos: [], nrm: [], uv: [], col: [], idx: [], vertices: 0 };
+  let verts = 0;
+  for (const name of members) {
+    const src = bags.get(name);
+    if (!src || !src.vertices) continue;
+    const def = MATS[name];
+    const base = verts;
+    const color = def.base;
+    for (let i = 0; i < src.vertices; i++) {
+      const p = i * 3;
+      const x = src.pos[p], y = src.pos[p + 1], z = src.pos[p + 2];
+      m.pos.push(x, y, z);
+      m.nrm.push(src.nrm[p], src.nrm[p + 1], src.nrm[p + 2]);
+      m.col.push(color[0], color[1], color[2], color[3] ?? 1);
+      if (kind === 'world') {
+        const nx = Math.abs(src.nrm[p]), ny = Math.abs(src.nrm[p + 1]), nz = Math.abs(src.nrm[p + 2]);
+        const s = 1 / def.uvWorld;
+        let u, v;
+        if (ny >= nx && ny >= nz) { u = x * s; v = z * s; }
+        else if (nx >= nz) { u = z * s; v = y * s; }
+        else { u = x * s; v = y * s; }
+        const [au, av] = atlasUV(def.texKey, u, v);
+        m.uv.push(au, av);
+      } else if (kind === 'emissive') {
+        const c = def.atlasRect;
+        if (!c) throw new Error(`no emissive atlas cell for ${name}`);
+        const u = src.uv[i * 2], v = src.uv[i * 2 + 1];
+        m.uv.push((c.x + u * c.w) / EMIS.W, (c.y + v * c.h) / EMIS.H);
+      }
+    }
+    for (const j of src.idx) m.idx.push(j + base);
+    verts += src.vertices;
+  }
+  m.vertices = verts;
+  if (kind === 'world') m.tan = computeTangents(m, verts, m.idx);
+  return { bag: m, mat };
+}
+
+// per-vertex tangents (xyz + handedness w) so the normal map needs no runtime tangent space
+function computeTangents(m, verts, idx) {
+  const Tn = new Float32Array(verts * 3), Bn = new Float32Array(verts * 3);
+  for (let i = 0; i < idx.length; i += 3) {
+    const i0 = idx[i], i1 = idx[i + 1], i2 = idx[i + 2];
+    const p0 = i0 * 3, p1 = i1 * 3, p2 = i2 * 3;
+    const e1x = m.pos[p1] - m.pos[p0], e1y = m.pos[p1 + 1] - m.pos[p0 + 1], e1z = m.pos[p1 + 2] - m.pos[p0 + 2];
+    const e2x = m.pos[p2] - m.pos[p0], e2y = m.pos[p2 + 1] - m.pos[p0 + 1], e2z = m.pos[p2 + 2] - m.pos[p0 + 2];
+    const du1 = m.uv[i1 * 2] - m.uv[i0 * 2], dv1 = m.uv[i1 * 2 + 1] - m.uv[i0 * 2 + 1];
+    const du2 = m.uv[i2 * 2] - m.uv[i0 * 2], dv2 = m.uv[i2 * 2 + 1] - m.uv[i0 * 2 + 1];
+    const det = du1 * dv2 - du2 * dv1;
+    if (Math.abs(det) < 1e-14) continue;
+    const r = 1 / det;
+    const tx = (e1x * dv2 - e2x * dv1) * r, ty = (e1y * dv2 - e2y * dv1) * r, tz = (e1z * dv2 - e2z * dv1) * r;
+    const bx = (e2x * du1 - e1x * du2) * r, by = (e2y * du1 - e1y * du2) * r, bz = (e2z * du1 - e1z * du2) * r;
+    for (const k of [i0, i1, i2]) {
+      Tn[k * 3] += tx; Tn[k * 3 + 1] += ty; Tn[k * 3 + 2] += tz;
+      Bn[k * 3] += bx; Bn[k * 3 + 1] += by; Bn[k * 3 + 2] += bz;
+    }
+  }
+  const out = new Float32Array(verts * 4);
+  for (let i = 0; i < verts; i++) {
+    const nx = m.nrm[i * 3], ny = m.nrm[i * 3 + 1], nz = m.nrm[i * 3 + 2];
+    let tx = Tn[i * 3], ty = Tn[i * 3 + 1], tz = Tn[i * 3 + 2];
+    const d = nx * tx + ny * ty + nz * tz;
+    tx -= nx * d; ty -= ny * d; tz -= nz * d;
+    let l = Math.hypot(tx, ty, tz);
+    if (l < 1e-8) {
+      const ax = Math.abs(nx) < 0.9 ? 1 : 0;
+      tx = ax ? 1 - nx * nx : -ny * nx; ty = ax ? -nx * ny : 1 - ny * ny; tz = ax ? -nx * nz : -ny * nz;
+      l = Math.hypot(tx, ty, tz) || 1;
+    }
+    tx /= l; ty /= l; tz /= l;
+    const cx = ny * tz - nz * ty, cy = nz * tx - nx * tz, cz = nx * ty - ny * tx;
+    const w = (cx * Bn[i * 3] + cy * Bn[i * 3 + 1] + cz * Bn[i * 3 + 2]) < 0 ? -1 : 1;
+    out[i * 4] = tx; out[i * 4 + 1] = ty; out[i * 4 + 2] = tz; out[i * 4 + 3] = w;
+  }
+  return out;
+}
+
+// ---------------------------------------------------- collision export (pass 4) ---
+function writeCollision() {
+  const DOOR_HEADER_Y = 5.3; // addPortal headY
+  const mechs = COL.mechs;
+  const mechMaxHeight = Math.max(...mechs.map((m) => m.height));
+  const mechMaxWidth = Math.max(...mechs.map((m) => 2 * m.radius));
+  const data = {
+    level: 'ironhold-mecha-depot-ring',
+    generatedBy: 'build-ring3d.mjs',
+    units: 'metres',
+    axes: 'right-handed, +Y up, floor at y = 0',
+    doorHeaderY: DOOR_HEADER_Y,
+    clearance: {
+      mechMaxHeight: r2(mechMaxHeight), mechMaxWidth: r2(mechMaxWidth),
+      heightMargin: r2(DOOR_HEADER_Y - mechMaxHeight),
+      mechsPassDoorHeaders: mechMaxHeight <= DOOR_HEADER_Y,
+      note: 'Mech width is the full turning circle (2 x max radius). Door clear widths are not exported; check the portal posts in the collision boxes.',
+    },
+    mechs: mechs.map((m) => ({ ...m, width: r2(2 * m.radius) })),
+    collision: {
+      note: 'Axis-aligned boxes, oriented boxes (OBBs), cylinders and round-wall arcs that cross the walking band y = 0.05..2.6 m. Overhead parts (headers, trusses, lights) are not included.',
+      bandY: [BAND_Y0, BAND_Y1],
+      counts: { boxes: COL.boxes.length, obbs: COL.obbs.length, cylinders: COL.cyls.length, arcs: COL.arcs.length },
+      boxes: COL.boxes,
+      obbs: COL.obbs,
+      cylinders: COL.cyls,
+      arcs: COL.arcs,
+    },
+  };
+  fs.writeFileSync(COLLISION_FILE, JSON.stringify(data, null, 1) + '\n');
+  return { file: COLLISION_FILE, counts: data.collision.counts, clearance: data.clearance };
+}
+
+const merged = [
+  mergeGroup('world', WORLD_MEMBERS, {
+    name: 'ring_world', base: [1, 1, 1, 1], metallic: 0.3, roughness: 1.0, doubleSided: true, vertexColor: true, tangent: true,
+    texture: ATLAS_FILES.base, normalTexture: ATLAS_FILES.normal, normalScale: 0.8, roughnessTexture: ATLAS_FILES.rough,
+  }),
+  mergeGroup('emissive', EMISSIVE_MEMBERS, {
+    name: 'ring_emissive', base: [1, 1, 1, 1], metallic: 0, roughness: 1.0, emissive: [1, 1, 1],
+    emissiveTexture: ATLAS_FILES.emissive, doubleSided: true, vertexColor: true,
+  }),
+  mergeGroup('solids', SOLID_MEMBERS, {
+    name: 'ring_solids', base: [1, 1, 1, 1], metallic: 0.3, roughness: 0.75, vertexColor: true,
+  }),
+  { bag: bags.get('glass'), mat: MATS.glass },
+];
+const info = writeSceneGlb(GLB_FILE, merged, { generator: 'build-ring3d.mjs', name: 'ironhold-mecha-depot-ring' });
+const colOut = writeCollision();
+console.log(JSON.stringify({
+  glb: GLB_FILE, ...info, boundsMetres: { x: [FOOT.x0, FOOT.x1], z: [FOOT.z0, FOOT.z1] },
+  merged: { sourceMaterials: MATS_COUNT, materials: merged.length },
+  collision: colOut,
+}, null, 1));
