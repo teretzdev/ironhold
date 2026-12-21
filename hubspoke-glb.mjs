@@ -1,8 +1,10 @@
 import fs from 'node:fs';
 
 /* Generic GLB writer for the Hub & Spoke level. Each primitive has its own
-   material; a material can carry one PNG texture (sign decals) on either
-   baseColorTexture or emissiveTexture. No three.js or canvas needed. */
+   material; a material can carry one PNG texture on baseColorTexture or
+   emissiveTexture. Decals use the bag UVs. Materials with mat.uvWorld get
+   world-space tiled UVs (metres per tile) from vertex position and normal.
+   No three.js or canvas needed. */
 
 const ALIGN = 4;
 const pad = (n) => (ALIGN - (n % ALIGN)) % ALIGN;
@@ -69,8 +71,23 @@ export function writeSceneGlb(file, prims, { generator = 'hubspoke-3d builder', 
     };
     const usesTexture = !!(mat.texture || mat.emissiveTexture);
     if (usesTexture) {
-      if (bag.uv.length !== bag.vertices * 2) throw new Error(`missing UVs for textured material ${mat.name}`);
-      const uv = new Float32Array(bag.uv);
+      let uv;
+      if (mat.uvWorld && mat.texture) {
+        uv = new Float32Array(bag.vertices * 2);
+        const s = 1 / mat.uvWorld;
+        for (let i = 0; i < bag.vertices; i++) {
+          const p = i * 3;
+          const ax = Math.abs(nrm[p]), ay = Math.abs(nrm[p + 1]), az = Math.abs(nrm[p + 2]);
+          let u, v;
+          if (ay >= ax && ay >= az) { u = pos[p] * s; v = pos[p + 2] * s; }
+          else if (ax >= az) { u = pos[p + 2] * s; v = pos[p + 1] * s; }
+          else { u = pos[p] * s; v = pos[p + 1] * s; }
+          uv[i * 2] = u; uv[i * 2 + 1] = v;
+        }
+      } else {
+        if (bag.uv.length !== bag.vertices * 2) throw new Error(`missing UVs for textured material ${mat.name}`);
+        uv = new Float32Array(bag.uv);
+      }
       const uvView = addView(Buffer.from(uv.buffer, uv.byteOffset, uv.byteLength), 34962);
       attributes.TEXCOORD_0 = addAccessor(uvView, 5126, bag.vertices, 'VEC2');
     }

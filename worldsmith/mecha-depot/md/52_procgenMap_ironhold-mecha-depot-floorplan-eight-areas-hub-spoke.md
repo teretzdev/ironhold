@@ -25,14 +25,14 @@ Object counts: shape:polygon×4, shape:rectangle×12, text:prop×8
 | room-5 | rectangle | 32 | 9 | 5 | 9 |
 | room-6 | polygon | 23 | 21 | 9 | 9 |
 | room-7 | polygon | 2 | 21 | 9 | 9 |
-| hall-1 | rectangle | 29 | 14 | 3 | 1 |
-| hall-2 | rectangle | 10 | 25 | 4 | 1 |
-| door-1 | rectangle | 10 | 14 | 3 | 1 |
-| door-2 | rectangle | 17 | 19 | 1 | 3 |
-| door-3 | rectangle | 22 | 14 | 3 | 1 |
-| door-4 | rectangle | 17 | 7 | 1 | 3 |
-| door-5 | rectangle | 21 | 25 | 3 | 1 |
-| dungeon-entrance-stairs | rectangle | 16 | 20 | 2 | 2 |
+| hall-1 | rectangle | 29 | 13 | 3 | 3 |
+| hall-2 | rectangle | 10 | 24 | 4 | 3 |
+| door-1 | rectangle | 10 | 13 | 3 | 3 |
+| door-2 | rectangle | 16 | 19 | 3 | 3 |
+| door-3 | rectangle | 22 | 13 | 3 | 3 |
+| door-4 | rectangle | 16 | 7 | 3 | 3 |
+| door-5 | rectangle | 21 | 24 | 3 | 3 |
+| dungeon-entrance-stairs | rectangle | 16 | 20 | 3 | 2 |
 
 - text room-label-0: {"id": "room-label-0", "kind": "text", "x": 17.1, "y": 14.05, "w": 1.2, "h": 1, "rotation": 0, "text": "1", "locked": false, "meta": {"semanticType": "prop", "generatedLabel": true, "roomId": 0}}
 - text room-label-1: {"id": "room-label-1", "kind": "text", "x": 6.1, "y": 14.05, "w": 1.2, "h": 1, "rotation": 0, "text": "2", "locked": false, "meta": {"semanticType": "prop", "generatedLabel": true, "roomId": 1}}

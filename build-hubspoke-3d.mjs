@@ -3,6 +3,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { Bag } from './yard3d-geom.mjs';
 import { writeSceneGlb } from './hubspoke-glb.mjs';
+import { makeTextures } from './hubspoke-textures.mjs';
 
 /* Build the IRONHOLD MECHA DEPOT Hub & Spoke 8-room level from the WorldSmith
    map definition (item 52) in metres, Y-up. Room numbers and area names follow
@@ -90,6 +91,23 @@ for (const n of Object.keys(ZONES)) {
   mat(`floor_${n}`, { base: col(mixHex('#1c232b', c, 0.22)), roughness: 0.88 });
   mat(`trim_${n}`, { base: col(c), emissive: emis(c, 0.85), roughness: 0.35, doubleSided: true });
 }
+
+// pass 3: procedural textures, UVs tiled in world metres (see hubspoke-glb.mjs)
+const TEX = await makeTextures();
+const brighten = (b, k) => [Math.min(1, b[0] * k), Math.min(1, b[1] * k), Math.min(1, b[2] * k), b[3]];
+function texMat(name, tex, uvWorld, patch = {}) {
+  const m = MATS[name];
+  Object.assign(m, { texture: TEX[tex], uvWorld, base: brighten(m.base, 1.12) }, patch);
+}
+for (const n of Object.keys(ZONES)) texMat(`floor_${n}`, 'floor_deck', 4.0);
+texMat('corridor_floor', 'floor_deck', 4.0);
+texMat('wall', 'wall_panel', 4.0);
+texMat('wall_dark', 'wall_panel', 4.0);
+texMat('crate', 'crate_wood', 1.5, { base: [1, 1, 1, 1] });
+texMat('crate_dark', 'crate_wood', 1.5, { base: [0.6, 0.56, 0.52, 1] });
+texMat('crate_metal', 'crate_metal', 1.5, { base: [1, 1, 1, 1] });
+texMat('hazard', 'hazard_stripes', 1.15, { base: [1, 1, 1, 1], metallic: 0.05 });
+for (const m of ['mech_light', 'mech_steel', 'mech_frame', 'mech_dark', 'mech_red', 'mech_blue', 'mech_hazard']) texMat(m, 'mech_armor', 1.7);
 
 const bags = new Map();
 const B = (name) => { if (!bags.has(name)) bags.set(name, new Bag()); return bags.get(name); };
@@ -319,16 +337,16 @@ function buildBase() {
 
 // -------------------------------------------------------------- walls per room ---
 const RECT_OPENINGS = {
-  'room-0': { left: [[14, 15]], right: [[14, 15]], top: [[17, 18]], bottom: [[16, 18]] },
-  'room-3': { left: [[14, 15]], right: [[14, 15]] },
-  'room-4': { bottom: [[17, 18]] },
-  'room-5': { left: [[14, 15]] },
+  'room-0': { left: [[13, 16]], right: [[13, 16]], top: [[16, 19]], bottom: [[16, 19]] },
+  'room-3': { left: [[13, 16]], right: [[13, 16]] },
+  'room-4': { bottom: [[16, 19]] },
+  'room-5': { left: [[13, 16]] },
 };
 const CIRCLE_CONNS = {
-  'room-1': { conns: [[10, 14, 13, 15]] },
-  'room-2': { conns: [[17, 19, 18, 22], [16, 20, 18, 22], [10, 25, 14, 26], [21, 25, 24, 26]] },
-  'room-6': { conns: [[21, 25, 24, 26]] },
-  'room-7': { conns: [[10, 25, 14, 26]] },
+  'room-1': { conns: [[10, 13, 13, 16]] },
+  'room-2': { conns: [[16, 20, 19, 22], [10, 24, 14, 27], [21, 24, 24, 27]] },
+  'room-6': { conns: [[21, 24, 24, 27]] },
+  'room-7': { conns: [[10, 24, 14, 27]] },
 };
 
 function closedIntervals(a, b, holes) {
@@ -384,7 +402,7 @@ function addRectWallDetail(side, coord, w0, w1, num) {
 function addRectPortal(side, coord, a, b, num) {
   const zAxis = side === 'left' || side === 'right';
   const inner = (side === 'left' || side === 'top') ? 1 : -1;
-  const postW = 0.34, postD = T + 0.26, headY = 5.2, headH = 0.6;
+  const postW = 0.34, postD = T + 0.26, headY = 5.4, headH = 0.5;
   if (zAxis) {
     for (const z of [a - 0.17, b + 0.17]) {
       B('metal_dark').box(coord - postD / 2, 0, z - postW / 2, coord + postD / 2, H, z + postW / 2);
@@ -503,8 +521,8 @@ function buildCircleWalls(r, num) {
   for (const [i0, i1] of openRuns) {
     if (i1 - i0 < 3) continue;
     const a0 = (i0 / N) * Math.PI * 2, a1 = (i1 / N) * Math.PI * 2;
-    arcWall(B('metal_dark'), r.cx, r.cz, rad, a0, a1, T + 0.26, 5.2, 5.8);
-    arcWall(B('hazard'), r.cx, r.cz, rad, a0 + 0.008, a1 - 0.008, T + 0.3, 5.25, 5.38);
+    arcWall(B('metal_dark'), r.cx, r.cz, rad, a0, a1, T + 0.26, 5.4, 5.9);
+    arcWall(B('hazard'), r.cx, r.cz, rad, a0 + 0.008, a1 - 0.008, T + 0.3, 5.45, 5.58);
     for (const a of [a0, a1]) {
       const px = r.cx + rad * Math.cos(a), pz = r.cz + rad * Math.sin(a);
       const rot = a - Math.PI / 2;
@@ -514,7 +532,7 @@ function buildCircleWalls(r, num) {
     const am = (a0 + a1) / 2;
     const lr = rad - T / 2 - 0.14;
     const lspan = Math.min(1.8, (a1 - a0) * rad * 0.36);
-    obox(B(`trim_${num}`), r.cx + lr * Math.cos(am), 5.3, r.cz + lr * Math.sin(am), Math.max(0.35, lspan), 0.16, 0.1, am - Math.PI / 2);
+    obox(B(`trim_${num}`), r.cx + lr * Math.cos(am), 5.5, r.cz + lr * Math.sin(am), Math.max(0.35, lspan), 0.16, 0.1, am - Math.PI / 2);
     arcFloorStrip(B('hazard'), r.cx, r.cz, rad - 0.32, rad + 0.32, a0, a1, 0.036, 12);
   }
 }
@@ -542,20 +560,20 @@ function buildWalls() {
       B('metal_dark').box(fixedB - thick / 2 - 0.04, h, lo, fixedB + thick / 2 + 0.04, h + 0.1, hi);
     }
   };
-  // door-1 gallery <-> hub
-  corr('wall_dark', 'x', Z(14), Z(15), X(11), X(12), 4.8, 0.35);
-  // door-3 hub <-> armory
-  corr('wall_dark', 'x', Z(14), Z(15), X(23), X(24), 4.8, 0.35);
-  // door-4 command <-> hub (vertical corridor)
-  corr('wall_dark', 'z', X(17), X(18), Z(8), Z(9), 4.8, 0.35);
-  // south entry corridor hub <-> staging (wide gate)
-  corr('wall_dark', 'z', X(16), X(18), Z(20), Z(21), 4.8, 0.35);
-  // door-5 staging <-> repair
-  corr('wall_dark', 'x', Z(25), Z(26), X(22), X(23), 4.8, 0.35);
-  // hall-1 armory <-> warehouses
-  corr('wall_dark', 'x', Z(14), Z(15), X(29), X(32), 4.8, 0.35);
-  // hall-2 maintenance <-> staging
-  corr('wall_dark', 'x', Z(25), Z(26), X(11), X(13), 4.8, 0.35);
+  // door-1 gallery <-> hub (9 m clear)
+  corr('wall_dark', 'x', Z(13), Z(16), -26.27, X(12), 5.8, 0.35);
+  // door-3 hub <-> armory (9 m clear)
+  corr('wall_dark', 'x', Z(13), Z(16), X(23), X(24), 5.8, 0.35);
+  // door-4 command <-> hub (9 m clear)
+  corr('wall_dark', 'z', X(16), X(19), Z(8), Z(9), 5.8, 0.35);
+  // south entry corridor hub <-> staging (9 m gate)
+  corr('wall_dark', 'z', X(16), X(19), Z(20), 15.77, 5.8, 0.35);
+  // door-5 staging <-> repair (9 m clear)
+  corr('wall_dark', 'x', Z(24), Z(27), 6.73, 11.27, 5.8, 0.35);
+  // hall-1 armory <-> warehouses (9 m clear)
+  corr('wall_dark', 'x', Z(13), Z(16), X(29), X(32), 5.8, 0.35);
+  // hall-2 maintenance <-> staging (9 m clear)
+  corr('wall_dark', 'x', Z(24), Z(27), -26.27, -18.73, 5.8, 0.35);
 }
 
 // -------------------------------------------------------- floor seams & ceiling trusses ---
@@ -591,8 +609,8 @@ function addCeilings() {
         B(`trim_${num}`).box(r.cx - half, 5.54, z - 0.15, r.cx + half, 5.62, z + 0.15);
         for (const t of [-0.45, 0.45]) {
           const lx = r.cx + half * t;
-          obox(B('metal_dark'), lx, 5.1, z, 0.6, 0.34, 0.6);
-          obox(B('lamp'), lx, 4.95, z, 0.36, 0.14, 0.36);
+          obox(B('metal_dark'), lx, 5.32, z, 0.6, 0.16, 0.6);
+          obox(B('lamp'), lx, 5.18, z, 0.36, 0.14, 0.36);
         }
       }
       for (const sx of [-1, 1]) {
@@ -608,8 +626,8 @@ function addCeilings() {
         B(`trim_${num}`).box(r.wx0 + 0.28, 5.56, z - 0.15, r.wx1 - 0.28, 5.62, z + 0.15);
         for (const t of [0.25, 0.75]) {
           const x = r.wx0 + w * t;
-          obox(B('metal_dark'), x, 5.12, z, 0.6, 0.34, 0.6);
-          obox(B('lamp'), x, 4.97, z, 0.36, 0.14, 0.36);
+          obox(B('metal_dark'), x, 5.32, z, 0.6, 0.16, 0.6);
+          obox(B('lamp'), x, 5.18, z, 0.36, 0.14, 0.36);
         }
       }
       for (let j = 1; j < nx; j++) {
@@ -643,7 +661,9 @@ function buildExterior() {
 
 // ------------------------------------------------------------------- mech model ---
 function faceRot(px, pz, tx, tz) { return Math.atan2(px - tx, -(pz - tz)); }
+const MECH_SCALE = 0.86; // bots fit through 9 m doors and under 5.2 m lights
 function mech(x, z, rot, scale, opts = {}) {
+  scale *= MECH_SCALE;
   const main = opts.main || 'mech_steel';
   const dark = opts.dark || 'mech_dark';
   const accent = opts.accent || 'mech_frame';
@@ -881,8 +901,8 @@ function buildPit() {
     B('metal').box(cx - 15.7, 5.45, z - 0.22, cx + 15.7, 5.82, z + 0.22);
     B('trim_1').box(cx - 15.7, 5.6, z - 0.24, cx + 15.7, 5.66, z + 0.24);
     for (const dx of [-10.5, -3.5, 3.5, 10.5]) {
-      obox(B('metal_dark'), cx + dx, 5.05, z, 0.7, 0.4, 0.7);
-      obox(B('lamp'), cx + dx, 4.9, z, 0.42, 0.16, 0.42);
+      obox(B('metal_dark'), cx + dx, 5.22, z, 0.7, 0.23, 0.7);
+      obox(B('lamp'), cx + dx, 5.1, z, 0.42, 0.12, 0.42);
     }
   }
   // overhead cross braces
@@ -966,10 +986,10 @@ function buildStaging() {
   crateStack(cx + 9.7, cz - 4.2, 0.2, 1, 2, 2, 1.1);
   // entry steps at the south gate between hub and staging
   for (let i = 0; i < 4; i++) {
-    upQuad(B('hazard'), -10.1, 12.5 + i * 0.75, -4.9, 12.82 + i * 0.75, 0.026);
+    upQuad(B('hazard'), -10.2, 12.5 + i * 0.75, -1.8, 12.82 + i * 0.75, 0.026);
   }
   for (const sx of [-1, 1]) {
-    const x = -7.5 + sx * 2.85;
+    const x = -6 + sx * 4.2;
     for (let i = 0; i < 3; i++) obox(B('trim_3'), x, 0.25 + i * 0.35, 13.4 + i * 0.75, 0.16, 0.14, 0.16);
   }
 }
@@ -1033,17 +1053,14 @@ function buildArmory() {
   // weapon racks: north and south ends
   shelfUnit(cx, -16.4, 0, 11.5, 1.35, 4.6, 3, 'crate_metal');
   shelfUnit(cx, 4.4, Math.PI, 11.5, 1.35, 4.6, 3, 'crate_metal');
-  // lockers along the side walls, clear of the east/west doors (z = -4.5)
-  for (const sz of [-12.8, 2.0]) {
+  // lockers along the side walls, clear of the widened doors (z = -9..0)
+  for (const sz of [-12.8, 3.1]) {
     shelfUnit(14.25, sz, Math.PI / 2, 5.2, 1.25, 3.8, 3, 'crate_metal');
     shelfUnit(27.75, sz, -Math.PI / 2, 5.2, 1.25, 3.8, 3, 'crate_metal');
   }
-  // free-standing weapon racks between the lockers and the west door
-  weaponRack(14.55, -8.2, Math.PI / 2);
-  weaponRack(27.45, -8.2, -Math.PI / 2);
   // secured vault crates near the south-east corner
   crateStack(25.4, 1.0, 0, 2, 2, 2, 1.1);
-  crateStack(16.6, 1.1, -0.1, 1, 2, 2, 1.1);
+  crateStack(17.5, 2.2, -0.1, 1, 2, 2, 1.1);
   // steel cage around the vault crates
   const vgx = 25.4, vgz = 1.0, hw = 2.15, ch = 3.0;
   for (const [px, pz] of [[vgx - hw, vgz - hw], [vgx + hw, vgz - hw], [vgx + hw, vgz + hw], [vgx - hw, vgz + hw]]) {
@@ -1073,7 +1090,7 @@ function buildArmory() {
   obox(B('metal_dark'), vgx + 0.2, 1.35, vgz - hw - 0.12, 0.32, 0.42, 0.12);
   obox(B('screen'), vgx + 0.2, 1.42, vgz - hw - 0.19, 0.22, 0.24, 0.04);
   // red security bollards on both sides of the passage
-  for (const [px, pz] of [[15.0, -7.6], [15.0, -1.4], [27.0, -7.6], [27.0, -1.4]]) {
+  for (const [px, pz] of [[15.4, -9.7], [15.4, 0.9]]) {
     solidCyl(B('metal_dark'), px, pz, 0.38, 0, 0.3, 14);
     solidCyl(B('trim_4'), px, pz, 0.22, 0.3, 1.55, 12);
     solidCyl(B('metal_dark'), px, pz, 0.28, 1.55, 1.72, 12);
@@ -1150,8 +1167,8 @@ function buildRepair() {
   // welding sparks near the mech
   obox(B('spark'), gx + 1.6, 1.6, gz + 1.3, 0.3, 0.3, 0.3);
   obox(B('spark'), gx + 1.9, 1.2, gz + 1.1, 0.2, 0.2, 0.2);
-  // tool cart, moved clear of the gantry post
-  const cartx = 22.4, cartz = 27.4;
+  // tool cart, moved clear of the west door lane and the gantry posts
+  const cartx = 26.8, cartz = 18.3;
   obox(B('metal_dark'), cartx, 0, cartz, 1.5, 1.05, 0.9);
   obox(B('trim_6'), cartx, 1.05, cartz, 1.55, 0.1, 0.95);
   obox(B('screen'), cartx - 0.25, 1.15, cartz, 0.55, 0.06, 0.45);
@@ -1163,7 +1180,7 @@ function buildRepair() {
     solidCyl(B('metal'), d0x + ox, d0z + oz, 0.42, 1.35, 1.42, 16);
   }
   // welding gas cylinders near the west edge
-  for (const [gx2, gz2] of [[cx - 10.2, cz - 2.0], [cx - 10.4, cz - 0.95]]) {
+  for (const [gx2, gz2] of [[cx - 8.8, cz - 6.9], [cx - 9.3, cz - 5.9]]) {
     solidCyl(B('metal_dark'), gx2, gz2, 0.28, 0, 1.5, 14);
     solidCyl(B('trim_6'), gx2, gz2, 0.3, 1.1, 1.22, 14);
   }
@@ -1207,7 +1224,7 @@ function buildMaintenance() {
   obox(B('metal_dark'), cx + 5.4, 0, cz + 7.4, 1.7, 1.1, 0.95, 0.4);
   obox(B('trim_7'), cx + 5.4, 1.1, cz + 7.4, 1.75, 0.1, 1.0, 0.4);
   crateStack(cx - 2.4, cz + 10.2, 0.2, 1, 2, 2, 1.0);
-  crateStack(cx + 9.6, cz + 1.2, -0.4, 1, 2, 2, 1.05);
+  crateStack(cx + 9.0, cz + 6.5, -0.4, 1, 2, 2, 1.05);
   crateStack(cx + 5.4, cz - 4.4, 0.2, 1, 2, 1, 1.05);
   for (const [ox, oz] of [[6.9, -2.8], [7.7, -3.5]]) {
     solidCyl(B('metal_dark'), cx + ox, cz + oz, 0.42, 0, 1.25, 14);
@@ -1250,7 +1267,7 @@ function buildWarehouse() {
     B('metal_dark').box(x - 0.04, cch - 0.04, cgz - chw, x + 0.04, cch + 0.04, cgz + chw);
   }
   // crate lots along west wall, away from the doorway
-  crateStack(40.1, 1.4, -0.08, 2, 2, 2, 1.4);
+  crateStack(40.5, 2.2, -0.08, 2, 2, 2, 1.4);
   crateStack(42.5, 2.2, 0.2, 1, 2, 2, 1.15);
   crateStack(43.9, -16.9, -0.2, 1, 2, 2, 1.25);
   // stripped hull on a cradle in the north-east quarter
