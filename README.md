@@ -50,6 +50,22 @@ This plan is the same layout as:
 
 All lore, maps, sessions and 3D work must follow this layout.
 
+## 3D level: the ring layout
+
+The 3D level follows the ring floorplan above: THE PIT at the centre, eight bays and the belt transport ring around it, the construction and maintenance work areas and the gallery on the left, the staging hall with three cranes, the practice lane, the armory workshop and vault and the warehouse on the right, and two opposing red arena blast doors at the top and bottom.
+
+- Model: `worldsmith/mecha-depot/3d-ring/ironhold-mecha-depot-ring.glb` — metres, Y-up, 54k triangles, footprint 108 m by 62 m.
+- Renders: `worldsmith/mecha-depot/3d-ring/renders/` — 1600x1000 stills (`topdown`, `overview`, `overview2`, and ten eye-level views); `manifest.json` lists them.
+- Viewer: `ring-3d.html`. Run `bun serve.mjs`, then open `http://127.0.0.1:4180/ring-3d.html` (add `?cam=eye-pit&ui=1` to pick a camera and show the title).
+- Signs and nameplates in `assets/ring/` carry the numbers and names from the floorplan key.
+
+Rebuild and render:
+
+    bun build-ring3d.mjs
+    PORT=4180 bun serve.mjs          # in another terminal
+    bun render-ring.mjs
+    bun validate-glb.mjs worldsmith/mecha-depot/3d-ring/ironhold-mecha-depot-ring.glb
+
 ## Superseded: the hub-and-spoke layout
 
 Map 52 (`worldsmith/mecha-depot/maps/52_procgenMap_ironhold-mecha-depot-floorplan-eight-areas-hub-spoke.map.json` and its copies in `md/` and `raw/`) and the "Hub & Spoke" 3D level built from it (`worldsmith/mecha-depot/3d/`, `hubspoke-3d.html`, `assets/hubspoke/`, the `.mjs` scripts) use a different layout: THE PIT as a square hall with seven separate rooms on spokes.
@@ -83,7 +99,9 @@ Status: the images are attached to both the live WorldSmith entries and the matc
 | `worldsmith/mecha-depot/maps/` | Map files |
 | `worldsmith/mecha-depot/images/` | Images saved in WorldSmith |
 | `worldsmith/mecha-depot/index.json`, `manifest.json` | Export index: item ids, types, file names |
-| `worldsmith/mecha-depot/3d/` | Superseded Hub & Spoke 3D level: GLB and renders |
-| `hubspoke-3d.html`, `serve.mjs` | Viewer for the 3D level (run `bun serve.mjs`, then open `http://127.0.0.1:4180/hubspoke-3d.html`) |
-| `build-hubspoke-3d.mjs`, `render-hubspoke.mjs`, `hubspoke-glb.mjs`, `yard3d-geom.mjs`, `validate-glb.mjs` | Scripts that build, render and check the 3D level |
-| `assets/hubspoke/` | Label images for the 3D level |
+| `worldsmith/mecha-depot/3d-ring/` | Ring 3D level (layout of record): GLB and renders |
+| `ring-3d.html`, `serve.mjs` | Viewer for the ring 3D level (run `bun serve.mjs`, then open `http://127.0.0.1:4180/ring-3d.html`) |
+| `build-ring3d.mjs`, `render-ring.mjs`, `ring-glb.mjs`, `ring-textures.mjs`, `yard3d-geom.mjs`, `validate-glb.mjs` | Scripts that build, render and check the ring 3D level |
+| `assets/ring/` | Area signs, mech nameplates and textures for the ring 3D level |
+| `worldsmith/mecha-depot/3d/` | Superseded Hub & Spoke 3D level: GLB and renders (reference only) |
+| `hubspoke-3d.html`, `build-hubspoke-3d.mjs`, `render-hubspoke.mjs`, `hubspoke-glb.mjs`, `hubspoke-textures.mjs`, `assets/hubspoke/` | Superseded Hub & Spoke level viewer, scripts and assets (reference only) |

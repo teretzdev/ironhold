@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IRONHOLD MECHA DEPOT - Ring Level 3D</title>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #070c12; }
+  canvas { display: block; }
+  #title { position: fixed; left: 18px; top: 14px; color: #eaf4f8; font: 700 15px/1.2 "Segoe UI", Arial, sans-serif; letter-spacing: .04em; text-shadow: 0 1px 4px #000; pointer-events: none; display: none; }
+  #title small { display: block; margin-top: 4px; color: #7fb6ca; font: 400 11px ui-monospace, Consolas, monospace; letter-spacing: .02em; }
+  body.ui #title { display: block; }
+</style>
+</head>
+<body>
+<div id="title">IRONHOLD MECHA DEPOT - RING LEVEL<small>THE PIT / 8 bays / belt / floorplan of record</small></div>
+<script type="importmap">
+{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const params = new URLSearchParams(location.search);
+if (params.get('ui') === '1') document.body.classList.add('ui');
+
+const W = () => window.innerWidth || 1600;
+const H = () => window.innerHeight || 1000;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
+renderer.setPixelRatio(1);
+renderer.setSize(W(), H());
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.16;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070c12);
+scene.fog = new THREE.Fog(0x070c12, 190, 380);
+
+const hemi = new THREE.HemisphereLight(0xbfd9ea, 0x2a2118, 1.05);
+scene.add(hemi);
+
+const key = new THREE.DirectionalLight(0xfff0d8, 2.35);
+key.position.set(55, 95, 48);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -80;
+key.shadow.camera.right = 80;
+key.shadow.camera.top = 68;
+key.shadow.camera.bottom = -68;
+key.shadow.camera.near = 1;
+key.shadow.camera.far = 300;
+key.shadow.bias = -0.0006;
+key.shadow.normalBias = 0.04;
+scene.add(key);
+
+const fill = new THREE.DirectionalLight(0x7fd8ff, 0.9);
+fill.position.set(-70, 50, -55);
+scene.add(fill);
+
+const rim = new THREE.DirectionalLight(0xffb066, 0.55);
+rim.position.set(15, 30, -90);
+scene.add(rim);
+
+const ZONE_LIGHTS = [
+  { p: [0, 4.4, 0], c: 0xff9f1c, i: 190 },       // THE PIT
+  { p: [-44, 4.6, 0], c: 0x38bdf8, i: 130 },     // Gallery
+  { p: [-28.4, 4.6, -16], c: 0x34d399, i: 100 }, // Construction
+  { p: [-28.4, 4.6, 16], c: 0xfde047, i: 110 },  // Maintenance
+  { p: [35, 4.8, -17], c: 0xc084fc, i: 120 },    // Staging & cranes
+  { p: [37, 4.4, 0], c: 0xa3e635, i: 85 },       // Practice lane
+  { p: [38, 4.4, 12], c: 0xfb7185, i: 100 },     // Armory
+  { p: [45, 4.4, 25], c: 0xcbd5e1, i: 90 },      // Warehouse
+  { p: [-13, 3.6, -11], c: 0x2dd4bf, i: 75 },    // Bays and belt
+  { p: [13, 3.6, 11], c: 0x2dd4bf, i: 75 },
+  { p: [0, 4.0, -24], c: 0xf43f5e, i: 90 },      // Arena doors
+  { p: [0, 4.0, 24], c: 0xf43f5e, i: 90 },
+];
+for (const l of ZONE_LIGHTS) {
+  const pl = new THREE.PointLight(l.c, l.i, 44, 2);
+  pl.position.set(...l.p);
+  scene.add(pl);
+}
+
+const CAMS = {
+  topdown: () => {
+    const aspect = W() / H();
+    const halfH = 35.5, halfW = halfH * aspect;
+    const cam = new THREE.OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, 400);
+    cam.position.set(1, 160, 0);
+    cam.up.set(0, 0, -1);
+    cam.lookAt(1, 0, 0);
+    return cam;
+  },
+  overview: () => {
+    const cam = new THREE.PerspectiveCamera(38, W() / H(), 0.5, 800);
+    cam.position.set(76, 78, 98);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(1, 0, 0);
+    return cam;
+  },
+  overview2: () => {
+    const cam = new THREE.PerspectiveCamera(38, W() / H(), 0.5, 800);
+    cam.position.set(-80, 72, 98);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(-2, 0, 0);
+    return cam;
+  },
+  'eye-pit': () => {
+    const cam = new THREE.PerspectiveCamera(72, W() / H(), 0.1, 300);
+    cam.position.set(0, 0.95, 5.4);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(0, 0.5, -12);
+    return cam;
+  },
+  'eye-ring': () => {
+    const cam = new THREE.PerspectiveCamera(72, W() / H(), 0.1, 300);
+    cam.position.set(-18.0, 2.3, 2.3);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(0, 0.2, -2.2);
+    return cam;
+  },
+  'eye-gallery': () => {
+    const cam = new THREE.PerspectiveCamera(68, W() / H(), 0.1, 300);
+    cam.position.set(-38.2, 2.2, 16.5);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(-45.8, 2.5, -8.0);
+    return cam;
+  },
+  'eye-construction': () => {
+    const cam = new THREE.PerspectiveCamera(70, W() / H(), 0.1, 300);
+    cam.position.set(-25.6, 2.2, -8.2);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(-29.4, 2.0, -21.5);
+    return cam;
+  },
+  'eye-maintenance': () => {
+    const cam = new THREE.PerspectiveCamera(70, W() / H(), 0.1, 300);
+    cam.position.set(-27.2, 2.2, 8.4);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(-29.6, 2.2, 20.5);
+    return cam;
+  },
+  'eye-staging': () => {
+    const cam = new THREE.PerspectiveCamera(70, W() / H(), 0.1, 300);
+    cam.position.set(24.4, 2.2, -8.2);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(36.5, 3.0, -22.0);
+    return cam;
+  },
+  'eye-practice': () => {
+    const cam = new THREE.PerspectiveCamera(62, W() / H(), 0.1, 300);
+    cam.position.set(22.6, 2.2, 0.2);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(50, 2.0, 0);
+    return cam;
+  },
+  'eye-armory': () => {
+    const cam = new THREE.PerspectiveCamera(70, W() / H(), 0.1, 300);
+    cam.position.set(23.2, 2.2, 6.2);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(44, 2.0, 13.5);
+    return cam;
+  },
+  'eye-warehouse': () => {
+    const cam = new THREE.PerspectiveCamera(72, W() / H(), 0.1, 300);
+    cam.position.set(39.4, 2.2, 24.6);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(48.5, 2.0, 26.8);
+    return cam;
+  },
+};
+
+let current = 'overview';
+let model = null;
+function renderCam(name) {
+  current = name;
+  const cam = (CAMS[name] || CAMS.overview)();
+  renderer.render(scene, cam);
+}
+window.__setCam = (name) => { renderCam(name); return true; };
+window.__camNames = Object.keys(CAMS);
+
+function onResize() {
+  renderer.setSize(W(), H());
+  renderCam(current);
+}
+addEventListener('resize', onResize);
+
+new GLTFLoader().load('/worldsmith/mecha-depot/3d-ring/ironhold-mecha-depot-ring.glb', (gltf) => {
+  model = gltf.scene;
+  model.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+      if (o.material && o.material.map) o.material.map.anisotropy = 4;
+    }
+  });
+  scene.add(model);
+  renderCam(params.get('cam') || 'overview');
+  window.__ready = true;
+}, undefined, (err) => {
+  window.__error = String(err && err.message || err);
+  console.error(err);
+});
+</script>
+</body>
+</html>
