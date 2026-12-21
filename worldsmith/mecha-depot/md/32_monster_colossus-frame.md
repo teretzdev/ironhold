@@ -3,12 +3,12 @@
 - Type: monster
 - WorldSmith id: `6b283b5801fb3e1d5360a887`
 - Created: 2026-12-20T20:32:24.266Z
-- Updated: 2026-12-20T21:56:26.014Z
+- Updated: 2026-12-21T04:57:12.696Z
 - Raw: `raw/32_monster_colossus-frame.json`
 
 ---
 
-![COLOSSUS FRAME key art](../keyart/colossus-frame.jpg)
+![COLOSSUS FRAME key art](https://s3.us-west-004.backblazeb2.com/WorldSmith/users/6ae873ccb14e42e43fbe1ea9/images/15e87e1b-da29-4c45-8ebb-c680095b1226.jpg)
 
 # COLOSSUS FRAME
 

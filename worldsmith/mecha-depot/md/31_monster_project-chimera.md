@@ -3,12 +3,12 @@
 - Type: monster
 - WorldSmith id: `6b283b2601fb3e1d5360a87d`
 - Created: 2026-12-20T20:31:34.514Z
-- Updated: 2026-12-20T21:56:25.724Z
+- Updated: 2026-12-21T04:57:11.802Z
 - Raw: `raw/31_monster_project-chimera.json`
 
 ---
 
-![PROJECT CHIMERA key art](../keyart/project-chimera.jpg)
+![PROJECT CHIMERA key art](https://s3.us-west-004.backblazeb2.com/WorldSmith/users/6ae873ccb14e42e43fbe1ea9/images/4104b459-468c-40b8-9585-9a6cdd6cbcec.jpg)
 
 # PROJECT CHIMERA
 

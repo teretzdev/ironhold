@@ -3,7 +3,7 @@
 - Type: world
 - WorldSmith id: `6b284ed001fb3e1d5360aa69`
 - Created: 2026-12-20T21:55:28.419Z
-- Updated: 2026-12-20T21:55:28.419Z
+- Updated: 2026-12-21T04:49:23.050Z
 - Raw: `raw/45_world_ironhold-mecha-depot-player-handout.json`
 
 ---
@@ -42,6 +42,11 @@ Unfinished in the bays: PROJECT CHIMERA (CR 4), COLOSSUS FRAME (CR 3), PHANTOM S
 
 ## Rules of the House
 
+1. No magic. Every effect comes from engineering, power, and trained crews.
+2. Damage is real. Whoever wrecks a mech helps pay for the repairs.
+3. Do not touch a locked vault. The lockdown grid closes fast, and the armorer does not laugh.
+4. A bout in THE PIT ends at 0 hit points, on surrender, or when the Arena Marshal calls it.
+5. IRONHOLD CORE watches every system. Do not expect a private conversation in the depot.
 
 ## Your First Job
 

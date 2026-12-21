@@ -3,12 +3,12 @@
 - Type: magicItem
 - WorldSmith id: `6b27ba6e3f17318d2e62e0cb`
 - Created: 2026-12-20T11:22:22.497Z
-- Updated: 2026-12-20T11:22:22.497Z
+- Updated: 2026-12-21T04:57:08.027Z
 - Raw: `raw/05_magicItem_tx-9-twin-rail-lance.json`
 
 ---
 
-![TX-9 Twin Rail Lance key art](../keyart/tx-9-twin-rail-lance.jpg)
+![TX-9 Twin Rail Lance key art](https://s3.us-west-004.backblazeb2.com/WorldSmith/users/6ae873ccb14e42e43fbe1ea9/images/324a1e3d-0355-44e8-9045-f13c3da05272.jpg)
 
 # TX-9 Twin Rail Lance
 

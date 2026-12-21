@@ -52,9 +52,9 @@
    "id": "6b27ba6e3f17318d2e62e0cb",
    "md": "md/05_magicItem_tx-9-twin-rail-lance.md",
    "raw": "raw/05_magicItem_tx-9-twin-rail-lance.json",
-   "chars": 5429,
+   "chars": 5592,
    "created": "2026-12-20T11:22:22.497Z",
-   "updated": "2026-12-20T11:22:22.497Z"
+   "updated": "2026-12-21T04:57:08.027Z"
   },
   {
    "n": 6,
@@ -250,9 +250,9 @@
    "id": "6b27bd4b3f17318d2e62e141",
    "md": "md/23_monster_vanguard-7.md",
    "raw": "raw/23_monster_vanguard-7.json",
-   "chars": 5090,
+   "chars": 5243,
    "created": "2026-12-20T11:34:35.735Z",
-   "updated": "2026-12-20T11:36:54.543Z"
+   "updated": "2026-12-21T04:56:53.228Z"
   },
   {
    "n": 24,
@@ -305,9 +305,9 @@
    "id": "6b283a8801fb3e1d5360a869",
    "md": "md/28_monster_ironclad-heavy-assault.md",
    "raw": "raw/28_monster_ironclad-heavy-assault.json",
-   "chars": 5295,
+   "chars": 5460,
    "created": "2026-12-20T20:28:56.524Z",
-   "updated": "2026-12-20T21:56:24.833Z"
+   "updated": "2026-12-21T04:57:08.895Z"
   },
   {
    "n": 29,
@@ -316,9 +316,9 @@
    "id": "6b283abc01fb3e1d5360a870",
    "md": "md/29_monster_specter-recon-scout.md",
    "raw": "raw/29_monster_specter-recon-scout.json",
-   "chars": 4708,
+   "chars": 4870,
    "created": "2026-12-20T20:29:48.061Z",
-   "updated": "2026-12-20T21:56:25.095Z"
+   "updated": "2026-12-21T04:57:09.731Z"
   },
   {
    "n": 30,
@@ -327,9 +327,9 @@
    "id": "6b283af001fb3e1d5360a875",
    "md": "md/30_monster_bulwark-defense-frame.md",
    "raw": "raw/30_monster_bulwark-defense-frame.json",
-   "chars": 5263,
+   "chars": 5427,
    "created": "2026-12-20T20:30:40.304Z",
-   "updated": "2026-12-20T21:56:25.429Z"
+   "updated": "2026-12-21T04:57:10.741Z"
   },
   {
    "n": 31,
@@ -338,9 +338,9 @@
    "id": "6b283b2601fb3e1d5360a87d",
    "md": "md/31_monster_project-chimera.md",
    "raw": "raw/31_monster_project-chimera.json",
-   "chars": 5723,
+   "chars": 5881,
    "created": "2026-12-20T20:31:34.514Z",
-   "updated": "2026-12-20T21:56:25.724Z"
+   "updated": "2026-12-21T04:57:11.802Z"
   },
   {
    "n": 32,
@@ -349,9 +349,9 @@
    "id": "6b283b5801fb3e1d5360a887",
    "md": "md/32_monster_colossus-frame.md",
    "raw": "raw/32_monster_colossus-frame.json",
-   "chars": 5142,
+   "chars": 5299,
    "created": "2026-12-20T20:32:24.266Z",
-   "updated": "2026-12-20T21:56:26.014Z"
+   "updated": "2026-12-21T04:57:12.696Z"
   },
   {
    "n": 33,
@@ -360,9 +360,9 @@
    "id": "6b283b8801fb3e1d5360a892",
    "md": "md/33_monster_phantom-stealth-unit.md",
    "raw": "raw/33_monster_phantom-stealth-unit.json",
-   "chars": 4237,
+   "chars": 4400,
    "created": "2026-12-20T20:33:12.493Z",
-   "updated": "2026-12-20T21:56:26.296Z"
+   "updated": "2026-12-21T04:57:13.544Z"
   },
   {
    "n": 34,
@@ -390,12 +390,12 @@
    "n": 36,
    "type": "aimaps",
    "name": "IRONHOLD MECHA DEPOT - Top-Down Floorplan: Bays, Belt & Arena",
-   "id": "6b284d43b14e42e43f1a73b9",
+   "id": "6b28b13db14e42e43f1b3463",
    "md": "md/36_aimaps_ironhold-mecha-depot-top-down-floorplan-bays-belt-arena.md",
    "raw": "raw/36_aimaps_ironhold-mecha-depot-top-down-floorplan-bays-belt-arena.json",
    "chars": 867,
-   "created": "2026-12-20T21:48:51.257Z",
-   "updated": "2026-12-20T21:48:49.596Z"
+   "created": "2026-12-21T04:55:25.848Z",
+   "updated": "2026-12-21T04:55:24.594Z"
   },
   {
    "n": 37,
@@ -404,9 +404,9 @@
    "id": "6b284da801fb3e1d5360aa28",
    "md": "md/37_world_ironhold-mecha-depot-start-here-index.md",
    "raw": "raw/37_world_ironhold-mecha-depot-start-here-index.json",
-   "chars": 1309,
+   "chars": 2750,
    "created": "2026-12-20T21:50:32.027Z",
-   "updated": "2026-12-20T21:50:32.026Z"
+   "updated": "2026-12-21T04:48:10.500Z"
   },
   {
    "n": 38,
@@ -426,9 +426,9 @@
    "id": "6b284df501fb3e1d5360aa2e",
    "md": "md/39_world_the-pit-arena-rules-stakes-match-tables.md",
    "raw": "raw/39_world_the-pit-arena-rules-stakes-match-tables.json",
-   "chars": 3025,
+   "chars": 3735,
    "created": "2026-12-20T21:51:49.946Z",
-   "updated": "2026-12-20T21:51:49.946Z"
+   "updated": "2026-12-21T04:49:22.832Z"
   },
   {
    "n": 40,
@@ -492,9 +492,9 @@
    "id": "6b284ed001fb3e1d5360aa69",
    "md": "md/45_world_ironhold-mecha-depot-player-handout.md",
    "raw": "raw/45_world_ironhold-mecha-depot-player-handout.json",
-   "chars": 2411,
+   "chars": 2833,
    "created": "2026-12-20T21:55:28.419Z",
-   "updated": "2026-12-20T21:55:28.419Z"
+   "updated": "2026-12-21T04:49:23.050Z"
   },
   {
    "n": 46,
@@ -503,9 +503,9 @@
    "id": "6b284f6201fb3e1d5360aa8c",
    "md": "md/46_quest_starter-adventure-the-lockdown-job.md",
    "raw": "raw/46_quest_starter-adventure-the-lockdown-job.json",
-   "chars": 3848,
+   "chars": 4391,
    "created": "2026-12-20T21:57:54.474Z",
-   "updated": "2026-12-20T21:57:54.473Z"
+   "updated": "2026-12-21T04:49:23.266Z"
   },
   {
    "n": 47,

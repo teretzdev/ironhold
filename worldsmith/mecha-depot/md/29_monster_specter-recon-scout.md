@@ -3,12 +3,12 @@
 - Type: monster
 - WorldSmith id: `6b283abc01fb3e1d5360a870`
 - Created: 2026-12-20T20:29:48.061Z
-- Updated: 2026-12-20T21:56:25.095Z
+- Updated: 2026-12-21T04:57:09.731Z
 - Raw: `raw/29_monster_specter-recon-scout.json`
 
 ---
 
-![SPECTER RECON SCOUT key art](../keyart/specter-recon-scout.jpg)
+![SPECTER Recon Scout key art](https://s3.us-west-004.backblazeb2.com/WorldSmith/users/6ae873ccb14e42e43fbe1ea9/images/5906e43b-2d3c-4dae-853a-6bc4b96bf449.jpg)
 
 # SPECTER RECON SCOUT
 

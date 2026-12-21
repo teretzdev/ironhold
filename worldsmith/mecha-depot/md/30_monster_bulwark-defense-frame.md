@@ -3,12 +3,12 @@
 - Type: monster
 - WorldSmith id: `6b283af001fb3e1d5360a875`
 - Created: 2026-12-20T20:30:40.304Z
-- Updated: 2026-12-20T21:56:25.429Z
+- Updated: 2026-12-21T04:57:10.741Z
 - Raw: `raw/30_monster_bulwark-defense-frame.json`
 
 ---
 
-![BULWARK DEFENSE FRAME key art](../keyart/bulwark-defense-frame.jpg)
+![BULWARK Defense Frame key art](https://s3.us-west-004.backblazeb2.com/WorldSmith/users/6ae873ccb14e42e43fbe1ea9/images/7a569362-995f-4085-aec1-97139f97668d.jpg)
 
 # BULWARK DEFENSE FRAME
 

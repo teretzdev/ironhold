@@ -3,12 +3,12 @@
 - Type: monster
 - WorldSmith id: `6b283b8801fb3e1d5360a892`
 - Created: 2026-12-20T20:33:12.493Z
-- Updated: 2026-12-20T21:56:26.296Z
+- Updated: 2026-12-21T04:57:13.544Z
 - Raw: `raw/33_monster_phantom-stealth-unit.json`
 
 ---
 
-![PHANTOM STEALTH UNIT key art](../keyart/phantom-stealth-unit.jpg)
+![PHANTOM Stealth Unit key art](https://s3.us-west-004.backblazeb2.com/WorldSmith/users/6ae873ccb14e42e43fbe1ea9/images/d646e798-01d8-43d9-8aab-0b2408b028ed.jpg)
 
 # PHANTOM STEALTH UNIT
 

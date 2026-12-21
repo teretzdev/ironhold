@@ -3,7 +3,7 @@
 - Type: world
 - WorldSmith id: `6b284df501fb3e1d5360aa2e`
 - Created: 2026-12-20T21:51:49.946Z
-- Updated: 2026-12-20T21:51:49.946Z
+- Updated: 2026-12-21T04:49:22.832Z
 - Raw: `raw/39_world_the-pit-arena-rules-stakes-match-tables.json`
 
 ---
@@ -22,6 +22,11 @@ A bout ends in one of four ways: a mech is reduced to 0 hit points, a pilot surr
 
 ## Bout Flow
 
+1. Staging. Both pilots report to the staging area. The armorer checks weapons. Practice dummies and target ranges sit next to the armory, so pilots can test a loadout before the doors open.
+2. Entry. The Arena Marshal opens both doors at the same moment. Each mech starts in its own door bay.
+3. Fight. Roll initiative. Use the Arena Match Results table for twists on close rounds.
+4. Call. When a mech reaches 0 hit points or a pilot yields, the Marshal calls the bout. The shock walls drop to a low hum and the doors reopen.
+5. Repair. The winning crew tows the loser to the nearest circular bay. The belt transport rings the depot, so the wreck reaches a repair bay without crossing the arena floor again.
 
 ## Stakes and Wagers
 

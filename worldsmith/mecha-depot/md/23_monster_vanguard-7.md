@@ -3,12 +3,12 @@
 - Type: monster
 - WorldSmith id: `6b27bd4b3f17318d2e62e141`
 - Created: 2026-12-20T11:34:35.735Z
-- Updated: 2026-12-20T11:36:54.543Z
+- Updated: 2026-12-21T04:56:53.228Z
 - Raw: `raw/23_monster_vanguard-7.json`
 
 ---
 
-![Vanguard-7 key art](../keyart/vanguard-7.jpg)
+![Vanguard-7 key art](https://s3.us-west-004.backblazeb2.com/WorldSmith/users/6ae873ccb14e42e43fbe1ea9/images/901d9a9f-6e06-4c60-9509-599f7838fa05.jpg)
 
 # Vanguard-7
 

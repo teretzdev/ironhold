@@ -49,10 +49,10 @@
   "item_id": "6b27ba6e3f17318d2e62e0cb",
   "name": "TX-9 Twin Rail Lance",
   "date_created": "2026-12-20T11:22:22.497Z",
-  "last_updated": "2026-12-20T11:22:22.497Z",
+  "last_updated": "2026-12-21T04:57:08.027Z",
   "file": "05_magicItem_tx-9-twin-rail-lance",
   "status": 200,
-  "bytes": 10895
+  "bytes": 11451
  },
  {
   "n": 6,
@@ -247,10 +247,10 @@
   "item_id": "6b27bd4b3f17318d2e62e141",
   "name": "Vanguard-7",
   "date_created": "2026-12-20T11:34:35.735Z",
-  "last_updated": "2026-12-20T11:36:54.543Z",
+  "last_updated": "2026-12-21T04:56:53.228Z",
   "file": "23_monster_vanguard-7",
   "status": 200,
-  "bytes": 15274
+  "bytes": 15812
  },
  {
   "n": 24,
@@ -303,10 +303,10 @@
   "item_id": "6b283a8801fb3e1d5360a869",
   "name": "IRONCLAD HEAVY ASSAULT",
   "date_created": "2026-12-20T20:28:56.524Z",
-  "last_updated": "2026-12-20T21:56:24.833Z",
+  "last_updated": "2026-12-21T04:57:08.895Z",
   "file": "28_monster_ironclad-heavy-assault",
   "status": 200,
-  "bytes": 16747
+  "bytes": 17295
  },
  {
   "n": 29,
@@ -314,10 +314,10 @@
   "item_id": "6b283abc01fb3e1d5360a870",
   "name": "SPECTER RECON SCOUT",
   "date_created": "2026-12-20T20:29:48.061Z",
-  "last_updated": "2026-12-20T21:56:25.095Z",
+  "last_updated": "2026-12-21T04:57:09.731Z",
   "file": "29_monster_specter-recon-scout",
   "status": 200,
-  "bytes": 16427
+  "bytes": 16972
  },
  {
   "n": 30,
@@ -325,10 +325,10 @@
   "item_id": "6b283af001fb3e1d5360a875",
   "name": "BULWARK DEFENSE FRAME",
   "date_created": "2026-12-20T20:30:40.304Z",
-  "last_updated": "2026-12-20T21:56:25.429Z",
+  "last_updated": "2026-12-21T04:57:10.741Z",
   "file": "30_monster_bulwark-defense-frame",
   "status": 200,
-  "bytes": 17521
+  "bytes": 18078
  },
  {
   "n": 31,
@@ -336,10 +336,10 @@
   "item_id": "6b283b2601fb3e1d5360a87d",
   "name": "PROJECT CHIMERA",
   "date_created": "2026-12-20T20:31:34.514Z",
-  "last_updated": "2026-12-20T21:56:25.724Z",
+  "last_updated": "2026-12-21T04:57:11.802Z",
   "file": "31_monster_project-chimera",
   "status": 200,
-  "bytes": 17544
+  "bytes": 18099
  },
  {
   "n": 32,
@@ -347,10 +347,10 @@
   "item_id": "6b283b5801fb3e1d5360a887",
   "name": "COLOSSUS FRAME",
   "date_created": "2026-12-20T20:32:24.266Z",
-  "last_updated": "2026-12-20T21:56:26.014Z",
+  "last_updated": "2026-12-21T04:57:12.696Z",
   "file": "32_monster_colossus-frame",
   "status": 200,
-  "bytes": 16461
+  "bytes": 17005
  },
  {
   "n": 33,
@@ -358,10 +358,10 @@
   "item_id": "6b283b8801fb3e1d5360a892",
   "name": "PHANTOM STEALTH UNIT",
   "date_created": "2026-12-20T20:33:12.493Z",
-  "last_updated": "2026-12-20T21:56:26.296Z",
+  "last_updated": "2026-12-21T04:57:13.544Z",
   "file": "33_monster_phantom-stealth-unit",
   "status": 200,
-  "bytes": 15193
+  "bytes": 15743
  },
  {
   "n": 34,
@@ -388,14 +388,14 @@
  {
   "n": 36,
   "item_type": "aimaps",
-  "item_id": "6b284d43b14e42e43f1a73b9",
+  "item_id": "6b28b13db14e42e43f1b3463",
   "name": "IRONHOLD MECHA DEPOT - Top-Down Floorplan: Bays, Belt & Arena",
-  "date_created": "2026-12-20T21:48:51.257Z",
-  "last_updated": "2026-12-20T21:48:49.596Z",
+  "date_created": "2026-12-21T04:55:25.848Z",
+  "last_updated": "2026-12-21T04:55:24.594Z",
   "file": "36_aimaps_ironhold-mecha-depot-top-down-floorplan-bays-belt-arena",
   "status": 200,
   "bytes": 704,
-  "s3_uri": "https://s3.us-west-004.backblazeb2.com/WorldSmith/ai-maps/6ae873ccb14e42e43fbe1ea9/479a0acf-4070-413a-aa04-782b4baaf48e.json"
+  "s3_uri": "https://s3.us-west-004.backblazeb2.com/WorldSmith/ai-maps/6ae873ccb14e42e43fbe1ea9/ad827748-a0a4-43c8-872a-3088b55764a6.json"
  },
  {
   "n": 37,
@@ -403,10 +403,10 @@
   "item_id": "6b284da801fb3e1d5360aa28",
   "name": "IRONHOLD MECHA DEPOT - Start Here & Index",
   "date_created": "2026-12-20T21:50:32.027Z",
-  "last_updated": "2026-12-20T21:50:32.026Z",
+  "last_updated": "2026-12-21T04:48:10.500Z",
   "file": "37_world_ironhold-mecha-depot-start-here-index",
   "status": 200,
-  "bytes": 10002
+  "bytes": 9695
  },
  {
   "n": 38,
@@ -425,10 +425,10 @@
   "item_id": "6b284df501fb3e1d5360aa2e",
   "name": "THE PIT: Arena Rules, Stakes & Match Tables",
   "date_created": "2026-12-20T21:51:49.946Z",
-  "last_updated": "2026-12-20T21:51:49.946Z",
+  "last_updated": "2026-12-21T04:49:22.832Z",
   "file": "39_world_the-pit-arena-rules-stakes-match-tables",
   "status": 200,
-  "bytes": 11945
+  "bytes": 12240
  },
  {
   "n": 40,
@@ -491,10 +491,10 @@
   "item_id": "6b284ed001fb3e1d5360aa69",
   "name": "IRONHOLD MECHA DEPOT - Player Handout",
   "date_created": "2026-12-20T21:55:28.419Z",
-  "last_updated": "2026-12-20T21:55:28.419Z",
+  "last_updated": "2026-12-21T04:49:23.050Z",
   "file": "45_world_ironhold-mecha-depot-player-handout",
   "status": 200,
-  "bytes": 8871
+  "bytes": 9166
  },
  {
   "n": 46,
@@ -502,10 +502,10 @@
   "item_id": "6b284f6201fb3e1d5360aa8c",
   "name": "Starter Adventure: The Lockdown Job",
   "date_created": "2026-12-20T21:57:54.474Z",
-  "last_updated": "2026-12-20T21:57:54.473Z",
+  "last_updated": "2026-12-21T04:49:23.266Z",
   "file": "46_quest_starter-adventure-the-lockdown-job",
   "status": 200,
-  "bytes": 11868
+  "bytes": 12295
  },
  {
   "n": 47,

@@ -3,12 +3,12 @@
 - Type: monster
 - WorldSmith id: `6b283a8801fb3e1d5360a869`
 - Created: 2026-12-20T20:28:56.524Z
-- Updated: 2026-12-20T21:56:24.833Z
+- Updated: 2026-12-21T04:57:08.895Z
 - Raw: `raw/28_monster_ironclad-heavy-assault.json`
 
 ---
 
-![IRONCLAD HEAVY ASSAULT key art](../keyart/ironclad-heavy-assault.jpg)
+![IRONCLAD Heavy Assault key art](https://s3.us-west-004.backblazeb2.com/WorldSmith/users/6ae873ccb14e42e43fbe1ea9/images/1acfd017-2922-4559-9530-1eef400dd7b1.jpg)
 
 # IRONCLAD HEAVY ASSAULT
 

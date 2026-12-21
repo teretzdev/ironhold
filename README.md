@@ -40,7 +40,7 @@ The numbers on the plan match this key. The plan has no printed labels. All key 
 
 An earlier, simplified plan from the clean pass is kept in `worldsmith/mecha-depot/layout/ironhold-floorplan-alt-clean.png`. It is an alternate only; the concept plan above is the one to use.
 
-The original concept image had garbled AI text labels. The plan above is the same image with the AI text removed and the key drawn by hand. The original image is still in `worldsmith/mecha-depot/images/36_aimaps_ironhold-mecha-depot-top-down-floorplan-bays-belt-arena.png`.
+The original concept image had garbled AI text labels. The plan above is the same image with the AI text removed and the key drawn by hand. The live WorldSmith map image (`worldsmith/mecha-depot/images/36_aimaps_ironhold-mecha-depot-top-down-floorplan-bays-belt-arena.png`) is this keyed plan.
 
 This plan is the same layout as:
 
@@ -71,7 +71,7 @@ One key art image per mech entry. The images are in `worldsmith/mecha-depot/keya
 | PHANTOM STEALTH UNIT | `md/33_monster_phantom-stealth-unit.md` | `keyart/phantom-stealth-unit.jpg` |
 | TX-9 Twin Rail Lance | `md/05_magicItem_tx-9-twin-rail-lance.md` | `keyart/tx-9-twin-rail-lance.jpg` |
 
-Status: the images are attached in the mech entries in this repo. They are not yet attached to the live WorldSmith entries, because the WorldSmith login was not available when they were made.
+Status: the images are attached to both the live WorldSmith entries and the matching Markdown files in this repo.
 
 ## Repo contents
 

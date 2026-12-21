@@ -3,7 +3,7 @@
 - Type: quest
 - WorldSmith id: `6b284f6201fb3e1d5360aa8c`
 - Created: 2026-12-20T21:57:54.474Z
-- Updated: 2026-12-20T21:57:54.473Z
+- Updated: 2026-12-21T04:49:23.266Z
 - Raw: `raw/46_quest_starter-adventure-the-lockdown-job.json`
 
 ---
@@ -56,4 +56,10 @@ Next session hooks: the saboteur was paid through a buyer who also wants PROJECT
 
 ## Running It in One Session
 
-
+1. Open in the repair bays with Halloran. Read the job aloud. Hand out the Player Handout.
+2. Play the gallery scene. Let the players talk to Petra Kline or sneak past her.
+3. Run the bays. Bring in Solder Ives. Start the Lockdown Grid puzzle.
+4. Trigger the trap only if the players rush or fail twice.
+5. Run the armory fight against the security brawler (Hammermill, 60 hit points).
+6. Escape through the service tunnel and run Challenge in THE PIT as the finale.
+7. Close with the reward and name the three prototype jobs as the next goal.
