@@ -110,3 +110,13 @@ Status: the images are attached to both the live WorldSmith entries and the matc
 | `assets/ring/` | Area signs, mech nameplates and textures for the ring 3D level |
 | `worldsmith/mecha-depot/3d/` | Superseded Hub & Spoke 3D level: GLB, gameplay data (`hubspoke-gameplay.json`), renders, `PIPELINE.md` (reference only) |
 | `hubspoke-3d.html`, `build-hubspoke-3d.mjs`, `render-hubspoke.mjs`, `hubspoke-glb.mjs`, `hubspoke-textures.mjs`, `hubspoke-atlas.mjs`, `draw-hubspoke-map.mjs`, `assets/hubspoke/` | Superseded Hub & Spoke level viewer, scripts and assets (reference only); run with `npm run serve` or `npm run all`, see `worldsmith/mecha-depot/3d/PIPELINE.md` |
+
+## Mega Funhouse: KILLER CLOWN TOWN
+
+The Mega Funhouse work is also on WorldSmith as a separate project: 42 entries with added lore, cast, monsters, items, quests, tables, and art. The 146-room show floor and the 20-chamber Backstage Snake are kept as built. The 3D level and its source files at the project root are untouched.
+
+- Details and entry list: `worldsmith/killer-clown-town/README.md`
+- Live project: 42 entries in 21 folders named "Funhouse - <type>" under My Creations > Saved Items (ids in `worldsmith/killer-clown-town/index.json` and `folders.json`)
+- Markdown mirror: `worldsmith/killer-clown-town/md/` (42 files)
+- Images: `worldsmith/killer-clown-town/images/` (28 files)
+- Build and export scripts: `worldsmith/automation/` (`build_funhouse.py`, `convert.py`, `fh_refetch.py`)
