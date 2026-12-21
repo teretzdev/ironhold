@@ -107,4 +107,3 @@ Status: the images are attached to both the live WorldSmith entries and the matc
 | `assets/ring/` | Area signs, mech nameplates and textures for the ring 3D level |
 | `worldsmith/mecha-depot/3d/` | Superseded Hub & Spoke 3D level: GLB, gameplay data (`hubspoke-gameplay.json`), renders, `PIPELINE.md` (reference only) |
 | `hubspoke-3d.html`, `build-hubspoke-3d.mjs`, `render-hubspoke.mjs`, `hubspoke-glb.mjs`, `hubspoke-textures.mjs`, `hubspoke-atlas.mjs`, `draw-hubspoke-map.mjs`, `assets/hubspoke/` | Superseded Hub & Spoke level viewer, scripts and assets (reference only); run with `npm run serve` or `npm run all`, see `worldsmith/mecha-depot/3d/PIPELINE.md` |
-| `.github/workflows/hubspoke.yml` | Automatic Hub & Spoke build, GLB validation and render check on each push |

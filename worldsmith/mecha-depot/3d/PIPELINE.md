@@ -9,7 +9,7 @@ This level follows map 52 (hub-and-spoke). That layout is **superseded and not c
 | 1 | First blockout: 8 rooms from map 52, mechs and props | `ironhold-mecha-depot-hubspoke.glb`, `renders/` (do not change) |
 | 2 | Corridor and door widening to 9 m, door headers at 5.4 m, prop moves, mech scale fit | `ironhold-mecha-depot-hubspoke-v2.glb`, `renders-v2/` |
 | 3 | Six procedural textures on floors, walls, crates, hazard strips and mech armour (world-space UVs in metres) | `assets/hubspoke/tex/*.png` |
-| 4 | Normal and roughness maps, texture atlases, 61 materials merged to 3 draw calls, per-vertex tangents, gameplay export, viewer controls, more lights, CI check | atlases, `hubspoke-gameplay.json`, new `renders-v2/` |
+| 4 | Normal and roughness maps, texture atlases, 61 materials merged to 3 draw calls, per-vertex tangents, gameplay export, viewer controls, more lights | atlases, `hubspoke-gameplay.json`, new `renders-v2/` |
 
 ## Files
 
@@ -112,6 +112,3 @@ Walkable band check: `mechMaxHeight` 5.35 m against the 5.4 m header (margin 0.0
 - `?render=1` hides all overlays for headless stills; `?ui=1` forces them on; `?cam=eye-pit` picks a start camera.
 - Script hooks: `window.__setCam(name)`, `window.__setTextures(on)`, `window.__ready`, `window.__error`, `window.__camNames`.
 
-## CI
-
-`.github/workflows/hubspoke.yml` runs on each push and pull request: install, build, validate, check that the built GLB, gameplay JSON and assets match the commit, then render the 11 stills as a smoke test.

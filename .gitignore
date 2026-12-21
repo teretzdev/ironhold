@@ -23,9 +23,6 @@
 !/validate-glb.mjs
 !/yard3d-geom.mjs
 
-# CI
-!/.github/
-
 # folders
 !/assets/
 /assets/*
