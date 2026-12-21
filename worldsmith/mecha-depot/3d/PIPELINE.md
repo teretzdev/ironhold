@@ -10,6 +10,7 @@ This level follows map 52 (hub-and-spoke). That layout is **superseded and not c
 | 2 | Corridor and door widening to 9 m, door headers at 5.4 m, prop moves, mech scale fit | `ironhold-mecha-depot-hubspoke-v2.glb`, `renders-v2/` |
 | 3 | Six procedural textures on floors, walls, crates, hazard strips and mech armour (world-space UVs in metres) | `assets/hubspoke/tex/*.png` |
 | 4 | Normal and roughness maps, texture atlases, 61 materials merged to 3 draw calls, per-vertex tangents, gameplay export, viewer controls, more lights | atlases, `hubspoke-gameplay.json`, new `renders-v2/` |
+| 5 | Smaller GLB: JPEG for the base, normal and roughness atlases (PNG for the flat emissive atlas), normalized byte `COLOR_0`, 16-bit indices | GLB drops from 10.7 MB to 5.3 MB; renders unchanged |
 
 ## Files
 
@@ -84,7 +85,15 @@ The builder then merges the 61 source materials into 3 vertex-coloured materials
 | `hubspoke_emissive` | 8 zone trims, `screen`, `lamp`, `spark`, 8 signs, 11 nameplates | emissive atlas |
 | `hubspoke_solids` | `ground`, `concrete`, `metal`, `metal_dark`, `hazard_dark`, `rock`, `panel`, `pipe`, `glass` | none (vertex colour only) |
 
-Result: 3 primitives and 3 materials (was 61), 109,812 vertices, 54,906 triangles, about 11.2 MB. Per-vertex tangents are written for the `hubspoke_world` primitive so the normal map needs no runtime tangent space. The Khronos validator reports 0 errors, 0 warnings, 0 infos, 0 hints.
+Result: 3 primitives and 3 materials (was 61), 109,812 vertices, 54,906 triangles, about 5.3 MB (5,600,628 bytes). Per-vertex tangents are written for the `hubspoke_world` primitive so the normal map needs no runtime tangent space. The Khronos validator reports 0 errors, 0 warnings, 0 infos, 0 hints.
+
+Size choices in `hubspoke-glb.mjs` (pass 5; `ring-glb.mjs` uses the same code for the ring level):
+
+- Each PNG texture is compared with a JPEG at quality 90, 4:4:4 colour, mozjpeg; the smaller file is embedded. The base atlas becomes JPEG (245 KB instead of 1,807 KB), the normal map JPEG (382 KB instead of 2,022 KB), the rough map JPEG (264 KB instead of 894 KB); the flat emissive atlas stays PNG (283 KB). Texture images drop from 5.0 MB to 1.2 MB.
+- `COLOR_0` is stored as normalized bytes (4 per vertex) instead of 4 floats: 429 KB instead of 1.7 MB.
+- Indices use 16 bits when a primitive has 65,535 vertices or fewer: 322 KB instead of 629 KB.
+
+What is left is mostly positions and normals (1.29 MB each), so the file cannot shrink much more without quantizing them with an extra glTF extension.
 
 ## Gameplay export
 

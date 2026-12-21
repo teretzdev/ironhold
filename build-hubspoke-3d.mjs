@@ -1596,7 +1596,7 @@ const merged = [
     name: 'hubspoke_solids', base: [1, 1, 1, 1], metallic: 0.3, roughness: 0.75, vertexColor: true,
   }),
 ];
-const info = writeSceneGlb(GLB_FILE, merged, { generator: 'build-hubspoke-3d.mjs', name: 'ironhold-mecha-depot-hubspoke' });
+const info = await writeSceneGlb(GLB_FILE, merged, { generator: 'build-hubspoke-3d.mjs', name: 'ironhold-mecha-depot-hubspoke' });
 const play = writeGameplay();
 console.log(JSON.stringify({
   glb: GLB_FILE, ...info, boundsMetres: { x: [-52.5, 52.5], z: [-42, 42] },

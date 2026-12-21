@@ -6,7 +6,7 @@ THE PIT sits at the centre, ringed by eight bays and the belt transport. The gal
 
 ## Contents
 
-- `ironhold-mecha-depot-ring.glb` — the model, in metres, Y-up: 108,632 vertices, 54,316 triangles, 4 materials, about 11.3 MB.
+- `ironhold-mecha-depot-ring.glb` — the model, in metres, Y-up: 108,632 vertices, 54,316 triangles, 4 materials, about 5.5 MB (5,804,204 bytes).
 - `ring-collision.json` — collision shapes, mech sizes and door-header clearance for gameplay.
 - `renders/` — 1600x1000 stills: `topdown`, `overview`, `overview2`, `eye-pit`, `eye-ring`, `eye-gallery`, `eye-construction`, `eye-maintenance`, `eye-staging`, `eye-practice`, `eye-armory`, `eye-warehouse`. `manifest.json` lists them.
 
@@ -16,6 +16,7 @@ THE PIT sits at the centre, ringed by eight bays and the belt transport. The gal
 | --- | --- |
 | 1-3 | Geometry for the ring plan, signs and nameplates, six procedural textures with world-space UVs (tile sizes: floor and wall 4.0 m, mech armour 1.7 m, crates 1.5 m, hazard 1.15 m) |
 | 4 | Normal and roughness maps for the six textures, surface atlas and emissive atlas, 71 materials merged to 4 draw calls, per-vertex tangents, collision export, viewer camera buttons, load bar and texture switch, softer fill lights |
+| 5 | Smaller GLB: base, normal and roughness atlases embedded as JPEG (quality 90, 4:4:4) while the emissive atlas stays PNG, `COLOR_0` stored as normalized bytes, 16-bit indices. Size drops from 10.8 MB to 5.5 MB; renders stay the same |
 
 ## Materials
 
@@ -26,7 +27,7 @@ THE PIT sits at the centre, ringed by eight bays and the belt transport. The gal
 | `ring_solids` | `ground`, `concrete`, `metal`, `metal_dark`, `hazard_dark`, `rock`, `panel`, `pipe`, `belt` | none (vertex colour only) |
 | `glass` | display-case glass, kept separate because it is translucent | none (alpha blend) |
 
-Base textures and colours are stored as per-vertex colour (`COLOR_0`) that multiplies the base atlas. The surface atlas is 2048x1024 (six 504 px cells at 512 px pitch with a 4 px wrapped gutter); the emissive atlas is 4096x2048. The Khronos validator reports 0 errors, 0 warnings, 0 infos, 0 hints.
+Base textures and colours are stored as per-vertex colour (`COLOR_0`, normalized bytes) that multiplies the base atlas. The surface atlas is 2048x1024 (six 504 px cells at 512 px pitch with a 4 px wrapped gutter); the emissive atlas is 4096x2048. The PNG files in `assets/ring/tex/` are the source images; `ring-glb.mjs` embeds each atlas as whichever is smaller: the PNG or a JPEG at quality 90 with 4:4:4 colour. That keeps the base, normal and roughness maps as JPEG and the flat emissive map as PNG. Primitive indices use 16 bits when a primitive has at most 65,535 vertices. The Khronos validator reports 0 errors, 0 warnings, 0 infos, 0 hints.
 
 ## Collision export
 

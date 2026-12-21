@@ -1,16 +1,34 @@
 import fs from 'node:fs';
+import sharp from 'sharp';
 
-/* Generic GLB writer for the Ring level. A material can carry PNG
+/* Generic GLB writer for the Ring level. A material can carry
    textures on baseColorTexture, emissiveTexture, normalTexture and
    metallicRoughnessTexture, and per-vertex COLOR_0 colours (mat.vertexColor,
    from bag.col). Materials with mat.uvWorld get world-space tiled UVs (metres
    per tile) from vertex position and normal; other textured materials use the
-   bag UVs (atlas cells or decals). No three.js or canvas needed. */
+   bag UVs (atlas cells or decals). No three.js or canvas needed.
+
+   Size choices:
+   - Each PNG texture is compared with a high-quality JPEG (quality 90, 4:4:4,
+     mozjpeg) and the smaller file is embedded; flat images such as the
+     emissive atlas stay PNG.
+   - COLOR_0 is stored as normalized bytes (4 per vertex, 0..1), a core glTF
+     format, instead of 4 floats.
+   - Indices use 16 bits when a primitive has at most 65,535 vertices. */
 
 const ALIGN = 4;
 const pad = (n) => (ALIGN - (n % ALIGN)) % ALIGN;
 
-export function writeSceneGlb(file, prims, { generator = 'ring-3d builder', name = 'ironhold-mecha-depot-ring' } = {}) {
+async function encodeTexture(imgPath) {
+  const orig = fs.readFileSync(imgPath);
+  const pngName = imgPath.split(/[\\/]/).pop();
+  if (!/\.png$/i.test(pngName)) return { buf: orig, mimeType: 'image/png', name: pngName };
+  const jpg = await sharp(orig).jpeg({ quality: 90, chromaSubsampling: '4:4:4', mozjpeg: true }).toBuffer();
+  if (jpg.length < orig.length) return { buf: jpg, mimeType: 'image/jpeg', name: pngName.replace(/\.png$/i, '.jpg') };
+  return { buf: orig, mimeType: 'image/png', name: pngName };
+}
+
+export async function writeSceneGlb(file, prims, { generator = 'ring-3d builder', name = 'ironhold-mecha-depot-ring' } = {}) {
   const chunks = [];
   let binLen = 0;
   const bufferViews = [];
@@ -36,11 +54,17 @@ export function writeSceneGlb(file, prims, { generator = 'ring-3d builder', name
     return accessors.length - 1;
   };
 
+  const encoded = new Map();
+  for (const { mat } of prims) {
+    for (const p of [mat.texture, mat.emissiveTexture, mat.roughnessTexture, mat.normalTexture]) {
+      if (p && !encoded.has(p)) encoded.set(p, await encodeTexture(p));
+    }
+  }
   const addTexture = (imgPath) => {
     if (texByPath.has(imgPath)) return texByPath.get(imgPath);
-    const buf = fs.readFileSync(imgPath);
-    const view = addView(buf);
-    images.push({ bufferView: view, mimeType: 'image/png', name: imgPath.split(/[\\/]/).pop() });
+    const enc = encoded.get(imgPath);
+    const view = addView(enc.buf);
+    images.push({ bufferView: view, mimeType: enc.mimeType, name: enc.name });
     textures.push({ source: images.length - 1, sampler: 0 });
     const i = textures.length - 1;
     texByPath.set(imgPath, i);
@@ -52,7 +76,8 @@ export function writeSceneGlb(file, prims, { generator = 'ring-3d builder', name
     if (!bag || !bag.vertices) continue;
     const pos = new Float32Array(bag.pos);
     const nrm = new Float32Array(bag.nrm);
-    const idx = new Uint32Array(bag.idx);
+    const wideIdx = bag.vertices > 65535;
+    const idx = wideIdx ? new Uint32Array(bag.idx) : new Uint16Array(bag.idx);
     if (pos.length % 3 || nrm.length !== pos.length) throw new Error(`bad bag arrays in material ${mat.name}`);
     let min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
     for (let i = 0; i < pos.length; i += 3) {
@@ -72,9 +97,14 @@ export function writeSceneGlb(file, prims, { generator = 'ring-3d builder', name
     };
     if (mat.vertexColor) {
       if (!bag.col || bag.col.length !== bag.vertices * 4) throw new Error(`missing vertex colours for material ${mat.name}`);
-      const col = new Float32Array(bag.col);
+      const col = new Uint8Array(bag.vertices * 4);
+      for (let i = 0; i < col.length; i++) {
+        const v = bag.col[i];
+        if (!(v >= 0 && v <= 1)) throw new Error(`vertex colour out of 0..1 range in material ${mat.name}`);
+        col[i] = Math.round(v * 255);
+      }
       const cv = addView(Buffer.from(col.buffer, col.byteOffset, col.byteLength), 34962);
-      attributes.COLOR_0 = addAccessor(cv, 5126, bag.vertices, 'VEC4');
+      attributes.COLOR_0 = addAccessor(cv, 5121, bag.vertices, 'VEC4', { normalized: true });
     }
     if (mat.tangent) {
       if (!mat.normalTexture) throw new Error(`material ${mat.name} asks for tangents without a normal map`);
@@ -105,7 +135,7 @@ export function writeSceneGlb(file, prims, { generator = 'ring-3d builder', name
       const uvView = addView(Buffer.from(uv.buffer, uv.byteOffset, uv.byteLength), 34962);
       attributes.TEXCOORD_0 = addAccessor(uvView, 5126, bag.vertices, 'VEC2');
     }
-    const indexAcc = addAccessor(iv, 5125, bag.idx.length, 'SCALAR');
+    const indexAcc = addAccessor(iv, wideIdx ? 5125 : 5123, bag.idx.length, 'SCALAR');
 
     const base = (mat.base || [0.5, 0.5, 0.5, 1]).slice(0, 4);
     const material = {
@@ -186,5 +216,8 @@ export function writeSceneGlb(file, prims, { generator = 'ring-3d builder', name
     vertices += accessors[pr.attributes.POSITION].count;
     tris += accessors[pr.indices].count / 3;
   }
-  return { file, primitives: primitives.length, materials: materials.length, vertices, tris, bytes: fs.statSync(file).size };
+  return {
+    file, primitives: primitives.length, materials: materials.length, vertices, tris, bytes: fs.statSync(file).size,
+    images: images.map((im) => `${im.name} (${im.mimeType})`),
+  };
 }

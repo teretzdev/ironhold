@@ -1476,7 +1476,7 @@ const merged = [
   }),
   { bag: bags.get('glass'), mat: MATS.glass },
 ];
-const info = writeSceneGlb(GLB_FILE, merged, { generator: 'build-ring3d.mjs', name: 'ironhold-mecha-depot-ring' });
+const info = await writeSceneGlb(GLB_FILE, merged, { generator: 'build-ring3d.mjs', name: 'ironhold-mecha-depot-ring' });
 const colOut = writeCollision();
 console.log(JSON.stringify({
   glb: GLB_FILE, ...info, boundsMetres: { x: [FOOT.x0, FOOT.x1], z: [FOOT.z0, FOOT.z1] },
