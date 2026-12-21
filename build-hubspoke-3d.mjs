@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import { Bag } from './yard3d-geom.mjs';
 import { writeSceneGlb } from './hubspoke-glb.mjs';
 import { makeTextures } from './hubspoke-textures.mjs';
+import { EMIS, atlasUV, buildTexAtlas, buildEmissiveAtlas, emissiveSwatch } from './hubspoke-atlas.mjs';
 
 /* Build the IRONHOLD MECHA DEPOT Hub & Spoke 8-room level from the WorldSmith
    map definition (item 52) in metres, Y-up. Room numbers and area names follow
@@ -14,6 +15,14 @@ const MAP_FILE = 'worldsmith/mecha-depot/maps/52_procgenMap_ironhold-mecha-depot
 const OUT_DIR = 'worldsmith/mecha-depot/3d';
 const ASSET_DIR = 'assets/hubspoke';
 const GLB_FILE = path.join(OUT_DIR, 'ironhold-mecha-depot-hubspoke-v2.glb');
+const GAMEPLAY_FILE = path.join(OUT_DIR, 'hubspoke-gameplay.json');
+const ATLAS_DIR = 'assets/hubspoke/tex';
+const ATLAS_FILES = {
+  base: path.join(ATLAS_DIR, 'atlas_base.png'),
+  normal: path.join(ATLAS_DIR, 'atlas_normal.png'),
+  rough: path.join(ATLAS_DIR, 'atlas_rough.png'),
+  emissive: path.join(ATLAS_DIR, 'atlas_emissive.png'),
+};
 fs.mkdirSync(OUT_DIR, { recursive: true });
 fs.mkdirSync(ASSET_DIR, { recursive: true });
 
@@ -97,7 +106,7 @@ const TEX = await makeTextures();
 const brighten = (b, k) => [Math.min(1, b[0] * k), Math.min(1, b[1] * k), Math.min(1, b[2] * k), b[3]];
 function texMat(name, tex, uvWorld, patch = {}) {
   const m = MATS[name];
-  Object.assign(m, { texture: TEX[tex], uvWorld, base: brighten(m.base, 1.12) }, patch);
+  Object.assign(m, { texture: TEX.base[tex], texKey: tex, uvWorld, base: brighten(m.base, 1.12) }, patch);
 }
 for (const n of Object.keys(ZONES)) texMat(`floor_${n}`, 'floor_deck', 4.0);
 texMat('corridor_floor', 'floor_deck', 4.0);
@@ -109,8 +118,28 @@ texMat('crate_metal', 'crate_metal', 1.5, { base: [1, 1, 1, 1] });
 texMat('hazard', 'hazard_stripes', 1.15, { base: [1, 1, 1, 1], metallic: 0.05 });
 for (const m of ['mech_light', 'mech_steel', 'mech_frame', 'mech_dark', 'mech_red', 'mech_blue', 'mech_hazard']) texMat(m, 'mech_armor', 1.7);
 
+// ------------------------------------------------- gameplay colliders (pass 4) ---
+const COL = { boxes: [], obbs: [], cyls: [], arcs: [], mechs: [] };
+const COL_BAGS = new Set(['wall', 'wall_dark', 'metal_dark', 'metal', 'hazard', 'hazard_dark', 'crate', 'crate_dark', 'crate_metal',
+  'mech_light', 'mech_steel', 'mech_frame', 'mech_dark', 'mech_red', 'mech_blue', 'mech_hazard', 'rock']);
+const BAND_Y0 = 0.05, BAND_Y1 = 2.6; // vertical band a walking body occupies
+const r2 = (v) => Math.round(v * 100) / 100;
+const r3 = (v) => Math.round(v * 1000) / 1000;
+const inBand = (a, b) => a < BAND_Y1 && b > BAND_Y0;
+let mechCap = null;
+const rawBagBox = Bag.prototype.box;
+Bag.prototype.box = function (x0, y0, z0, x1, y1, z1) {
+  if (x1 > x0 && y1 > y0 && z1 > z0 && COL_BAGS.has(this._name) && inBand(y0, y1)) {
+    COL.boxes.push({ min: [r2(x0), r2(y0), r2(z0)], max: [r2(x1), r2(y1), r2(z1)] });
+  }
+  return rawBagBox.call(this, x0, y0, z0, x1, y1, z1);
+};
+
 const bags = new Map();
-const B = (name) => { if (!bags.has(name)) bags.set(name, new Bag()); return bags.get(name); };
+const B = (name) => {
+  if (!bags.has(name)) { const b = new Bag(); b._name = name; bags.set(name, b); }
+  return bags.get(name);
+};
 
 // ------------------------------------------------------------- geometry helpers ---
 const UV = [[0, 0], [1, 0], [1, 1], [0, 1]];
@@ -121,6 +150,7 @@ function upQuad(bag, x0, z0, x1, z1, y) {
 function discUp(bag, cx, cz, r, y, segs = 56) { bag.disc(cx, cz, r, y, segs, true); }
 function discDown(bag, cx, cz, r, y, segs = 56) { bag.disc(cx, cz, r, y, segs, false); }
 function solidCyl(bag, cx, cz, r, y0, y1, segs = 28) {
+  if (COL_BAGS.has(bag._name) && inBand(y0, y1)) COL.cyls.push({ x: r2(cx), z: r2(cz), r: r2(r), y0: r2(y0), y1: r2(y1) });
   bag.tube(cx, cz, r, y0, y1, segs);
   bag.disc(cx, cz, r, y1, segs, true);
   bag.disc(cx, cz, r, y0, segs, false);
@@ -136,6 +166,7 @@ function ringUp(bag, cx, cz, r0, r1, y, segs = 72) {
   }
 }
 function arcWall(bag, cx, cz, r, a0, a1, thick, y0, y1, uvs = UV) {
+  if (COL_BAGS.has(bag._name) && inBand(y0, y1)) COL.arcs.push({ cx: r2(cx), cz: r2(cz), r: r2(r), thick: r2(thick), a0: r3(a0), a1: r3(a1), y0: r2(y0), y1: r2(y1) });
   const steps = Math.max(2, Math.ceil((a1 - a0) / 0.045));
   const ro = r + thick / 2, ri = r - thick / 2;
   for (let i = 0; i < steps; i++) {
@@ -156,6 +187,8 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 // oriented box, y0 = bottom
 function obox(bag, cx, y0, cz, w, h, d, rot = 0) {
+  if (COL_BAGS.has(bag._name) && inBand(y0, y0 + h)) COL.obbs.push({ x: r2(cx), z: r2(cz), w: r2(w), d: r2(d), rot: r3(rot), y0: r2(y0), y1: r2(y0 + h) });
+  if (mechCap && bag._name && bag._name.startsWith('mech_')) mechCap.push({ cx, cz, w, h, d, rot, y0 });
   const c = Math.cos(rot), s = Math.sin(rot);
   const hx = w / 2, hz = d / 2;
   const local = [
@@ -661,9 +694,10 @@ function buildExterior() {
 
 // ------------------------------------------------------------------- mech model ---
 function faceRot(px, pz, tx, tz) { return Math.atan2(px - tx, -(pz - tz)); }
-const MECH_SCALE = 0.86; // bots fit through 9 m doors and under 5.2 m lights
+const MECH_SCALE = 0.82; // tallest frame 5.33 m fits under the 5.4 m door header; widest 5.11 m fits the 9 m doors
 function mech(x, z, rot, scale, opts = {}) {
   scale *= MECH_SCALE;
+  const cap = []; mechCap = cap;
   const main = opts.main || 'mech_steel';
   const dark = opts.dark || 'mech_dark';
   const accent = opts.accent || 'mech_frame';
@@ -732,6 +766,18 @@ function mech(x, z, rot, scale, opts = {}) {
   if (opts.shield) { P(accent, -2.16 * bulk, hipY + 0.1, 0.42, 0.3, 1.65, 1.4); P(dark, -2.32 * bulk, hipY + 0.45, 0.42, 0.08, 0.55, 0.75); }
   if (opts.hammer) { P('metal_dark', 1.9 * bulk, hipY - 1.1, 0.6, 0.55, 0.55, 1.35); P('mech_hazard', 1.9 * bulk, hipY - 1.32, 2.1, 1.05, 1.2, 0.8); }
   if (opts.damaged) { P('spark', -1.95 * bulk, hipY + 0.35, 0.3, 0.18, 0.18, 0.18); P(dark, 1.1, hipY + 0.2, 0.9, 0.5, 0.3, 0.35); }
+  mechCap = null;
+  let maxR = 0, maxY = 0;
+  for (const p of cap) {
+    const c = Math.cos(p.rot), s = Math.sin(p.rot);
+    for (const lx of [-p.w / 2, p.w / 2]) for (const lz of [-p.d / 2, p.d / 2]) {
+      const wx = p.cx + lx * c - lz * s, wz = p.cz + lx * s + lz * c;
+      const rr = Math.hypot(wx - x, wz - z);
+      if (rr > maxR) maxR = rr;
+    }
+    if (p.y0 + p.h > maxY) maxY = p.y0 + p.h;
+  }
+  COL.mechs.push({ key: opts.key || 'mech', x: r2(x), z: r2(z), height: r2(maxY), radius: r2(maxR), parts: cap.length });
 }
 
 function pedestal(x, z, color, r = 1.7, h = 0.34) {
@@ -914,10 +960,10 @@ function buildPit() {
   // champion and challenger frames face each other across the arena
   const cpos = [cx + 10.2, cz + 4.2], xpos = [cx - 10.2, cz - 4.2];
   mech(cpos[0], cpos[1], faceRot(cpos[0], cpos[1], cx, cz), 0.93, {
-    main: 'mech_steel', dark: 'mech_dark', accent: 'trim_1', bulk: 1.05, cannon: true, lance: true, crown: true,
+    key: 'champion', main: 'mech_steel', dark: 'mech_dark', accent: 'trim_1', bulk: 1.05, cannon: true, lance: true, crown: true,
   });
   mech(xpos[0], xpos[1], faceRot(xpos[0], xpos[1], cx, cz), 0.9, {
-    main: 'mech_red', dark: 'mech_dark', accent: 'mech_hazard', bulk: 0.98, shield: true, hammer: true,
+    key: 'challenger', main: 'mech_red', dark: 'mech_dark', accent: 'mech_hazard', bulk: 0.98, shield: true, hammer: true,
   });
   placeNameplate('champion', cpos[0], cpos[1] + 3.7, 2.3);
   placeNameplate('challenger', xpos[0], xpos[1] + 4.2, 2.3);
@@ -935,7 +981,7 @@ function buildGallery() {
     const r = 8.4;
     const px = cx + Math.cos(a) * r, pz = cz + Math.sin(a) * r;
     pedestal(px, pz);
-    mech(px, pz, faceRot(px, pz, cx, cz), frames[i].scale, { ...frames[i].opts, baseY: 0.4 });
+    mech(px, pz, faceRot(px, pz, cx, cz), frames[i].scale, { ...frames[i].opts, key: frames[i].key, baseY: 0.4 });
     // small display uplights around the plinth
     for (const off of [-0.7, 0.7]) obox(B('lamp'), px + off, 0, pz + 1.85, 0.25, 0.14, 0.25);
     // low barrier posts around each plinth
@@ -975,7 +1021,7 @@ function buildStaging() {
   // training mech near the north-west side
   const mpx = cx - 5.6, mpz = cz - 5.4;
   mech(mpx, mpz, faceRot(mpx, mpz, cx, cz), 0.87, {
-    main: 'mech_frame', dark: 'mech_dark', accent: 'trim_3', bulk: 0.95, sensorPod: true, leftArm: true, rightArm: true,
+    key: 'training', main: 'mech_frame', dark: 'mech_dark', accent: 'trim_3', bulk: 0.95, sensorPod: true, leftArm: true, rightArm: true,
   });
   placeNameplate('training', -12.7, 29.0, 2.1);
   // hovering training drones
@@ -1153,7 +1199,7 @@ function buildRepair() {
   const gx = cx + 4.8, gz = cz - 4.0;
   gantry(gx, gz, 8.6, 8.6, 5.6, 'hazard');
   mech(gx, gz, Math.PI * 0.85, 0.93, {
-    main: 'mech_steel', dark: 'mech_dark', accent: 'trim_6', bulk: 1.05, cannon: true, damaged: true,
+    key: 'hammermill', main: 'mech_steel', dark: 'mech_dark', accent: 'trim_6', bulk: 1.05, cannon: true, damaged: true,
   });
   placeNameplate('hammermill', gx + 0.2, gz + 3.9, 2.3);
   // parts crates along the south / east edge
@@ -1198,7 +1244,7 @@ function buildMaintenance() {
     const px = cx + Math.cos(p.a) * r, pz = cz + Math.sin(p.a) * r;
     solidCyl(B('metal_dark'), px, pz, 1.7, 0, 0.28, 24);
     solidCyl(B('trim_7'), px, pz, 1.55, 0.28, 0.36, 24);
-    mech(px, pz, faceRot(px, pz, cx, cz), p.s, { ...p.opts, baseY: 0.36 });
+    mech(px, pz, faceRot(px, pz, cx, cz), p.s, { ...p.opts, key: p.key, baseY: 0.36 });
     const nr = p.key === 'colossus' ? 5.55 : 11.05;
     const pw = p.key === 'colossus' ? 1.9 : 2.1;
     placeNameplate(p.key, cx + Math.cos(p.a) * nr, cz + Math.sin(p.a) * nr, pw);
@@ -1273,7 +1319,7 @@ function buildWarehouse() {
   // stripped hull on a cradle in the north-east quarter
   solidCyl(B('metal_dark'), 47.6, -14.0, 2.0, 0, 0.28, 20);
   mech(47.6, -14.0, Math.PI * 0.15, 0.8, {
-    main: 'mech_frame', dark: 'mech_dark', accent: 'trim_8', arms: false, head: false, baseY: 0.28,
+    key: 'stripped', main: 'mech_frame', dark: 'mech_dark', accent: 'trim_8', arms: false, head: false, baseY: 0.28,
   });
   placeNameplate('stripped', 47.6, -10.6, 2.1);
   // cargo loader parked near the middle
@@ -1287,6 +1333,19 @@ function buildWarehouse() {
 // ------------------------------------------------------------------------ build ---
 const signs = await makeSigns();
 await makeNameplates();
+
+// pass 4: texture atlases (surface maps + emissive decals and glow swatches)
+await buildTexAtlas(TEX, 'base', ATLAS_FILES.base);
+await buildTexAtlas(TEX, 'normal', ATLAS_FILES.normal);
+await buildTexAtlas(TEX, 'rough', ATLAS_FILES.rough);
+const emisItems = [];
+for (const [num, s] of Object.entries(signs)) emisItems.push({ key: `sign_${num}`, kind: 'image', file: s.path, w: 1024, h: 512 });
+for (const [key, t] of Object.entries(PLATE_TEX)) emisItems.push({ key: `name_${key}`, kind: 'image', file: t.path, w: 512, h: 256 });
+const GLOW = { screen: MATS.screen.emissive, lamp: MATS.lamp.emissive, spark: MATS.spark.emissive };
+for (const n of Object.keys(ZONES)) GLOW[`trim_${n}`] = MATS[`trim_${n}`].emissive;
+for (const [key, e] of Object.entries(GLOW)) emisItems.push({ key: `glow_${key}`, kind: 'color', rgb: emissiveSwatch(e) });
+const EMIS_ATLAS = await buildEmissiveAtlas(emisItems, ATLAS_FILES.emissive);
+
 buildBase();
 buildWalls();
 addFloorSeams();
@@ -1305,13 +1364,242 @@ for (const [numStr] of Object.entries(ZONES)) {
   const [cx, cz] = SIGN_CENTERS[num];
   floorSign(num, cx, cz, signs);
 }
-
-const prims = [];
-for (const [name, bag] of bags) {
-  if (!bag.vertices) continue;
-  const material = MATS[name];
-  if (!material) throw new Error(`no material for bag ${name}`);
-  prims.push({ bag, mat: material });
+// every emissive material (zone trim, glow lamps, signs, nameplates) gets its atlas cell
+for (const [key, c] of Object.entries(EMIS_ATLAS.cells)) {
+  const name = key.startsWith('glow_') ? key.slice(5) : key;
+  if (!MATS[name]) throw new Error(`emissive atlas cell ${key} has no material`);
+  MATS[name].atlasRect = c;
 }
-const info = writeSceneGlb(GLB_FILE, prims, { generator: 'build-hubspoke-3d.mjs', name: 'ironhold-mecha-depot-hubspoke' });
-console.log(JSON.stringify({ glb: GLB_FILE, ...info, boundsMetres: { x: [-52.5, 52.5], z: [-42, 42] } }, null, 1));
+
+// --------------------------------------------- pass 4: merge to 3 draw calls ---
+// 61 source materials collapse into three vertex-coloured groups:
+//   world    - floors, walls, crates, hazard, mech armour (surface atlas)
+//   emissive - room signs, mech nameplates, zone trim and glow lamps (emissive atlas)
+//   solids   - plain painted parts (no texture)
+const WORLD_MEMBERS = [
+  ...Object.keys(ZONES).map((n) => `floor_${n}`), 'corridor_floor', 'wall', 'wall_dark',
+  'crate', 'crate_dark', 'crate_metal', 'hazard',
+  'mech_light', 'mech_steel', 'mech_frame', 'mech_dark', 'mech_red', 'mech_blue', 'mech_hazard',
+];
+const SOLID_MEMBERS = ['ground', 'concrete', 'metal', 'metal_dark', 'hazard_dark', 'rock', 'panel', 'pipe', 'glass'];
+const EMISSIVE_MEMBERS = [
+  ...Object.keys(ZONES).map((n) => `trim_${n}`), 'screen', 'lamp', 'spark',
+  ...Object.keys(signs).map((n) => `sign_${n}`), ...Object.keys(PLATE_TEX).map((k) => `name_${k}`),
+];
+{
+  const assigned = new Set([...WORLD_MEMBERS, ...SOLID_MEMBERS, ...EMISSIVE_MEMBERS]);
+  const missing = [...bags.keys()].filter((k) => bags.get(k).vertices && !assigned.has(k));
+  if (missing.length) throw new Error(`materials not in a merge group: ${missing.join(', ')}`);
+  const empty = [...assigned].filter((k) => !bags.get(k) || !bags.get(k).vertices);
+  if (empty.length) throw new Error(`merge group members with no geometry: ${empty.join(', ')}`);
+}
+const MATS_COUNT = Object.keys(MATS).length;
+
+function mergeGroup(kind, members, mat) {
+  const m = { pos: [], nrm: [], uv: [], col: [], idx: [], vertices: 0 };
+  let verts = 0;
+  for (const name of members) {
+    const src = bags.get(name);
+    if (!src || !src.vertices) continue;
+    const def = MATS[name];
+    const base = verts;
+    const color = def.base;
+    for (let i = 0; i < src.vertices; i++) {
+      const p = i * 3;
+      const x = src.pos[p], y = src.pos[p + 1], z = src.pos[p + 2];
+      m.pos.push(x, y, z);
+      m.nrm.push(src.nrm[p], src.nrm[p + 1], src.nrm[p + 2]);
+      m.col.push(color[0], color[1], color[2], color[3] ?? 1);
+      if (kind === 'world') {
+        const nx = Math.abs(src.nrm[p]), ny = Math.abs(src.nrm[p + 1]), nz = Math.abs(src.nrm[p + 2]);
+        const s = 1 / def.uvWorld;
+        let u, v;
+        if (ny >= nx && ny >= nz) { u = x * s; v = z * s; }
+        else if (nx >= nz) { u = z * s; v = y * s; }
+        else { u = x * s; v = y * s; }
+        const [au, av] = atlasUV(def.texKey, u, v);
+        m.uv.push(au, av);
+      } else if (kind === 'emissive') {
+        const c = def.atlasRect;
+        if (!c) throw new Error(`no emissive atlas cell for ${name}`);
+        const u = src.uv[i * 2], v = src.uv[i * 2 + 1];
+        m.uv.push((c.x + u * c.w) / EMIS.W, (c.y + v * c.h) / EMIS.H);
+      }
+    }
+    for (const j of src.idx) m.idx.push(j + base);
+    verts += src.vertices;
+  }
+  m.vertices = verts;
+  if (kind === 'world') m.tan = computeTangents(m, verts, m.idx);
+  return { bag: m, mat };
+}
+
+// per-vertex tangents (xyz + handedness w) so the normal map needs no runtime tangent space
+function computeTangents(m, verts, idx) {
+  const T = new Float32Array(verts * 3), B = new Float32Array(verts * 3);
+  for (let i = 0; i < idx.length; i += 3) {
+    const i0 = idx[i], i1 = idx[i + 1], i2 = idx[i + 2];
+    const p0 = i0 * 3, p1 = i1 * 3, p2 = i2 * 3;
+    const e1x = m.pos[p1] - m.pos[p0], e1y = m.pos[p1 + 1] - m.pos[p0 + 1], e1z = m.pos[p1 + 2] - m.pos[p0 + 2];
+    const e2x = m.pos[p2] - m.pos[p0], e2y = m.pos[p2 + 1] - m.pos[p0 + 1], e2z = m.pos[p2 + 2] - m.pos[p0 + 2];
+    const du1 = m.uv[i1 * 2] - m.uv[i0 * 2], dv1 = m.uv[i1 * 2 + 1] - m.uv[i0 * 2 + 1];
+    const du2 = m.uv[i2 * 2] - m.uv[i0 * 2], dv2 = m.uv[i2 * 2 + 1] - m.uv[i0 * 2 + 1];
+    const det = du1 * dv2 - du2 * dv1;
+    if (Math.abs(det) < 1e-14) continue;
+    const r = 1 / det;
+    const tx = (e1x * dv2 - e2x * dv1) * r, ty = (e1y * dv2 - e2y * dv1) * r, tz = (e1z * dv2 - e2z * dv1) * r;
+    const bx = (e2x * du1 - e1x * du2) * r, by = (e2y * du1 - e1y * du2) * r, bz = (e2z * du1 - e1z * du2) * r;
+    for (const k of [i0, i1, i2]) {
+      T[k * 3] += tx; T[k * 3 + 1] += ty; T[k * 3 + 2] += tz;
+      B[k * 3] += bx; B[k * 3 + 1] += by; B[k * 3 + 2] += bz;
+    }
+  }
+  const out = new Float32Array(verts * 4);
+  for (let i = 0; i < verts; i++) {
+    const nx = m.nrm[i * 3], ny = m.nrm[i * 3 + 1], nz = m.nrm[i * 3 + 2];
+    let tx = T[i * 3], ty = T[i * 3 + 1], tz = T[i * 3 + 2];
+    const d = nx * tx + ny * ty + nz * tz;
+    tx -= nx * d; ty -= ny * d; tz -= nz * d;
+    let l = Math.hypot(tx, ty, tz);
+    if (l < 1e-8) { // no UV gradient (degenerate corner): pick any axis along the surface
+      const ax = Math.abs(nx) < 0.9 ? 1 : 0;
+      tx = ax ? 1 - nx * nx : -ny * nx; ty = ax ? -nx * ny : 1 - ny * ny; tz = ax ? -nx * nz : -ny * nz;
+      l = Math.hypot(tx, ty, tz) || 1;
+    }
+    tx /= l; ty /= l; tz /= l;
+    const cx = ny * tz - nz * ty, cy = nz * tx - nx * tz, cz = nx * ty - ny * tx;
+    const w = (cx * B[i * 3] + cy * B[i * 3 + 1] + cz * B[i * 3 + 2]) < 0 ? -1 : 1;
+    out[i * 4] = tx; out[i * 4 + 1] = ty; out[i * 4 + 2] = tz; out[i * 4 + 3] = w;
+  }
+  return out;
+}
+
+// ---------------------------------------------------- gameplay export (pass 4) ---
+function writeGameplay() {
+  const DOOR_HEADER_Y = 5.4; // underside of every door header
+  const PORTAL_LINKS = [
+    { id: 'door-1', from: 2, to: 1, kind: 'door', access: 'open' },
+    { id: 'door-2', from: 1, to: 3, kind: 'gate', access: 'locked' },
+    { id: 'door-3', from: 1, to: 4, kind: 'door', access: 'unlocked' },
+    { id: 'door-4', from: 5, to: 1, kind: 'door', access: 'open' },
+    { id: 'door-5', from: 3, to: 6, kind: 'door', access: 'open' },
+    { id: 'hall-1', from: 4, to: 8, kind: 'hall', access: 'open' },
+    { id: 'hall-2', from: 7, to: 3, kind: 'hall', access: 'open' },
+  ];
+  const shapeById = new Map(OBJS.filter((o) => o.kind === 'shape').map((o) => [o.id, o]));
+
+  const roomsOut = [];
+  const walkable = [];
+  for (const [rid, r] of ROOMS) {
+    const num = ROOM_NUM.get(rid);
+    const entry = { num, mapId: rid, area: ZONES[num].name, shape: r.shape === 'polygon' ? 'circle' : 'rect', center: [r2(r.cx), r2(r.cz)], ceilingY: H };
+    if (r.shape === 'polygon') {
+      const rad = (r.w / 2) * CELL - T / 2;
+      entry.radius = r2(rad);
+      walkable.push({ id: `room-${num}`, kind: 'circle', center: [r2(r.cx), r2(r.cz)], radius: r2(rad), floorY: 0 });
+    } else {
+      entry.bounds = { min: [r2(r.wx0 + T / 2), r2(r.wz0 + T / 2)], max: [r2(r.wx1 - T / 2), r2(r.wz1 - T / 2)] };
+      walkable.push({ id: `room-${num}`, kind: 'rect', min: entry.bounds.min, max: entry.bounds.max, floorY: 0 });
+    }
+    roomsOut.push(entry);
+  }
+  roomsOut.sort((a, b) => a.num - b.num);
+
+  const mechs = COL.mechs;
+  const mechMaxHeight = Math.max(...mechs.map((m) => m.height));
+  const mechMaxWidth = Math.max(...mechs.map((m) => 2 * m.radius));
+
+  const portals = [];
+  const nodes = [];
+  const edges = [];
+  for (const [n] of Object.entries(ZONES)) {
+    nodes.push({ id: `room-${n}`, kind: 'room', room: Number(n), pos: [r2(ROOM_CENTERS[n][0]), r2(ROOM_CENTERS[n][1])] });
+  }
+  for (const link of PORTAL_LINKS) {
+    const o = shapeById.get(link.id);
+    if (!o) throw new Error(`portal shape ${link.id} not in map`);
+    const x0 = X(o.x), x1 = X(o.x + o.w), z0 = Z(o.y), z1 = Z(o.y + o.h);
+    const center = [r2((x0 + x1) / 2), r2((z0 + z1) / 2)];
+    const clearWidth = r2(Math.min(x1 - x0, z1 - z0));
+    const mechPass = clearWidth >= mechMaxWidth && DOOR_HEADER_Y >= mechMaxHeight;
+    const p = {
+      id: link.id, kind: link.kind, access: link.access, fromRoom: link.from, toRoom: link.to,
+      center, clearWidth, headerY: DOOR_HEADER_Y, mechPass,
+      corridor: { min: [r2(x0), r2(z0)], max: [r2(x1), r2(z1)] },
+    };
+    portals.push(p);
+    walkable.push({ id: `corridor-${link.id}`, kind: 'rect', min: p.corridor.min, max: p.corridor.max, floorY: -0.006 });
+    const nodeId = `portal-${link.id}`;
+    nodes.push({ id: nodeId, kind: 'portal', portal: link.id, pos: center });
+    for (const room of [link.from, link.to]) {
+      const rc = ROOM_CENTERS[room];
+      edges.push({ a: nodeId, b: `room-${room}`, length: r2(Math.hypot(center[0] - rc[0], center[1] - rc[1])), clearWidth, headerY: DOOR_HEADER_Y, mechPass });
+    }
+  }
+
+  // walkable graph must reach all 8 rooms from THE PIT
+  const adj = new Map();
+  for (const e of edges) {
+    if (!adj.has(e.a)) adj.set(e.a, []); adj.get(e.a).push(e.b);
+    if (!adj.has(e.b)) adj.set(e.b, []); adj.get(e.b).push(e.a);
+  }
+  const seen = new Set(['room-1']);
+  const queue = ['room-1'];
+  while (queue.length) for (const nb of adj.get(queue.shift()) || []) if (!seen.has(nb)) { seen.add(nb); queue.push(nb); }
+  const roomsReached = [...seen].filter((id) => id.startsWith('room-')).length;
+  if (roomsReached !== 8) throw new Error(`walkable graph reaches ${roomsReached} of 8 rooms`);
+
+  const doorClearance = {
+    clearWidth: Math.min(...portals.map((p) => p.clearWidth)),
+    headerY: DOOR_HEADER_Y,
+    mechMaxHeight: r2(mechMaxHeight), mechMaxWidth: r2(mechMaxWidth),
+    heightMargin: r2(DOOR_HEADER_Y - mechMaxHeight), widthMargin: r2(Math.min(...portals.map((p) => p.clearWidth)) - mechMaxWidth),
+    mechsPassAllDoors: portals.every((p) => p.mechPass),
+    note: 'Mech width is the full turning circle (2 x max radius); the pass test is conservative.',
+  };
+  const data = {
+    level: 'ironhold-mecha-depot-hubspoke',
+    layout: 'map 52 hub-and-spoke (superseded; not canon - kept for reference)',
+    generatedBy: 'build-hubspoke-3d.mjs',
+    units: 'metres',
+    axes: 'right-handed, +Y up, floor at y = 0',
+    rooms: roomsOut,
+    portals,
+    doorClearance,
+    graph: { nodes, edges, roomsReached, connected: roomsReached === 8 },
+    walkable,
+    mechs: mechs.map((m) => ({ ...m, width: r2(2 * m.radius) })),
+    collision: {
+      note: 'Axis-aligned boxes, oriented boxes (OBBs), cylinders and round-wall arcs that cross the walking band y = 0.05..2.6 m. Overhead parts (headers, trusses, lights) are not included.',
+      bandY: [BAND_Y0, BAND_Y1],
+      counts: { boxes: COL.boxes.length, obbs: COL.obbs.length, cylinders: COL.cyls.length, arcs: COL.arcs.length },
+      boxes: COL.boxes,
+      obbs: COL.obbs,
+      cylinders: COL.cyls,
+      arcs: COL.arcs,
+    },
+  };
+  fs.writeFileSync(GAMEPLAY_FILE, JSON.stringify(data, null, 1) + '\n');
+  return { rooms: roomsOut.length, portals: portals.length, collision: data.collision.counts, doorClearance };
+}
+
+const merged = [
+  mergeGroup('world', WORLD_MEMBERS, {
+    name: 'hubspoke_world', base: [1, 1, 1, 1], metallic: 0.3, roughness: 1.0, doubleSided: true, vertexColor: true, tangent: true,
+    texture: ATLAS_FILES.base, normalTexture: ATLAS_FILES.normal, normalScale: 0.8, roughnessTexture: ATLAS_FILES.rough,
+  }),
+  mergeGroup('emissive', EMISSIVE_MEMBERS, {
+    name: 'hubspoke_emissive', base: [1, 1, 1, 1], metallic: 0, roughness: 1.0, emissive: [1, 1, 1],
+    emissiveTexture: ATLAS_FILES.emissive, doubleSided: true, vertexColor: true,
+  }),
+  mergeGroup('solids', SOLID_MEMBERS, {
+    name: 'hubspoke_solids', base: [1, 1, 1, 1], metallic: 0.3, roughness: 0.75, vertexColor: true,
+  }),
+];
+const info = writeSceneGlb(GLB_FILE, merged, { generator: 'build-hubspoke-3d.mjs', name: 'ironhold-mecha-depot-hubspoke' });
+const play = writeGameplay();
+console.log(JSON.stringify({
+  glb: GLB_FILE, ...info, boundsMetres: { x: [-52.5, 52.5], z: [-42, 42] },
+  merged: { sourceMaterials: MATS_COUNT, materials: merged.length },
+  gameplay: { file: GAMEPLAY_FILE, rooms: play.rooms, portals: play.portals.length, colliders: play.collision.counts, doorClearance: play.doorClearance },
+}, null, 1));

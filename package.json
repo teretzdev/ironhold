@@ -1,4 +1,15 @@
 {
+  "name": "ironhold-hubspoke",
+  "private": true,
+  "description": "IRONHOLD MECHA DEPOT Hub & Spoke 3D level (map 52, superseded reference level)",
+  "scripts": {
+    "map": "node draw-hubspoke-map.mjs",
+    "build": "node build-hubspoke-3d.mjs",
+    "validate": "node validate-glb.mjs worldsmith/mecha-depot/3d/ironhold-mecha-depot-hubspoke-v2.glb",
+    "render": "node render-hubspoke.mjs",
+    "serve": "node serve.mjs",
+    "all": "npm run build && npm run validate && npm run render"
+  },
   "dependencies": {
     "sharp": "^0.35.6",
     "three": "^0.187.0"

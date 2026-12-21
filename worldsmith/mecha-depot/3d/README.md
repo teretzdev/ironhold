@@ -5,3 +5,12 @@ The models and renders in this folder follow the superseded hub-and-spoke layout
 The layout of record is the ring floorplan in `../layout/ironhold-floorplan-topdown.png`. See the root `README.md`.
 
 The files here are kept for reference. Do not build new work from this level.
+
+## Contents
+
+- `ironhold-mecha-depot-hubspoke.glb`, `renders/`: pass 1 blockout (unchanged).
+- `ironhold-mecha-depot-hubspoke-v2.glb`, `renders-v2/`: current level, 9 m doors and halls, procedural textures and atlases, 3 materials.
+- `hubspoke-gameplay.json`: collision shapes, walkable graph, door clearance and mech sizes, written by the builder.
+- `PIPELINE.md`: passes, commands, texture tile sizes, atlas layout and gameplay export format.
+
+Run `npm run all` from the repo root to rebuild, validate and re-render. See `PIPELINE.md`.

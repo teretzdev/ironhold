@@ -72,6 +72,8 @@ Map 52 (`worldsmith/mecha-depot/maps/52_procgenMap_ironhold-mecha-depot-floorpla
 
 That layout is superseded and is not canon. Do not use it as the depot layout. Do not build new work from it. The files are kept for reference only.
 
+Map 52's labeled picture (`worldsmith/mecha-depot/images/52_procgenMap_ironhold-mecha-depot-floorplan-eight-areas-hub-spoke-labeled.png`) is drawn from the current map file by `draw-hubspoke-map.mjs`. It shows the 9 m doors and halls and a superseded badge. The 3D pipeline, commands, texture sizes and gameplay export are in `worldsmith/mecha-depot/3d/PIPELINE.md`.
+
 ## Mech key art
 
 One key art image per mech entry. The images are in `worldsmith/mecha-depot/keyart/`. Each mech Markdown file in `worldsmith/mecha-depot/md/` embeds its own image.
@@ -103,5 +105,6 @@ Status: the images are attached to both the live WorldSmith entries and the matc
 | `ring-3d.html`, `serve.mjs` | Viewer for the ring 3D level (run `bun serve.mjs`, then open `http://127.0.0.1:4180/ring-3d.html`) |
 | `build-ring3d.mjs`, `render-ring.mjs`, `ring-glb.mjs`, `ring-textures.mjs`, `yard3d-geom.mjs`, `validate-glb.mjs` | Scripts that build, render and check the ring 3D level |
 | `assets/ring/` | Area signs, mech nameplates and textures for the ring 3D level |
-| `worldsmith/mecha-depot/3d/` | Superseded Hub & Spoke 3D level: GLB and renders (reference only) |
-| `hubspoke-3d.html`, `build-hubspoke-3d.mjs`, `render-hubspoke.mjs`, `hubspoke-glb.mjs`, `hubspoke-textures.mjs`, `assets/hubspoke/` | Superseded Hub & Spoke level viewer, scripts and assets (reference only) |
+| `worldsmith/mecha-depot/3d/` | Superseded Hub & Spoke 3D level: GLB, gameplay data (`hubspoke-gameplay.json`), renders, `PIPELINE.md` (reference only) |
+| `hubspoke-3d.html`, `build-hubspoke-3d.mjs`, `render-hubspoke.mjs`, `hubspoke-glb.mjs`, `hubspoke-textures.mjs`, `hubspoke-atlas.mjs`, `draw-hubspoke-map.mjs`, `assets/hubspoke/` | Superseded Hub & Spoke level viewer, scripts and assets (reference only); run with `npm run serve` or `npm run all`, see `worldsmith/mecha-depot/3d/PIPELINE.md` |
+| `.github/workflows/hubspoke.yml` | Automatic Hub & Spoke build, GLB validation and render check on each push |

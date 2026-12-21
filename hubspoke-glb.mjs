@@ -1,10 +1,11 @@
 import fs from 'node:fs';
 
-/* Generic GLB writer for the Hub & Spoke level. Each primitive has its own
-   material; a material can carry one PNG texture on baseColorTexture or
-   emissiveTexture. Decals use the bag UVs. Materials with mat.uvWorld get
-   world-space tiled UVs (metres per tile) from vertex position and normal.
-   No three.js or canvas needed. */
+/* Generic GLB writer for the Hub & Spoke level. A material can carry PNG
+   textures on baseColorTexture, emissiveTexture, normalTexture and
+   metallicRoughnessTexture, and per-vertex COLOR_0 colours (mat.vertexColor,
+   from bag.col). Materials with mat.uvWorld get world-space tiled UVs (metres
+   per tile) from vertex position and normal; other textured materials use the
+   bag UVs (atlas cells or decals). No three.js or canvas needed. */
 
 const ALIGN = 4;
 const pad = (n) => (ALIGN - (n % ALIGN)) % ALIGN;
@@ -69,7 +70,20 @@ export function writeSceneGlb(file, prims, { generator = 'hubspoke-3d builder', 
       POSITION: addAccessor(pv, 5126, bag.vertices, 'VEC3', { min, max }),
       NORMAL: addAccessor(nv, 5126, bag.vertices, 'VEC3'),
     };
-    const usesTexture = !!(mat.texture || mat.emissiveTexture);
+    if (mat.vertexColor) {
+      if (!bag.col || bag.col.length !== bag.vertices * 4) throw new Error(`missing vertex colours for material ${mat.name}`);
+      const col = new Float32Array(bag.col);
+      const cv = addView(Buffer.from(col.buffer, col.byteOffset, col.byteLength), 34962);
+      attributes.COLOR_0 = addAccessor(cv, 5126, bag.vertices, 'VEC4');
+    }
+    if (mat.tangent) {
+      if (!mat.normalTexture) throw new Error(`material ${mat.name} asks for tangents without a normal map`);
+      if (!bag.tan || bag.tan.length !== bag.vertices * 4) throw new Error(`missing tangents for material ${mat.name}`);
+      const tan = new Float32Array(bag.tan);
+      const tv = addView(Buffer.from(tan.buffer, tan.byteOffset, tan.byteLength), 34962);
+      attributes.TANGENT = addAccessor(tv, 5126, bag.vertices, 'VEC4');
+    }
+    const usesTexture = !!(mat.texture || mat.emissiveTexture || mat.normalTexture || mat.roughnessTexture);
     if (usesTexture) {
       let uv;
       if (mat.uvWorld && mat.texture) {
@@ -109,6 +123,12 @@ export function writeSceneGlb(file, prims, { generator = 'hubspoke-3d builder', 
     }
     if (mat.emissiveTexture) {
       material.emissiveTexture = { index: addTexture(mat.emissiveTexture), texCoord: 0 };
+    }
+    if (mat.roughnessTexture) {
+      material.pbrMetallicRoughness.metallicRoughnessTexture = { index: addTexture(mat.roughnessTexture), texCoord: 0 };
+    }
+    if (mat.normalTexture) {
+      material.normalTexture = { index: addTexture(mat.normalTexture), texCoord: 0, scale: mat.normalScale ?? 1 };
     }
     materials.push(material);
     primitives.push({

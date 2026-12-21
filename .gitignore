@@ -1,5 +1,37 @@
-node_modules/
-.freebuff/
-.cloud-attachments/
-serve*.log
-serve*.pid
+# Curated repo: ignore everything not listed below.
+# To add a file to the repo, add its path here, then `git add` it.
+/*
+
+# root files
+!/.gitignore
+!/README.md
+!/package.json
+!/bun.lock
+!/build-hubspoke-3d.mjs
+!/build-ring3d.mjs
+!/draw-hubspoke-map.mjs
+!/hubspoke-3d.html
+!/hubspoke-atlas.mjs
+!/hubspoke-glb.mjs
+!/hubspoke-textures.mjs
+!/render-hubspoke.mjs
+!/render-ring.mjs
+!/ring-3d.html
+!/ring-glb.mjs
+!/ring-textures.mjs
+!/serve.mjs
+!/validate-glb.mjs
+!/yard3d-geom.mjs
+
+# CI
+!/.github/
+
+# folders
+!/assets/
+/assets/*
+!/assets/hubspoke/
+!/assets/ring/
+
+!/worldsmith/
+/worldsmith/*
+!/worldsmith/mecha-depot/
