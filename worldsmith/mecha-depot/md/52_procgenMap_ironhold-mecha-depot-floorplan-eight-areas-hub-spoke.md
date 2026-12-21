@@ -1,3 +1,5 @@
+> **Superseded.** This map uses the hub-and-spoke layout. It is not the layout of record. The layout of record is the ring floorplan in `worldsmith/mecha-depot/layout/ironhold-floorplan-topdown.png`. See the root `README.md`.
+
 # Untitled Map
 
 - Type: procgenMap
