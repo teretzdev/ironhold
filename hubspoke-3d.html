@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IRONHOLD MECHA DEPOT - Hub & Spoke 3D</title>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #070c12; }
+  canvas { display: block; }
+  #title { position: fixed; left: 18px; top: 14px; color: #eaf4f8; font: 700 15px/1.2 "Segoe UI", Arial, sans-serif; letter-spacing: .04em; text-shadow: 0 1px 4px #000; pointer-events: none; display: none; }
+  #title small { display: block; margin-top: 4px; color: #7fb6ca; font: 400 11px ui-monospace, Consolas, monospace; letter-spacing: .02em; }
+  body.ui #title { display: block; }
+</style>
+</head>
+<body>
+<div id="title">IRONHOLD MECHA DEPOT - HUB &amp; SPOKE LEVEL<small>8 rooms / item 52 / 40-grid</small></div>
+<script type="importmap">
+{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const params = new URLSearchParams(location.search);
+if (params.get('ui') === '1') document.body.classList.add('ui');
+
+const W = () => window.innerWidth || 1600;
+const H = () => window.innerHeight || 1000;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
+renderer.setPixelRatio(1);
+renderer.setSize(W(), H());
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.16;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070c12);
+scene.fog = new THREE.Fog(0x070c12, 170, 330);
+
+const hemi = new THREE.HemisphereLight(0xbfd9ea, 0x2a2118, 1.05);
+scene.add(hemi);
+
+const key = new THREE.DirectionalLight(0xfff0d8, 2.35);
+key.position.set(55, 95, 48);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -75;
+key.shadow.camera.right = 75;
+key.shadow.camera.top = 68;
+key.shadow.camera.bottom = -68;
+key.shadow.camera.near = 1;
+key.shadow.camera.far = 260;
+key.shadow.bias = -0.0006;
+key.shadow.normalBias = 0.04;
+scene.add(key);
+
+const fill = new THREE.DirectionalLight(0x7fd8ff, 0.9);
+fill.position.set(-70, 50, -55);
+scene.add(fill);
+
+const rim = new THREE.DirectionalLight(0xffb066, 0.55);
+rim.position.set(15, 30, -90);
+scene.add(rim);
+
+const ZONE_LIGHTS = [
+  { p: [-6, 5.6, -4.5], c: 0xff9f1c, i: 150 },    // THE PIT
+  { p: [-39, 4.8, -4.5], c: 0x38bdf8, i: 120 },   // Gallery
+  { p: [-6, 4.8, 28.5], c: 0x34d399, i: 110 },    // Staging
+  { p: [21, 4.8, -6], c: 0xfb7185, i: 100 },      // Armory
+  { p: [-7.5, 4.2, -33], c: 0xc084fc, i: 95 },    // Command
+  { p: [24, 5.2, 28.5], c: 0xfde047, i: 130 },    // Repair
+  { p: [-39, 4.8, 28.5], c: 0x2dd4bf, i: 100 },   // Maintenance
+  { p: [45, 4.8, -7.5], c: 0xcbd5e1, i: 95 },     // Warehouses
+];
+for (const l of ZONE_LIGHTS) {
+  const pl = new THREE.PointLight(l.c, l.i, 40, 2);
+  pl.position.set(...l.p);
+  scene.add(pl);
+}
+
+const CAMS = {
+  topdown: () => {
+    const aspect = W() / H();
+    const halfH = 46.5, halfW = halfH * aspect;
+    const cam = new THREE.OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, 400);
+    cam.position.set(0, 160, 0);
+    cam.up.set(0, 0, -1);
+    cam.lookAt(0, 0, 0);
+    return cam;
+  },
+  overview: () => {
+    const cam = new THREE.PerspectiveCamera(38, W() / H(), 0.5, 700);
+    cam.position.set(88, 82, 108);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(0, 0, -1);
+    return cam;
+  },
+  overview2: () => {
+    const cam = new THREE.PerspectiveCamera(38, W() / H(), 0.5, 700);
+    cam.position.set(-92, 74, 102);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(-2, 0, -1);
+    return cam;
+  },
+  'eye-pit': () => {
+    const cam = new THREE.PerspectiveCamera(66, W() / H(), 0.1, 300);
+    cam.position.set(-6, 2.2, -17.2);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(-6, 2.6, 9);
+    return cam;
+  },
+  'eye-gallery': () => {
+    const cam = new THREE.PerspectiveCamera(68, W() / H(), 0.1, 300);
+    cam.position.set(-27.0, 2.2, -4.8);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(-44, 2.5, -5.0);
+    return cam;
+  },
+  'eye-repair': () => {
+    const cam = new THREE.PerspectiveCamera(68, W() / H(), 0.1, 300);
+    cam.position.set(13.4, 2.2, 31.6);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(28.4, 2.7, 24.6);
+    return cam;
+  },
+  'eye-staging': () => {
+    const cam = new THREE.PerspectiveCamera(70, W() / H(), 0.1, 300);
+    cam.position.set(3.6, 2.2, 28.3);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(-12, 2.5, 28.6);
+    return cam;
+  },
+  'eye-armory': () => {
+    const cam = new THREE.PerspectiveCamera(70, W() / H(), 0.1, 300);
+    cam.position.set(15.4, 2.2, -5.2);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(25.4, 2.5, -2.8);
+    return cam;
+  },
+  'eye-command': () => {
+    const cam = new THREE.PerspectiveCamera(68, W() / H(), 0.1, 300);
+    cam.position.set(-2.6, 2.2, -26.6);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(-8.2, 2.7, -40.3);
+    return cam;
+  },
+  'eye-maintenance': () => {
+    const cam = new THREE.PerspectiveCamera(74, W() / H(), 0.1, 300);
+    cam.position.set(-28.3, 2.2, 28.6);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(-44.5, 2.5, 28.8);
+    return cam;
+  },
+  'eye-warehouse': () => {
+    const cam = new THREE.PerspectiveCamera(72, W() / H(), 0.1, 300);
+    cam.position.set(40.2, 2.2, -4.4);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(47.2, 2.4, -10.5);
+    return cam;
+  },
+};
+
+let current = 'overview';
+let model = null;
+function renderCam(name) {
+  current = name;
+  const cam = (CAMS[name] || CAMS.overview)();
+  renderer.render(scene, cam);
+}
+window.__setCam = (name) => { renderCam(name); return true; };
+window.__camNames = Object.keys(CAMS);
+
+function onResize() {
+  renderer.setSize(W(), H());
+  renderCam(current);
+}
+addEventListener('resize', onResize);
+
+new GLTFLoader().load('/worldsmith/mecha-depot/3d/ironhold-mecha-depot-hubspoke-v2.glb', (gltf) => {
+  model = gltf.scene;
+  model.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+      if (o.material && o.material.map) o.material.map.anisotropy = 4;
+    }
+  });
+  scene.add(model);
+  renderCam(params.get('cam') || 'overview');
+  window.__ready = true;
+}, undefined, (err) => {
+  window.__error = String(err && err.message || err);
+  console.error(err);
+});
+</script>
+</body>
+</html>

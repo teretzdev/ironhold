@@ -1,0 +1,54 @@
+{
+  "generatedBy": "render-hubspoke.mjs",
+  "resolution": [
+    1600,
+    1000
+  ],
+  "glb": "worldsmith/mecha-depot/3d/ironhold-mecha-depot-hubspoke.glb",
+  "cams": [
+    "topdown",
+    "overview",
+    "overview2",
+    "eye-pit",
+    "eye-gallery",
+    "eye-repair",
+    "eye-staging"
+  ],
+  "renders": [
+    {
+      "cam": "topdown",
+      "file": "renders/topdown.png",
+      "bytes": 328512
+    },
+    {
+      "cam": "overview",
+      "file": "renders/overview.png",
+      "bytes": 312129
+    },
+    {
+      "cam": "overview2",
+      "file": "renders/overview2.png",
+      "bytes": 315249
+    },
+    {
+      "cam": "eye-pit",
+      "file": "renders/eye-pit.png",
+      "bytes": 155217
+    },
+    {
+      "cam": "eye-gallery",
+      "file": "renders/eye-gallery.png",
+      "bytes": 248148
+    },
+    {
+      "cam": "eye-repair",
+      "file": "renders/eye-repair.png",
+      "bytes": 274562
+    },
+    {
+      "cam": "eye-staging",
+      "file": "renders/eye-staging.png",
+      "bytes": 224543
+    }
+  ]
+}

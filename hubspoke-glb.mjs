@@ -1,0 +1,149 @@
+import fs from 'node:fs';
+
+/* Generic GLB writer for the Hub & Spoke level. Each primitive has its own
+   material; a material can carry one PNG texture (sign decals) on either
+   baseColorTexture or emissiveTexture. No three.js or canvas needed. */
+
+const ALIGN = 4;
+const pad = (n) => (ALIGN - (n % ALIGN)) % ALIGN;
+
+export function writeSceneGlb(file, prims, { generator = 'hubspoke-3d builder', name = 'ironhold-mecha-depot-hubspoke' } = {}) {
+  const chunks = [];
+  let binLen = 0;
+  const bufferViews = [];
+  const accessors = [];
+  const materials = [];
+  const textures = [];
+  const images = [];
+  const texByPath = new Map();
+
+  const addView = (buf, target) => {
+    const p = pad(binLen);
+    if (p) { chunks.push(Buffer.alloc(p)); binLen += p; }
+    const view = { buffer: 0, byteOffset: binLen, byteLength: buf.length };
+    if (target) view.target = target;
+    bufferViews.push(view);
+    chunks.push(buf);
+    binLen += buf.length;
+    return bufferViews.length - 1;
+  };
+
+  const addAccessor = (view, componentType, count, type, extra = {}) => {
+    accessors.push({ bufferView: view, componentType, count, type, ...extra });
+    return accessors.length - 1;
+  };
+
+  const addTexture = (imgPath) => {
+    if (texByPath.has(imgPath)) return texByPath.get(imgPath);
+    const buf = fs.readFileSync(imgPath);
+    const view = addView(buf);
+    images.push({ bufferView: view, mimeType: 'image/png', name: imgPath.split(/[\\/]/).pop() });
+    textures.push({ source: images.length - 1, sampler: 0 });
+    const i = textures.length - 1;
+    texByPath.set(imgPath, i);
+    return i;
+  };
+
+  const primitives = [];
+  for (const { bag, mat } of prims) {
+    if (!bag || !bag.vertices) continue;
+    const pos = new Float32Array(bag.pos);
+    const nrm = new Float32Array(bag.nrm);
+    const idx = new Uint32Array(bag.idx);
+    if (pos.length % 3 || nrm.length !== pos.length) throw new Error(`bad bag arrays in material ${mat.name}`);
+    let min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < pos.length; i += 3) {
+      for (let k = 0; k < 3; k++) {
+        const v = pos[i + k];
+        if (!Number.isFinite(v)) throw new Error(`non-finite vertex in ${mat.name}`);
+        if (v < min[k]) min[k] = v;
+        if (v > max[k]) max[k] = v;
+      }
+    }
+    const pv = addView(Buffer.from(pos.buffer, pos.byteOffset, pos.byteLength), 34962);
+    const nv = addView(Buffer.from(nrm.buffer, nrm.byteOffset, nrm.byteLength), 34962);
+    const iv = addView(Buffer.from(idx.buffer, idx.byteOffset, idx.byteLength), 34963);
+    const attributes = {
+      POSITION: addAccessor(pv, 5126, bag.vertices, 'VEC3', { min, max }),
+      NORMAL: addAccessor(nv, 5126, bag.vertices, 'VEC3'),
+    };
+    const usesTexture = !!(mat.texture || mat.emissiveTexture);
+    if (usesTexture) {
+      if (bag.uv.length !== bag.vertices * 2) throw new Error(`missing UVs for textured material ${mat.name}`);
+      const uv = new Float32Array(bag.uv);
+      const uvView = addView(Buffer.from(uv.buffer, uv.byteOffset, uv.byteLength), 34962);
+      attributes.TEXCOORD_0 = addAccessor(uvView, 5126, bag.vertices, 'VEC2');
+    }
+    const indexAcc = addAccessor(iv, 5125, bag.idx.length, 'SCALAR');
+
+    const base = (mat.base || [0.5, 0.5, 0.5, 1]).slice(0, 4);
+    const material = {
+      name: mat.name,
+      pbrMetallicRoughness: {
+        baseColorFactor: base,
+        metallicFactor: mat.metallic ?? 0,
+        roughnessFactor: mat.roughness ?? 0.85,
+      },
+    };
+    if (mat.emissive) material.emissiveFactor = mat.emissive;
+    if (mat.doubleSided) material.doubleSided = true;
+    if (mat.texture) {
+      material.pbrMetallicRoughness.baseColorTexture = { index: addTexture(mat.texture), texCoord: 0 };
+    }
+    if (mat.emissiveTexture) {
+      material.emissiveTexture = { index: addTexture(mat.emissiveTexture), texCoord: 0 };
+    }
+    materials.push(material);
+    primitives.push({
+      attributes,
+      indices: indexAcc,
+      material: materials.length - 1,
+      mode: 4,
+    });
+  }
+
+  const binBuf = (() => {
+    let b = Buffer.concat(chunks, binLen);
+    const p = pad(b.length);
+    if (p) b = Buffer.concat([b, Buffer.alloc(p)]);
+    return b;
+  })();
+
+  const gltf = {
+    asset: { version: '2.0', generator },
+    scene: 0,
+    scenes: [{ nodes: [0], name }],
+    nodes: [{ mesh: 0, name }],
+    meshes: [{ name, primitives }],
+    materials,
+    accessors,
+    bufferViews,
+    buffers: [{ byteLength: binBuf.length }],
+  };
+  if (textures.length) {
+    gltf.textures = textures;
+    gltf.images = images;
+    gltf.samplers = [{ magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 }];
+  }
+
+  let jsonBuf = Buffer.from(JSON.stringify(gltf), 'utf8');
+  const jsonPad = pad(jsonBuf.length);
+  if (jsonPad) jsonBuf = Buffer.concat([jsonBuf, Buffer.alloc(jsonPad, 0x20)]);
+  const header = Buffer.alloc(12);
+  header.writeUInt32LE(0x46546c67, 0);
+  header.writeUInt32LE(2, 4);
+  header.writeUInt32LE(12 + 8 + jsonBuf.length + 8 + binBuf.length, 8);
+  const jh = Buffer.alloc(8);
+  jh.writeUInt32LE(jsonBuf.length, 0);
+  jh.writeUInt32LE(0x4e4f534a, 4);
+  const bh = Buffer.alloc(8);
+  bh.writeUInt32LE(binBuf.length, 0);
+  bh.writeUInt32LE(0x004e4942, 4);
+  fs.writeFileSync(file, Buffer.concat([header, jh, jsonBuf, bh, binBuf]));
+  let vertices = 0, tris = 0;
+  for (const pr of primitives) {
+    vertices += accessors[pr.attributes.POSITION].count;
+    tris += accessors[pr.indices].count / 3;
+  }
+  return { file, primitives: primitives.length, materials: materials.length, vertices, tris, bytes: fs.statSync(file).size };
+}
