@@ -4,43 +4,48 @@ WorldSmith world and 3D level work for IRONHOLD MECHA DEPOT.
 
 ## Layout of record
 
-The depot layout of record is the ring plan.
+The depot layout of record is the concept floorplan: a ring of bays round THE PIT, the mecha construction and maintenance work areas on the left, the gallery on the far left, staging, cranes, the practice lane and the armory on the right, the warehouse in the corners, and two opposing arena doors at the top and bottom.
 
 ![IRONHOLD MECHA DEPOT top-down floorplan](worldsmith/mecha-depot/layout/ironhold-floorplan-topdown.png)
 
-- Full-size plan: `worldsmith/mecha-depot/layout/ironhold-floorplan-topdown.png`
+- Full-size plan with the numbered key: `worldsmith/mecha-depot/layout/ironhold-floorplan-topdown.png`
+- Same plan without numbers or key strip: `worldsmith/mecha-depot/layout/ironhold-floorplan-topdown-plain.png`
 - Key art: `worldsmith/mecha-depot/layout/ironhold-key-art.png`
 
 What the plan shows:
 
-- A circular ring of maintenance bays around THE PIT at the centre.
-- A belt transport that runs the ring and moves mechs from bay to bay.
-- The gallery and the mech display on the left of the ring.
-- Staging, the work area, the armory vault and the warehouse on the right of the ring.
+- A ring of eight maintenance bays around THE PIT at the centre. A belt transport runs the ring.
+- Two construction and maintenance work areas on the left of the ring.
+- The gallery and the mech display cases on the far left.
+- The crane bay, staging hall, practice lane, armory workshop and armory vault on the right.
+- Warehouse stores in the top-right and bottom-right corners.
 - Two opposing arena blast doors, one at the top and one at the bottom, that open onto THE PIT.
 
 ## Key to the plan
 
-The numbers on the plan match this key. The only text written by the image generator is "THE PIT" in the middle, and it is spelled correctly. All other key text is drawn by hand.
+The numbers on the plan match this key. The plan has no printed labels. All key text is drawn by hand.
 
 | No. | Area | What is there |
 | --- | --- | --- |
 | 1 | THE PIT | Central duel arena. |
-| 2 | BAY RING & BELT | Circular bays round THE PIT; the belt moves mechs bay to bay. |
+| 2 | BAY RING & BELT | Eight bays round THE PIT; belt transport runs the ring. |
 | 3 | ARENA DOORS | Two red blast doors, top and bottom, open onto THE PIT. |
-| 4 | GALLERY & MECH DISPLAY | Left hall; six functional mechs on lit pads. |
-| 5 | STAGING, PRACTICE & ARMORY | Cranes, target lane, dummies and loader arm. |
-| 6 | WORK AREA | Workbenches, tools and parts. |
-| 7 | WAREHOUSE | Storage room with stacked crates. |
+| 4 | GALLERY & MECH DISPLAY | Left hall; mechs in glass display cases. |
+| 5 | CONSTRUCTION WORK AREA | Upper-left room; mechs on stands, parts, tool benches. |
+| 6 | MAINTENANCE WORK AREA | Lower-left room; mechs in repair, gear and crates. |
+| 7 | STAGING HALL & CRANES | Upper right; crane bay and open staging hall. |
+| 8 | PRACTICE LANE | Long striped lane from the ring to the armory. |
+| 9 | ARMORY WORKSHOP & VAULT | Lower right; workbenches, loader arm, weapon racks. |
+| 10 | WAREHOUSE | Bottom-right store room; stacked crates. |
 
-A copy of the plan without the numbers and the key strip: `worldsmith/mecha-depot/layout/ironhold-floorplan-topdown-clean.png`.
+An earlier, simplified plan from the clean pass is kept in `worldsmith/mecha-depot/layout/ironhold-floorplan-alt-clean.png`. It is an alternate only; the concept plan above is the one to use.
 
-The first plan image had garbled AI text labels. It is replaced here. The old image is still in `worldsmith/mecha-depot/images/36_aimaps_ironhold-mecha-depot-top-down-floorplan-bays-belt-arena.png`.
+The original concept image had garbled AI text labels. The plan above is the same image with the AI text removed and the key drawn by hand. The original image is still in `worldsmith/mecha-depot/images/36_aimaps_ironhold-mecha-depot-top-down-floorplan-bays-belt-arena.png`.
 
 This plan is the same layout as:
 
 - the world sheet, section "Highlights", entry "Layout" (`worldsmith/mecha-depot/md/01_world_ironhold-mecha-depot.md`)
-- the saved WorldSmith AI map "IRONHOLD MECHA DEPOT - Top-Down Floorplan: Bays, Belt & Arena", item 36 (`worldsmith/mecha-depot/images/36_aimaps_ironhold-mecha-depot-top-down-floorplan-bays-belt-arena.png`, a smaller copy of the plan)
+- the saved WorldSmith AI map "IRONHOLD MECHA DEPOT - Top-Down Floorplan: Bays, Belt & Arena", item 36
 - the start session "The Jammed Vault", item 51 (ring of bays and belt transport)
 
 All lore, maps, sessions and 3D work must follow this layout.
