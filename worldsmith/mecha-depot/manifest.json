@@ -426,9 +426,9 @@
    "id": "6b284df501fb3e1d5360aa2e",
    "md": "md/39_world_the-pit-arena-rules-stakes-match-tables.md",
    "raw": "raw/39_world_the-pit-arena-rules-stakes-match-tables.json",
-   "chars": 3735,
+   "chars": 3748,
    "created": "2026-12-20T21:51:49.946Z",
-   "updated": "2026-12-21T04:49:22.832Z"
+   "updated": "2026-12-21T08:02:21.548Z"
   },
   {
    "n": 40,
@@ -572,9 +572,20 @@
    "chars": 2851,
    "created": "2026-12-21T00:15:51.824Z",
    "updated": "2026-12-21T00:15:51.824Z"
+  },
+  {
+   "n": 53,
+   "type": "aimaps",
+   "name": "IRONHOLD MECHA DEPOT - Map (old town version)",
+   "id": "6b28393ab14e42e43f1a24bc",
+   "md": "md/53_aimaps_ironhold-mecha-depot-map-old-town-version.md",
+   "raw": "raw/53_aimaps_ironhold-mecha-depot-map-old-town-version.json",
+   "chars": 807,
+   "created": "2026-12-20T20:23:22.229Z",
+   "updated": "2026-12-20T20:23:19.442Z"
   }
  ],
- "count": 52,
+ "count": 53,
  "types": {
   "world": 7,
   "procgenMap": 4,
@@ -595,7 +606,7 @@
   "story": 1,
   "quest": 5,
   "puzzle": 1,
-  "aimaps": 2,
+  "aimaps": 3,
   "deity": 1,
   "spell": 1,
   "session": 1

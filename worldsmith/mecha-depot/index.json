@@ -425,10 +425,10 @@
   "item_id": "6b284df501fb3e1d5360aa2e",
   "name": "THE PIT: Arena Rules, Stakes & Match Tables",
   "date_created": "2026-12-20T21:51:49.946Z",
-  "last_updated": "2026-12-21T04:49:22.832Z",
+  "last_updated": "2026-12-21T08:02:21.548Z",
   "file": "39_world_the-pit-arena-rules-stakes-match-tables",
   "status": 200,
-  "bytes": 12240
+  "bytes": 12253
  },
  {
   "n": 40,
@@ -572,5 +572,17 @@
   "file": "52_procgenMap_ironhold-mecha-depot-floorplan-eight-areas-hub-spoke",
   "status": 200,
   "bytes": 18115
+ },
+ {
+  "n": 53,
+  "item_type": "aimaps",
+  "item_id": "6b28393ab14e42e43f1a24bc",
+  "name": "IRONHOLD MECHA DEPOT - Map (old town version)",
+  "date_created": "2026-12-20T20:23:22.229Z",
+  "last_updated": "2026-12-20T20:23:19.442Z",
+  "file": "53_aimaps_ironhold-mecha-depot-map-old-town-version",
+  "status": 200,
+  "bytes": 688,
+  "s3_uri": "https://s3.us-west-004.backblazeb2.com/WorldSmith/ai-maps/6ae873ccb14e42e43fbe1ea9/b5eaf82d-aa3a-47cc-b3ec-b60d6e3390c4.json"
  }
 ]

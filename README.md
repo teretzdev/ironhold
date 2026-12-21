@@ -94,7 +94,7 @@ Status: the images are attached to both the live WorldSmith entries and the matc
 | Path | What it is |
 | --- | --- |
 | `worldsmith/mecha-depot/layout/` | Layout of record: top-down floorplan and key art |
-| `worldsmith/mecha-depot/md/` | WorldSmith docs as Markdown (items 1-52) |
+| `worldsmith/mecha-depot/md/` | WorldSmith docs as Markdown (items 1-53) |
 | `worldsmith/mecha-depot/raw/` | WorldSmith docs as raw API JSON |
 | `worldsmith/mecha-depot/maps/` | Map files |
 | `worldsmith/mecha-depot/images/` | Images saved in WorldSmith |

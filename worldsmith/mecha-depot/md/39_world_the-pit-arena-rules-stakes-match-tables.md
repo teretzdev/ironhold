@@ -16,7 +16,7 @@
 
 ## How a Bout Works
 
-THE PIT is a 240-foot-wide duel arena ringed by shock walls and spectator gantries. Two opposing blast doors open onto the floor. Every mech walks in through one door and may leave through the other after the bout. Mechs enter from the east door and the west door, so two opponents start 240 feet apart with clear ground between them.
+THE PIT is a 240-foot-wide duel arena ringed by shock walls and spectator gantries. Two opposing blast doors open onto the floor. Every mech walks in through one door and may leave through the other after the bout. Mechs enter from the top blast door and the bottom blast door, so two opponents start 240 feet apart with clear ground between them.
 
 A bout ends in one of four ways: a mech is reduced to 0 hit points, a pilot surrenders, a pilot is knocked out, or the Arena Marshal calls the bout for time or for safety. Damage is real. Repair crews wait at both doors with tow rigs and plasma cutters.
 
