@@ -8,6 +8,8 @@
 
 ---
 
+![IRONCLAD HEAVY ASSAULT key art](../keyart/ironclad-heavy-assault.jpg)
+
 # IRONCLAD HEAVY ASSAULT
 
 #### Large Construct (mech), Unaligned • Depot-Bred Siege Unit

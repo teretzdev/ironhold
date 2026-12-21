@@ -8,6 +8,8 @@
 
 ---
 
+![PHANTOM STEALTH UNIT key art](../keyart/phantom-stealth-unit.jpg)
+
 # PHANTOM STEALTH UNIT
 
 #### Large Construct (mech), Unaligned • Unfinished Shadow Engine

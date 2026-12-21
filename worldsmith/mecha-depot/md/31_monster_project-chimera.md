@@ -8,6 +8,8 @@
 
 ---
 
+![PROJECT CHIMERA key art](../keyart/project-chimera.jpg)
+
 # PROJECT CHIMERA
 
 #### Large Construct (Mech), Unaligned • Prototype in Progress

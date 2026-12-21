@@ -8,6 +8,8 @@
 
 ---
 
+![BULWARK DEFENSE FRAME key art](../keyart/bulwark-defense-frame.jpg)
+
 # BULWARK DEFENSE FRAME
 
 #### Large Construct (Mech), Unaligned • Depot Linebreaker

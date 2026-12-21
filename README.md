@@ -51,6 +51,23 @@ Map 52 (`worldsmith/mecha-depot/maps/52_procgenMap_ironhold-mecha-depot-floorpla
 
 That layout is superseded and is not canon. Do not use it as the depot layout. Do not build new work from it. The files are kept for reference only.
 
+## Mech key art
+
+One key art image per mech entry. The images are in `worldsmith/mecha-depot/keyart/`. Each mech Markdown file in `worldsmith/mecha-depot/md/` embeds its own image.
+
+| Mech | Entry | Key art |
+| --- | --- | --- |
+| Vanguard-7 | `md/23_monster_vanguard-7.md` | `keyart/vanguard-7.jpg` |
+| IRONCLAD HEAVY ASSAULT | `md/28_monster_ironclad-heavy-assault.md` | `keyart/ironclad-heavy-assault.jpg` |
+| SPECTER RECON SCOUT | `md/29_monster_specter-recon-scout.md` | `keyart/specter-recon-scout.jpg` |
+| BULWARK DEFENSE FRAME | `md/30_monster_bulwark-defense-frame.md` | `keyart/bulwark-defense-frame.jpg` |
+| PROJECT CHIMERA | `md/31_monster_project-chimera.md` | `keyart/project-chimera.jpg` |
+| COLOSSUS FRAME | `md/32_monster_colossus-frame.md` | `keyart/colossus-frame.jpg` |
+| PHANTOM STEALTH UNIT | `md/33_monster_phantom-stealth-unit.md` | `keyart/phantom-stealth-unit.jpg` |
+| TX-9 Twin Rail Lance | `md/05_magicItem_tx-9-twin-rail-lance.md` | `keyart/tx-9-twin-rail-lance.jpg` |
+
+Status: the images are attached in the mech entries in this repo. They are not yet attached to the live WorldSmith entries, because the WorldSmith login was not available when they were made.
+
 ## Repo contents
 
 | Path | What it is |

@@ -8,6 +8,8 @@
 
 ---
 
+![Vanguard-7 key art](../keyart/vanguard-7.jpg)
+
 # Vanguard-7
 
 #### Large Construct (Mech), Unaligned • Prototype Command Mech

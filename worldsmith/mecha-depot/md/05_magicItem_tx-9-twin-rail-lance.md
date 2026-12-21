@@ -8,6 +8,8 @@
 
 ---
 
+![TX-9 Twin Rail Lance key art](../keyart/tx-9-twin-rail-lance.jpg)
+
 # TX-9 Twin Rail Lance
 
 #### Shoulder-Mounted Rail Cannon Module

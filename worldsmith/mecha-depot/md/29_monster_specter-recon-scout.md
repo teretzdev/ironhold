@@ -8,6 +8,8 @@
 
 ---
 
+![SPECTER RECON SCOUT key art](../keyart/specter-recon-scout.jpg)
+
 # SPECTER RECON SCOUT
 
 #### Large Construct (Mech), Unaligned • Depot Eyes

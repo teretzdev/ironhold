@@ -8,6 +8,8 @@
 
 ---
 
+![COLOSSUS FRAME key art](../keyart/colossus-frame.jpg)
+
 # COLOSSUS FRAME
 
 #### Large Construct (Mech), Unaligned • Depot Skeleton
