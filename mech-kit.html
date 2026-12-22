@@ -1,0 +1,2217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IRONHOLD MECHA DEPOT - Mech component kit</title>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; background: #070c12; }
+  canvas { display: block; position: fixed; inset: 0; touch-action: none; }
+  #title { position: fixed; left: 18px; top: 14px; color: #eaf4f8; font: 700 15px/1.2 "Segoe UI", Arial, sans-serif; letter-spacing: .04em; text-shadow: 0 1px 4px #000; pointer-events: none; z-index: 2; }
+  #title small { display: block; margin-top: 4px; color: #7fb6ca; font: 400 11px ui-monospace, Consolas, monospace; }
+  #bar { position: fixed; left: 18px; right: 18px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 6px; z-index: 3; }
+  #bar button { font: 600 12px/1 "Segoe UI", Arial, sans-serif; color: #d7e8f0; background: rgba(10, 18, 24, .86); border: 1px solid #2a3d4d; border-radius: 6px; padding: 7px 10px; cursor: pointer; }
+  #bar button:hover { border-color: #7fb6ca; color: #fff; }
+  #bar button.active { background: #ff9f1c; border-color: #ff9f1c; color: #081016; }
+  #labels { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+  .lbl { position: absolute; left: 0; top: 0; max-width: 340px; white-space: normal; text-align: center; font: 700 11px/1.2 "Segoe UI", Arial, sans-serif; letter-spacing: .04em; color: #eaf4f8; background: rgba(8, 15, 21, .78); border: 1px solid #2a3d4d; border-radius: 4px; padding: 3px 6px; }
+  .lbl small { display: block; margin-top: 3px; color: #7fb6ca; font: 500 10px/1.1 ui-monospace, Consolas, monospace; }
+  .lbl.narrow { max-width: 150px; padding: 2px 4px; font-size: 10px; }
+  .lbl.narrow small { line-height: 1.3; font-size: 9px; }
+  #status { position: fixed; right: 18px; top: 14px; color: #7fb6ca; font: 500 11px/1.4 ui-monospace, Consolas, monospace; text-align: right; z-index: 2; pointer-events: none; }
+  #legend { position: fixed; left: 18px; top: 62px; max-width: 400px; color: #cfe3ee; font: 500 11px/1.55 ui-monospace, Consolas, monospace; background: rgba(8, 15, 21, .74); border: 1px solid #2a3d4d; border-radius: 6px; padding: 8px 10px; z-index: 2; pointer-events: none; display: none; }
+  #legend b { color: #ffb347; font-weight: 700; }
+  #hud { position: fixed; left: 50%; top: 56px; transform: translateX(-50%); width: min(660px, calc(100% - 36px)); display: none; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; font: 600 11px/1.3 "Segoe UI", Arial, sans-serif; color: #eaf4f8; z-index: 2; pointer-events: none; }
+  #hud .fname { letter-spacing: .04em; margin-bottom: 4px; text-shadow: 0 1px 4px #000; }
+  #hud .right .fname { text-align: right; }
+  #hud .bar { height: 8px; background: rgba(8, 15, 21, .82); border: 1px solid #2a3d4d; border-radius: 4px; overflow: hidden; }
+  #hud .bar i { display: block; height: 100%; width: 100%; background: #ff9f1c; }
+  #hud .right .bar i { margin-left: auto; background: #4fc3f7; }
+  #round { font: 500 10px/1.3 ui-monospace, Consolas, monospace; color: #7fb6ca; text-align: center; min-width: 64px; }
+  #banner { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); color: #ffb347; font: 800 22px/1.2 "Segoe UI", Arial, sans-serif; letter-spacing: .08em; text-shadow: 0 2px 10px #000; opacity: 0; transition: opacity .2s; z-index: 2; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="title">MECH COMPONENT KIT<small>drag to orbit · wheel to zoom · right-drag to pan</small></div>
+<div id="status"></div>
+<div id="legend"></div>
+<div id="hud">
+  <div class="left"><div class="fname" id="hudL"></div><div class="bar"><i id="barL"></i></div></div>
+  <div id="round"></div>
+  <div class="right"><div class="fname" id="hudR"></div><div class="bar"><i id="barR"></i></div></div>
+</div>
+<div id="banner"></div>
+<div id="labels"></div>
+<div id="bar"></div>
+<script type="importmap">
+{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { KIT, KIT_GROUPS, KIT_SAMPLES, MECH_CLASSES, assembleMech, bakeComponent, MAT_COLORS, EMISSIVE_MATS, GLASS_MATS } from './mech-components.mjs';
+
+// ---- renderer, tone mapping and image based light ----
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#060b11');
+scene.fog = new THREE.Fog('#060b11', 65, 230);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.5;
+pmrem.dispose();
+
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 500);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 2;
+controls.maxDistance = 160;
+
+// ---- lights: sky fill, warm key sun with soft shadows, cool rim and low front fill ----
+scene.add(new THREE.HemisphereLight('#cfe6f5', '#111a22', 0.7));
+const sun = new THREE.DirectionalLight('#fff0d8', 3.0);
+sun.position.set(16, 28, 20);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+sun.shadow.camera.left = -36; sun.shadow.camera.right = 36; sun.shadow.camera.top = 36; sun.shadow.camera.bottom = -36;
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 100;
+sun.shadow.bias = -0.00035;
+sun.shadow.normalBias = 0.03;
+scene.add(sun);
+const rim = new THREE.DirectionalLight('#6fb7d6', 1.1);
+rim.position.set(-18, 13, -16);
+scene.add(rim);
+const fill = new THREE.DirectionalLight('#ffb347', 0.32);
+fill.position.set(-10, 5, 16);
+scene.add(fill);
+
+// ---- floor: dark steel plates with seams, rivets and worn marks ----
+function makeFloorTexture() {
+  const S = 512, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  g.fillStyle = '#101a23';
+  g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 700; i++) {
+    const x = Math.random() * S, y = Math.random() * S, r = 6 + Math.random() * 34, a = 0.015 + Math.random() * 0.03;
+    g.fillStyle = Math.random() < 0.5 ? `rgba(190,225,245,${a})` : `rgba(0,0,0,${a * 1.6})`;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  for (const p of [0, S / 2]) {
+    g.fillStyle = 'rgba(3,7,11,0.9)';
+    g.fillRect(p, 0, 4, S); g.fillRect(0, p, S, 4);
+    g.fillStyle = 'rgba(130,180,210,0.12)';
+    g.fillRect(p + 4, 0, 1.5, S); g.fillRect(0, p + 4, S, 1.5);
+  }
+  for (const x of [18, S / 2 + 18, S / 2 - 18, S - 18]) for (const y of [18, S / 2 + 18, S / 2 - 18, S - 18]) {
+    g.fillStyle = 'rgba(0,0,0,0.55)';
+    g.beginPath(); g.arc(x + 1, y + 1, 3.4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(120,160,185,0.35)';
+    g.beginPath(); g.arc(x, y, 2.6, 0, Math.PI * 2); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(50, 50);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(400, 400),
+  new THREE.MeshStandardMaterial({ map: makeFloorTexture(), color: '#c4d2dc', roughness: 0.78, metalness: 0.2, envMapIntensity: 0.45 })
+);
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+const grid = new THREE.GridHelper(240, 120, '#22394c', '#16242f');
+grid.position.y = 0.012;
+grid.material.transparent = true;
+grid.material.opacity = 0.45;
+grid.material.depthWrite = false;
+scene.add(grid);
+
+// ---- materials: one tuned finish per kit material ----
+const MAT_FINISH = {
+  mech_light: { roughness: 0.42, metalness: 0.32, envMapIntensity: 0.95 },
+  mech_steel: { roughness: 0.36, metalness: 0.72, envMapIntensity: 1.05 },
+  mech_frame: { roughness: 0.52, metalness: 0.6, envMapIntensity: 0.9 },
+  mech_dark: { roughness: 0.6, metalness: 0.45, envMapIntensity: 0.85 },
+  mech_hazard: { roughness: 0.46, metalness: 0.25, envMapIntensity: 0.9 },
+  mech_red: { roughness: 0.44, metalness: 0.3, envMapIntensity: 0.9 },
+  mech_blue: { roughness: 0.44, metalness: 0.3, envMapIntensity: 0.9 },
+  metal: { roughness: 0.26, metalness: 0.92, envMapIntensity: 1.15 },
+  metal_dark: { roughness: 0.4, metalness: 0.82, envMapIntensity: 1.0 },
+};
+const matCache = new Map();
+function matFor(key) {
+  if (matCache.has(key)) return matCache.get(key);
+  const color = MAT_COLORS[key] || '#888888';
+  const finish = MAT_FINISH[key] || { roughness: 0.5, metalness: 0.45, envMapIntensity: 0.9 };
+  let m;
+  if (EMISSIVE_MATS[key]) {
+    m = new THREE.MeshStandardMaterial({
+      color, roughness: 0.25, metalness: 0.1, envMapIntensity: 0.6,
+      emissive: new THREE.Color(EMISSIVE_MATS[key]), emissiveIntensity: key === 'spark' ? 2.2 : 1.7,
+    });
+  } else if (GLASS_MATS.has(key)) {
+    m = new THREE.MeshPhysicalMaterial({
+      color, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.32, depthWrite: false,
+      clearcoat: 1, clearcoatRoughness: 0.08, ior: 1.45, reflectivity: 0.6, envMapIntensity: 1.3,
+    });
+  } else {
+    m = new THREE.MeshStandardMaterial({ color, ...finish });
+  }
+  matCache.set(key, m);
+  return m;
+}
+
+// ---- shared bevelled geometry: every box keeps a small edge radius for highlights ----
+const geoCache = new Map();
+function boxGeo(w, h, d) {
+  const key = `b|${w.toFixed(3)}|${h.toFixed(3)}|${d.toFixed(3)}`;
+  let g = geoCache.get(key);
+  if (!g) {
+    const r = Math.min(0.045, 0.2 * Math.min(w, h, d));
+    g = r > 0.004 ? new RoundedBoxGeometry(w, h, d, 2, r) : new THREE.BoxGeometry(w, h, d);
+    geoCache.set(key, g);
+  }
+  return g;
+}
+function cylGeo(r, h, segs) {
+  const key = `c|${r.toFixed(3)}|${h.toFixed(3)}|${segs}`;
+  let g = geoCache.get(key);
+  if (!g) {
+    g = new THREE.CylinderGeometry(r, r, h, segs, 1);
+    geoCache.set(key, g);
+  }
+  return g;
+}
+
+const world = new THREE.Group();
+scene.add(world);
+const labelLayer = document.getElementById('labels');
+let labelItems = [];
+
+const spinGroups = [];
+function addBaked(baked, ox, oy, oz, mount = world, skip = null) {
+  const rigs = new Map();
+  for (const b of baked.boxes) {
+    if (skip && skip.boxes.has(b)) continue;
+    let parent = mount, gx = 0, gy = 0, gz = 0;
+    if (b.spin) {
+      const s = b.spin, key = `${s.x.toFixed(3)}|${s.y.toFixed(3)}|${s.z.toFixed(3)}|${s.axis}`;
+      let g = rigs.get(key);
+      if (!g) {
+        g = new THREE.Group();
+        g.position.set(ox + s.x, oy + s.y, oz + s.z);
+        g.userData.axis = s.axis;
+        mount.add(g);
+        rigs.set(key, g);
+        spinGroups.push(g);
+      }
+      parent = g; gx = s.x; gy = s.y; gz = s.z;
+    }
+    const m = new THREE.Mesh(boxGeo(b.w, b.h, b.d), matFor(b.mat));
+    m.position.set(ox + b.x - gx, oy + b.y + b.h / 2 - gy, oz + b.z - gz);
+    m.rotation.y = -b.yaw;
+    m.castShadow = true; m.receiveShadow = true;
+    parent.add(m);
+  }
+  for (const c of baked.cyls) {
+    if (skip && skip.cyls.has(c)) continue;
+    const m = new THREE.Mesh(cylGeo(c.r, c.y1 - c.y0, c.segs || 20), matFor(c.mat));
+    m.position.set(ox + c.x, oy + (c.y0 + c.y1) / 2, oz + c.z);
+    m.castShadow = true; m.receiveShadow = true;
+    mount.add(m);
+  }
+}
+
+// ---- Moveen-style walk: planted feet and simple gait cycles, no extra libraries ----
+// Each biped leg is a thigh, shin and foot group. A foot is planted in the world
+// for most of the cycle, swings to the next plant spot with a lift arc, and a
+// two-bone IK solve bends thigh and shin to reach it. A walker either patrols a
+// short line with a turn at each end, or walks straight (arena mode) at w.step.
+const walkers = [];
+const GAIT = { hipY: 2.85, kneeY: 1.75, kneeZ: -0.03, ankleY: 0.32, ankleZ: 0.02, footY: 0.45, swing: 0.42 };
+// base step in metres; class walk settings multiply these values
+const STEP = { stride: 1.3, lift: 0.36, drop: 0.07, bob: 0.035, roll: 0.015, speed: 1.0, turnRate: 3.1, limit: 1.15 };
+const _wv = new THREE.Vector3();
+
+// optional arm rig: arm, hand weapon and shield boxes split per side and hung on a shoulder pivot
+const ARM_RIG = { px: 1.8, py: 4.7 };
+function buildArmRig(mech, body, skipB, skipC) {
+  const pBySlot = {};
+  for (const p of mech.parts) pBySlot[p.slot] = p.id;
+  const armIds = new Set([pBySlot.arms, pBySlot.handWeapon].filter(Boolean));
+  const shieldId = pBySlot.shield || null;
+  const hasArms = !!pBySlot.arms;
+  const sides = { right: { x: ARM_RIG.px, boxes: [], cyls: [] }, left: { x: -ARM_RIG.px, boxes: [], cyls: [] } };
+  for (const b of mech.boxes) {
+    if (Math.abs(b.x) < 0.2) continue;
+    if (!armIds.has(b.part) && b.part !== shieldId) continue;
+    sides[b.x > 0 ? 'right' : 'left'].boxes.push(b);
+    skipB.add(b);
+  }
+  for (const c of mech.cyls) {
+    if (Math.abs(c.x) < 0.2) continue;
+    if (!armIds.has(c.part) && c.part !== shieldId) continue;
+    sides[c.x < 0 ? 'left' : 'right'].cyls.push(c);
+    skipC.add(c);
+  }
+  const rig = { right: null, left: null };
+  for (const side of ['right', 'left']) {
+    const s = sides[side];
+    if (!s.boxes.length && !s.cyls.length) continue;
+    const sgn = side === 'right' ? 1 : -1;
+    const g = new THREE.Group();
+    g.position.set(s.x, ARM_RIG.py, 0);
+    body.add(g);
+    for (const b of s.boxes) {
+      const m = new THREE.Mesh(boxGeo(b.w, b.h, b.d), matFor(b.mat));
+      m.position.set(b.x - s.x, b.y + b.h / 2 - ARM_RIG.py, b.z);
+      m.rotation.y = -b.yaw;
+      m.castShadow = true; m.receiveShadow = true;
+      g.add(m);
+    }
+    for (const c of s.cyls) {
+      const m = new THREE.Mesh(cylGeo(c.r, c.y1 - c.y0, c.segs || 20), matFor(c.mat));
+      m.position.set(c.x - s.x, (c.y0 + c.y1) / 2 - ARM_RIG.py, c.z);
+      m.castShadow = true; m.receiveShadow = true;
+      g.add(m);
+    }
+    // kit specs without an arm part get a simple arm so the weapon hangs from the shoulder
+    if (!hasArms) {
+      const add = (mat, x, y, z, w, h, d) => {
+        const m = new THREE.Mesh(boxGeo(w, h, d), matFor(mat));
+        m.position.set(sgn * x, y, z);
+        m.castShadow = true; m.receiveShadow = true;
+        g.add(m);
+      };
+      add('mech_steel', 0.05, -0.9, 0.02, 0.6, 1.75, 0.7);
+      add('mech_dark', 0.05, -2.25, 0.32, 0.54, 1.45, 0.62);
+      add('mech_hazard', 0.05, -1.78, 0.16, 0.66, 0.22, 0.74);
+    }
+    rig[side] = { group: g, sgn };
+  }
+  return rig.right || rig.left ? rig : null;
+}
+
+function addWalker(mech, ox, oz, index, legsId, walkCfg = null, start = null) {
+  const yaw = start?.yaw ?? 0;
+  const body = new THREE.Group();
+  body.position.set(ox, 0, oz);
+  body.rotation.order = 'YXZ';
+  body.rotation.y = yaw;
+  world.add(body);
+  // split the legs part into pieces per side
+  const pieces = [[], []];
+  const skipB = new Set(), skipC = new Set();
+  let sx = 0, nSx = 0;
+  for (const b of mech.boxes) {
+    if (b.part !== legsId || Math.abs(b.x) < 0.2) continue;
+    const cy = b.y + b.h / 2;
+    pieces[b.x < 0 ? 0 : 1].push({ b, seg: cy < GAIT.footY ? 'foot' : cy < GAIT.kneeY ? 'shin' : 'thigh' });
+    skipB.add(b);
+    if (cy < GAIT.footY) { sx += Math.abs(b.x); nSx++; }
+  }
+  for (const c of mech.cyls) {
+    if (c.part !== legsId || Math.abs(c.x) < 0.2) continue;
+    pieces[c.x < 0 ? 0 : 1].push({ c, seg: (c.y0 + c.y1) / 2 < GAIT.kneeY ? 'shin' : 'thigh' });
+    skipC.add(c);
+  }
+  // a cap that sits on a shin cylinder (rear stack) moves with the shin
+  for (const list of pieces) for (const it of list) {
+    if (!it.b || it.seg !== 'thigh') continue;
+    const cy = it.b.y + it.b.h / 2;
+    for (const k of list) {
+      if (!k.c || k.seg !== 'shin' || cy < k.c.y1 - 0.02) continue;
+      if (Math.abs(it.b.x - k.c.x) < k.c.r + it.b.w / 2 && Math.abs(it.b.z - k.c.z) < k.c.r + it.b.d / 2) { it.seg = 'shin'; break; }
+    }
+  }
+  const stance = nSx ? sx / nSx : 1;
+  const arms = start?.arms ? buildArmRig(mech, body, skipB, skipC) : null;
+  addBaked(mech, 0, 0, 0, body, { boxes: skipB, cyls: skipC });
+  const legs = [];
+  for (let si = 0; si < 2; si++) {
+    const side = si ? 1 : -1;
+    const hip = new THREE.Vector3(side * stance, GAIT.hipY, 0);
+    const knee = new THREE.Vector3(side * stance, GAIT.kneeY, GAIT.kneeZ);
+    const ankle = new THREE.Vector3(side * stance, GAIT.ankleY, GAIT.ankleZ);
+    const groups = { thigh: new THREE.Group(), shin: new THREE.Group(), foot: new THREE.Group() };
+    for (const g of Object.values(groups)) body.add(g);
+    for (const it of pieces[si]) {
+      const pv = it.seg === 'thigh' ? hip : it.seg === 'shin' ? knee : ankle;
+      let m;
+      if (it.b) {
+        const b = it.b;
+        m = new THREE.Mesh(boxGeo(b.w, b.h, b.d), matFor(b.mat));
+        m.position.set(b.x - pv.x, b.y + b.h / 2 - pv.y, b.z - pv.z);
+        m.rotation.y = -b.yaw;
+      } else {
+        const c = it.c;
+        m = new THREE.Mesh(cylGeo(c.r, c.y1 - c.y0, c.segs || 20), matFor(c.mat));
+        m.position.set(c.x - pv.x, (c.y0 + c.y1) / 2 - pv.y, c.z - pv.z);
+      }
+      m.castShadow = true; m.receiveShadow = true;
+      groups[it.seg].add(m);
+    }
+    groups.thigh.position.copy(hip);
+    groups.shin.position.copy(knee);
+    groups.foot.position.copy(ankle);
+    legs.push({
+      side, ...groups, hip,
+      rest1: knee.clone().sub(hip).normalize(), rest2: ankle.clone().sub(knee).normalize(),
+      L1: hip.distanceTo(knee), L2: knee.distanceTo(ankle),
+      swinging: false, from: null, to: null,
+    });
+  }
+  const wl = walkCfg || {};
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  walkers.push({
+    body, legs, stance, arms,
+    stride: STEP.stride * (wl.stride ?? 1), lift: STEP.lift * (wl.lift ?? 1),
+    drop: STEP.drop * (wl.drop ?? 1), bob: STEP.bob * (wl.bob ?? 1), roll: STEP.roll * (wl.roll ?? 1),
+    speed: STEP.speed * (wl.speed ?? 1), turnRate: STEP.turnRate * (wl.turn ?? 1), limit: STEP.limit * (wl.stride ?? 1),
+    patrol: start?.patrol ?? true, step: 0, liftY: 0, crouch: 0, tilt: 0, fall: 0,
+    baseZ: oz, yaw, targetYaw: 0, turning: false, dir: 1,
+    phase: index * 0.31,
+    plants: legs.map((leg) => {
+      const lx = leg.side * stance, lz = GAIT.ankleZ;
+      return { x: ox + lx * cy + lz * sy, z: oz - lx * sy + lz * cy, yaw };
+    }),
+  });
+}
+
+function updateWalkers(dt) {
+  for (const w of walkers) {
+    if (w.simian) { updateSimian(w, dt); continue; }
+    const prevYaw = w.yaw;
+    let ds = 0, dyaw = 0, moveSpeed = 0;
+    if (w.patrol) {
+      moveSpeed = w.speed;
+      if (w.turning) {
+        w.yaw = Math.min(w.targetYaw, w.yaw + w.turnRate * dt);
+        if (w.yaw >= w.targetYaw - 1e-4) { w.yaw = w.targetYaw; w.turning = false; w.dir = -w.dir; }
+        dyaw = Math.abs(w.yaw - prevYaw);
+      } else {
+        w.body.position.z += w.dir * w.speed * dt;
+        ds = w.speed * dt;
+        const edge = w.baseZ + w.dir * w.limit;
+        if (w.dir * (w.body.position.z - edge) >= 0) {
+          w.body.position.z = edge;
+          w.targetYaw = w.yaw + Math.PI;
+          w.turning = true;
+        }
+      }
+    } else if (w.step > 0) {
+      // arena mode: walk straight along the facing direction
+      moveSpeed = w.step;
+      ds = w.step * dt;
+      const fx = Math.sin(w.yaw), fz = Math.cos(w.yaw);
+      w.body.position.x += fx * ds;
+      w.body.position.z += fz * ds;
+    }
+    const rate = (moveSpeed + (w.turning ? w.turnRate * w.stance : 0)) / w.stride;
+    w.phase += (ds + dyaw * w.stance) / w.stride;
+    const bobY = -w.drop + w.bob * Math.cos(w.phase * Math.PI * 4);
+    w.body.position.y = bobY + w.liftY - w.crouch;
+    w.body.rotation.set(w.fall + w.tilt, w.yaw, w.roll * Math.sin(w.phase * Math.PI * 2));
+    const cy = Math.cos(w.yaw), sy = Math.sin(w.yaw);
+    for (let i = 0; i < w.legs.length; i++) {
+      const leg = w.legs[i];
+      const p = (w.phase + i * 0.5) % 1;
+      let footX, footZ, footYaw, footLift = 0;
+      if (p < GAIT.swing) {
+        if (!leg.swinging) {
+          leg.swinging = true;
+          const swingTime = GAIT.swing / Math.max(rate, 1e-3);
+          const lead = w.stride * (1 - GAIT.swing) / 2 + moveSpeed * swingTime;
+          leg.from = w.plants[i];
+          leg.to = {
+            x: w.body.position.x + cy * leg.side * w.stance + sy * lead,
+            z: w.body.position.z - sy * leg.side * w.stance + cy * lead,
+            yaw: w.yaw,
+          };
+        }
+        const u = p / GAIT.swing, s = u * u * (3 - 2 * u);
+        footX = leg.from.x + (leg.to.x - leg.from.x) * s;
+        footZ = leg.from.z + (leg.to.z - leg.from.z) * s;
+        footYaw = leg.from.yaw + (leg.to.yaw - leg.from.yaw) * s;
+        footLift = w.lift * Math.sin(Math.PI * u);
+      } else {
+        if (leg.swinging) { leg.swinging = false; w.plants[i] = leg.to; }
+        const pl = w.plants[i];
+        footX = pl.x; footZ = pl.z; footYaw = pl.yaw;
+      }
+      // world foot point -> body frame
+      const dx = footX - w.body.position.x, dz = footZ - w.body.position.z;
+      const ax = dx * cy - dz * sy, az = dx * sy + dz * cy;
+      const ay = GAIT.ankleY + footLift - bobY + w.crouch;
+      const hip = leg.hip;
+      let tx = ax - hip.x, ty = ay - hip.y, tz = az - hip.z;
+      let d = Math.hypot(tx, ty, tz);
+      const dMax = leg.L1 + leg.L2 - 0.004, dMin = Math.abs(leg.L1 - leg.L2) + 0.004;
+      const k = d > dMax ? dMax / d : d < dMin ? dMin / Math.max(d, 1e-4) : 1;
+      tx *= k; ty *= k; tz *= k; d *= k;
+      const cosA = (leg.L1 * leg.L1 + d * d - leg.L2 * leg.L2) / (2 * leg.L1 * d);
+      const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
+      // knee hint: bend toward +z in the leg plane
+      let bx = -tx * tz / (d * d), by = -ty * tz / (d * d), bz = 1 - tz * tz / (d * d);
+      const bl = Math.hypot(bx, by, bz);
+      if (bl < 1e-4) { bx = 0; by = 0; bz = 1; } else { bx /= bl; by /= bl; bz /= bl; }
+      const inv = 1 / d;
+      const ux = tx * inv * cosA + bx * sinA, uy = ty * inv * cosA + by * sinA, uz = tz * inv * cosA + bz * sinA;
+      const kx = hip.x + ux * leg.L1, ky = hip.y + uy * leg.L1, kz = hip.z + uz * leg.L1;
+      let vx = ax - kx, vy = ay - ky, vz = az - kz;
+      const vl = Math.hypot(vx, vy, vz);
+      vx /= vl; vy /= vl; vz /= vl;
+      leg.thigh.position.copy(hip);
+      leg.thigh.quaternion.setFromUnitVectors(leg.rest1, _wv.set(ux, uy, uz));
+      leg.shin.position.set(kx, ky, kz);
+      leg.shin.quaternion.setFromUnitVectors(leg.rest2, _wv.set(vx, vy, vz));
+      leg.foot.position.set(ax, ay, az);
+      leg.foot.rotation.y = footYaw - w.yaw;
+    }
+  }
+}
+
+function addMech(mech, ox, oz, index, walkCfg = null, start = null) {
+  const legs = mech.parts.find((p) => p.slot === 'legs');
+  if (legs && KIT[legs.id]?.gait === 'biped') {
+    addWalker(mech, ox, oz, index, legs.id, walkCfg, start);
+    return walkers[walkers.length - 1];
+  }
+  if (legs && KIT[legs.id]?.gait === 'simian') return addSimianWalker(mech, ox, oz, index, start);
+  addBaked(mech, ox, 0, oz);
+  return null;
+}
+
+// ---- Simian rig: knuckle-walks on all fours, rears up on the hind legs ----
+// Joint pivots (`joints`) and bone tags (`p.bone`) live on the Simian kit parts,
+// and the rig reads them from the assembled mech. Ripper hero parts carry no
+// joint data, so they fall back to the base Simian part data.
+const SIM = {
+  swing: 0.25, cycle: 1.2, lift: 0.3, bow: -0.05,
+  // rear-up: torso pitches back, knuckles come up to a guard pose in front
+  rearPitch: 0.52, rise: 0.55, hold: 1.05, fall: 0.5, turn: 0.6,
+  guard: { y: 1.55, z: 2.2 },
+};
+
+// rest rig for a Simian-gait mech, built from the joints stored on its parts
+function simianRig(mech) {
+  const m = mech.mountY;
+  const joints = (slot, fallback) => KIT[mech.parts.find((p) => p.slot === slot)?.id]?.joints || KIT[fallback].joints;
+  const L = joints('legs', 'sim_legs');
+  const T = joints('torso', 'sim_torso');
+  const A = joints('arms', 'sim_arms');
+  const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+  const seg = (a, b) => ({ L: a.distanceTo(b), dir: b.clone().sub(a).normalize() });
+  const hip = v3(L.hip), knee = v3(L.knee), sole = v3(L.sole);
+  const pivot = v3(T.pivot), shoulder = v3(A.shoulder), elbow = v3(A.elbow), knuckle = v3(A.knuckle);
+  return {
+    pivotBody: new THREE.Vector3(pivot.x, m + pivot.y, pivot.z),
+    shoulder: new THREE.Vector3(shoulder.x, m + shoulder.y, shoulder.z),
+    elbow: new THREE.Vector3(elbow.x, m + elbow.y, elbow.z),
+    shRel: shoulder.clone().sub(pivot),
+    hip, knee, waistX: hip.x * 0.5, kneeY: knee.y, armSplitY: m + elbow.y,
+    hindZ: sole.z, foreZ: knuckle.z,
+    hind: seg(hip, knee), shin: seg(knee, sole), upper: seg(shoulder, elbow), fore: seg(elbow, knuckle),
+  };
+}
+const _simA = new THREE.Vector3();
+const _simIk = { ex: 0, ey: 0, ez: 0, ux: 0, uy: 0, uz: 0, vx: 0, vy: 0, vz: 0 };
+
+// two-bone IK: pivot -> elbow/knee -> end, with a hint for the bend direction
+function twoBone(px, py, pz, tx0, ty0, tz0, L1, L2, hx, hy, hz, out) {
+  let tx = tx0 - px, ty = ty0 - py, tz = tz0 - pz;
+  let d = Math.hypot(tx, ty, tz);
+  const dMax = L1 + L2 - 0.004, dMin = Math.abs(L1 - L2) + 0.004;
+  const k = d > dMax ? dMax / d : d < dMin ? dMin / Math.max(d, 1e-4) : 1;
+  tx *= k; ty *= k; tz *= k; d *= k;
+  const inv = 1 / d, ux0 = tx * inv, uy0 = ty * inv, uz0 = tz * inv;
+  const cosA = (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d);
+  const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
+  const hd = hx * ux0 + hy * uy0 + hz * uz0;
+  let bx = hx - hd * ux0, by = hy - hd * uy0, bz = hz - hd * uz0;
+  const bl = Math.hypot(bx, by, bz);
+  if (bl < 1e-4) { bx = 0; by = 0; bz = 1; } else { bx /= bl; by /= bl; bz /= bl; }
+  const ux = ux0 * cosA + bx * sinA, uy = uy0 * cosA + by * sinA, uz = uz0 * cosA + bz * sinA;
+  out.ex = px + ux * L1; out.ey = py + uy * L1; out.ez = pz + uz * L1;
+  let vx = px + tx - out.ex, vy = py + ty - out.ey, vz = pz + tz - out.ez;
+  const vl = Math.hypot(vx, vy, vz) || 1;
+  out.ux = ux; out.uy = uy; out.uz = uz; out.vx = vx / vl; out.vy = vy / vl; out.vz = vz / vl;
+  return out;
+}
+
+// add boxes and cylinders to a group, relative to a rest pivot point
+function addRel(boxes, cyls, parent, px, py, pz) {
+  for (const b of boxes) {
+    const m = new THREE.Mesh(boxGeo(b.w, b.h, b.d), matFor(b.mat));
+    m.position.set(b.x - px, b.y + b.h / 2 - py, b.z - pz);
+    m.rotation.y = -b.yaw;
+    m.castShadow = true; m.receiveShadow = true;
+    parent.add(m);
+  }
+  for (const c of cyls) {
+    const m = new THREE.Mesh(cylGeo(c.r, c.y1 - c.y0, c.segs || 20), matFor(c.mat));
+    m.position.set(c.x - px, (c.y0 + c.y1) / 2 - py, c.z - pz);
+    m.castShadow = true; m.receiveShadow = true;
+    parent.add(m);
+  }
+}
+
+function resetSimianPlants(w) {
+  const cy = Math.cos(w.yaw), sy = Math.sin(w.yaw);
+  for (const limb of [...w.hind, ...w.fore]) {
+    limb.plant = {
+      x: w.body.position.x + limb.lx * cy + limb.z0 * sy,
+      z: w.body.position.z - limb.lx * sy + limb.z0 * cy,
+    };
+    limb.swinging = false; limb.from = null; limb.to = null;
+    limb.last.set(limb.lx, 0, limb.z0);
+  }
+}
+
+function startSimianRear(w) {
+  if (w.state !== 'walk') return;
+  w.state = 'rear'; w.stateT = 0; w.yaw0 = w.yaw;
+  w.hind.forEach((l, i) => w.rearFromH[i].copy(l.last));
+  w.fore.forEach((l, i) => w.rearFromF[i].copy(l.last));
+}
+
+function addSimianWalker(mech, ox, oz, index, opts = null) {
+  const o = opts?.simian || {};
+  const auto = opts?.patrol !== false && o.auto !== false;
+  const startYaw = opts?.yaw !== undefined ? opts.yaw : (o.axis || 'x') === 'x' ? Math.PI / 2 : 0;
+  const rig = simianRig(mech);
+  const legsId = mech.parts.find((p) => p.slot === 'legs')?.id;
+  const armsId = mech.parts.find((p) => p.slot === 'arms')?.id;
+  const body = new THREE.Group();
+  body.position.set(ox, 0, oz);
+  body.rotation.order = 'YXZ';
+  world.add(body);
+  const torso = new THREE.Group();
+  torso.position.copy(rig.pivotBody);
+  body.add(torso);
+  const coreB = [], coreC = [], waistB = [], waistC = [];
+  const legB = { '-1': { thigh: [], lower: [] }, 1: { thigh: [], lower: [] } };
+  const armB = { '-1': { upper: [], fore: [] }, 1: { upper: [], fore: [] } };
+  const legC = { '-1': { thigh: [], lower: [] }, 1: { thigh: [], lower: [] } };
+  const armC = { '-1': { upper: [], fore: [] }, 1: { upper: [], fore: [] } };
+  // a limb piece follows its bone tag; untagged parts split at the knee joint and the waist line
+  const legBone = (piece, cy) => piece.bone || (Math.abs(piece.x) < rig.waistX ? 'waist' : cy >= rig.kneeY ? 'thigh' : 'lower');
+  const armBone = (piece, cy) => piece.bone || (cy < rig.armSplitY ? 'fore' : 'upper');
+  for (const b of mech.boxes) {
+    if (b.part === legsId) {
+      const bone = legBone(b, b.y + b.h / 2);
+      if (bone === 'waist') waistB.push(b);
+      else legB[b.x < 0 ? -1 : 1][bone === 'thigh' ? 'thigh' : 'lower'].push(b);
+    } else if (b.part === armsId) {
+      armB[b.x < 0 ? -1 : 1][armBone(b, b.y + b.h / 2)].push(b);
+    } else coreB.push(b);
+  }
+  for (const c of mech.cyls) {
+    const cy = (c.y0 + c.y1) / 2;
+    if (c.part === legsId) {
+      const bone = legBone(c, cy);
+      if (bone === 'waist') waistC.push(c);
+      else legC[c.x < 0 ? -1 : 1][bone === 'thigh' ? 'thigh' : 'lower'].push(c);
+    } else if (c.part === armsId) {
+      armC[c.x < 0 ? -1 : 1][armBone(c, cy)].push(c);
+    } else coreC.push(c);
+  }
+  const P0 = rig.pivotBody;
+  addRel(coreB, coreC, torso, P0.x, P0.y, P0.z);
+  addRel(waistB, waistC, body, 0, 0, 0);
+  const w = {
+    simian: true, rig, body, torso, hind: [], fore: [], phase: 0,
+    yaw: startYaw, ox, oz,
+    range: o.range ?? 1.2, speed: o.speed ?? 0.9, lean: o.lean || 0,
+    auto, state: auto ? 'walk' : 'idle', stateT: 0, rear: 0, rearTarget: 0, yaw0: 0,
+    step: 0, liftY: 0, crouch: 0, tilt: 0, fall: 0,
+    rearFromH: [new THREE.Vector3(), new THREE.Vector3()],
+    rearFromF: [new THREE.Vector3(), new THREE.Vector3()],
+  };
+  w.yaw0 = w.yaw;
+  body.rotation.y = w.yaw;
+  for (let si = 0; si < 2; si++) {
+    const side = si ? 1 : -1;
+    const thigh = new THREE.Group(), shin = new THREE.Group();
+    body.add(thigh, shin);
+    const hip = new THREE.Vector3(side * rig.hip.x, rig.hip.y, rig.hip.z);
+    const knee = new THREE.Vector3(side * rig.knee.x, rig.knee.y, rig.knee.z);
+    addRel(legB[side].thigh, legC[side].thigh, thigh, hip.x, hip.y, hip.z);
+    addRel(legB[side].lower, legC[side].lower, shin, knee.x, knee.y, knee.z);
+    w.hind.push({
+      side, thigh, shin, hip, restD1: rig.hind.dir, restD2: rig.shin.dir,
+      lx: hip.x, z0: rig.hindZ, off: side < 0 ? 0 : 0.5,
+      plant: null, swinging: false, from: null, to: null, last: new THREE.Vector3(),
+    });
+    const upper = new THREE.Group(), fore = new THREE.Group();
+    body.add(upper, fore);
+    const shoulderW = new THREE.Vector3(side * rig.shoulder.x, rig.shoulder.y, rig.shoulder.z);
+    const elbowW = new THREE.Vector3(side * rig.elbow.x, rig.elbow.y, rig.elbow.z);
+    addRel(armB[side].upper, armC[side].upper, upper, shoulderW.x, shoulderW.y, shoulderW.z);
+    addRel(armB[side].fore, armC[side].fore, fore, elbowW.x, elbowW.y, elbowW.z);
+    w.fore.push({
+      side, upper, fore, shRel: new THREE.Vector3(side * rig.shRel.x, rig.shRel.y, rig.shRel.z),
+      restD1: rig.upper.dir, restD2: rig.fore.dir,
+      lx: side * rig.shoulder.x, z0: rig.foreZ, off: side < 0 ? 0.25 : 0.75,
+      plant: null, swinging: false, from: null, to: null, last: new THREE.Vector3(),
+    });
+  }
+  resetSimianPlants(w);
+  walkers.push(w);
+  return w;
+}
+
+// plant-based foot target for one limb while walking; returns body-local target
+function simianWalkTarget(w, limb, cy, sy, fx, fz, rate) {
+  const p = ((w.phase + limb.off) % 1 + 1) % 1;
+  let px, pz, lift = 0;
+  if (p < SIM.swing) {
+    if (!limb.swinging) {
+      limb.swinging = true;
+      limb.from = { ...limb.plant };
+      const lead = SIM.cycle * (1 - SIM.swing) / 2 + w.speed * (SIM.swing / rate);
+      const baseX = w.body.position.x + limb.lx * cy + limb.z0 * sy;
+      const baseZ = w.body.position.z - limb.lx * sy + limb.z0 * cy;
+      limb.to = { x: baseX + fx * lead, z: baseZ + fz * lead };
+    }
+    const u = p / SIM.swing, s = u * u * (3 - 2 * u);
+    px = limb.from.x + (limb.to.x - limb.from.x) * s;
+    pz = limb.from.z + (limb.to.z - limb.from.z) * s;
+    lift = SIM.lift * Math.sin(Math.PI * u);
+  } else {
+    if (limb.swinging) { limb.swinging = false; limb.plant = { ...limb.to }; }
+    px = limb.plant.x; pz = limb.plant.z;
+  }
+  const dx = px - w.body.position.x, dz = pz - w.body.position.z;
+  return { lx: dx * cy - dz * sy, ly: lift - w.body.position.y, lz: dx * sy + dz * cy };
+}
+
+function updateSimian(w, dt) {
+  const R = SIM, rig = w.rig;
+  if (w.auto) {
+    if (w.state === 'walk') {
+      const ds = w.speed * dt;
+      w.body.position.x += Math.sin(w.yaw) * ds;
+      w.body.position.z += Math.cos(w.yaw) * ds;
+      w.phase += ds / R.cycle;
+      const along = (w.body.position.x - w.ox) * Math.sin(w.yaw) + (w.body.position.z - w.oz) * Math.cos(w.yaw);
+      if (along >= w.range) startSimianRear(w);
+    } else {
+      w.stateT += dt;
+      const t = w.stateT;
+      if (t < R.rise) w.rear = easeOut(t / R.rise);
+      else if (t < R.rise + R.hold) w.rear = 1;
+      else w.rear = 1 - easeOut(Math.min(1, (t - R.rise - R.hold) / R.fall));
+      const ts = t - R.rise, ts0 = (R.hold - R.turn) / 2;
+      const yu = Math.min(1, Math.max(0, (ts - ts0) / R.turn));
+      const e = yu * yu * (3 - 2 * yu);
+      w.yaw = w.yaw0 + Math.PI * e;
+      if (t >= R.rise + R.hold + R.fall) {
+        w.yaw = w.yaw0 + Math.PI; w.state = 'walk'; w.stateT = 0; w.rear = 0; w.phase = 0;
+        resetSimianPlants(w);
+      }
+    }
+  } else {
+    w.stateT += dt;
+    if (w.step > 0) {
+      const ds = w.step * dt;
+      w.body.position.x += Math.sin(w.yaw) * ds;
+      w.body.position.z += Math.cos(w.yaw) * ds;
+      w.phase += ds / R.cycle;
+    }
+    const target = w.rearTarget || 0;
+    if (target > w.rear) w.rear = Math.min(target, w.rear + dt / 0.25);
+    else w.rear = Math.max(target, w.rear - dt / R.fall);
+  }
+  const rear = w.rear;
+  const idle = !w.auto && !(w.step > 0);
+  const cy = Math.cos(w.yaw), sy = Math.sin(w.yaw);
+  const fx = Math.sin(w.yaw), fz = Math.cos(w.yaw);
+  const rate = Math.max(w.speed / R.cycle, 1e-3);
+  const ph = w.phase * Math.PI * 2;
+  w.body.position.y = R.bow + 0.025 * Math.cos(w.phase * Math.PI * 4) * (1 - rear) + w.liftY - w.crouch;
+  w.body.rotation.set(w.fall + w.tilt, w.yaw, 0);
+  const sway = 0.14 * Math.sin(ph) * (1 - rear);
+  const roll = 0.065 * Math.sin(ph) * (1 - rear);
+  const pitch = w.lean * (1 - rear) - R.rearPitch * rear;
+  w.torso.position.set(sway, rig.pivotBody.y, rig.pivotBody.z);
+  w.torso.rotation.set(pitch, 0, roll);
+  const bodyY = w.body.position.y;
+  // hind legs
+  for (let i = 0; i < 2; i++) {
+    const limb = w.hind[i];
+    let lx, ly, lz;
+    if (idle) { lx = limb.lx; ly = -bodyY; lz = limb.z0; }
+    else { const wt = simianWalkTarget(w, limb, cy, sy, fx, fz, rate); lx = wt.lx; ly = wt.ly; lz = wt.lz; }
+    if (rear > 0 && w.auto) {
+      const rf = w.rearFromH[i];
+      lx = rf.x + (limb.lx - rf.x) * rear;
+      ly = rf.y + (-bodyY - rf.y) * rear;
+      lz = rf.z + (limb.z0 - rf.z) * rear;
+    }
+    limb.last.set(lx, ly, lz);
+    const ik = twoBone(limb.hip.x, limb.hip.y, limb.hip.z, lx, ly, lz, rig.hind.L, rig.shin.L, 0, 0, 1, _simIk);
+    limb.thigh.position.copy(limb.hip);
+    limb.thigh.quaternion.setFromUnitVectors(limb.restD1, _simA.set(ik.ux, ik.uy, ik.uz));
+    limb.shin.position.set(ik.ex, ik.ey, ik.ez);
+    limb.shin.quaternion.setFromUnitVectors(limb.restD2, _simA.set(ik.vx, ik.vy, ik.vz));
+  }
+  // forelimbs; shoulders follow the torso pitch and sway
+  for (let i = 0; i < 2; i++) {
+    const limb = w.fore[i];
+    let tx, ty, tz;
+    if (idle) { tx = limb.lx; ty = -bodyY; tz = limb.z0; }
+    else { const wt = simianWalkTarget(w, limb, cy, sy, fx, fz, rate); tx = wt.lx; ty = wt.ly; tz = wt.lz; }
+    if (rear > 0) {
+      const gy = R.guard.y + 0.10 * Math.sin(w.stateT * 13 + i * 0.6) - bodyY;
+      const gz = R.guard.z + (i ? 0.12 : -0.08) + 0.06 * Math.sin(w.stateT * 9 + i);
+      const fromX = w.auto ? w.rearFromF[i].x : tx, fromY = w.auto ? w.rearFromF[i].y : ty, fromZ = w.auto ? w.rearFromF[i].z : tz;
+      tx = fromX + (limb.lx - fromX) * rear;
+      ty = fromY + (gy - fromY) * rear;
+      tz = fromZ + (gz - fromZ) * rear;
+    }
+    limb.last.set(tx, ty, tz);
+    _simA.copy(limb.shRel).applyQuaternion(w.torso.quaternion).add(w.torso.position);
+    const sx = _simA.x, syy = _simA.y, sz = _simA.z;
+    const ik = twoBone(sx, syy, sz, tx, ty, tz, rig.upper.L, rig.fore.L, limb.side * 0.6, 0, -1, _simIk);
+    limb.upper.position.set(sx, syy, sz);
+    limb.upper.quaternion.setFromUnitVectors(limb.restD1, _simA.set(ik.ux, ik.uy, ik.uz));
+    limb.fore.position.set(ik.ex, ik.ey, ik.ez);
+    limb.fore.quaternion.setFromUnitVectors(limb.restD2, _simA.set(ik.vx, ik.vy, ik.vz));
+  }
+}
+
+let demoTimer = null;
+let dismount = null;
+function clearMeshes() {
+  // geometry and materials are shared caches, so only unlink the meshes and
+  // free the short-lived battle effect materials
+  for (const c of world.children) c.traverse((o) => { if (o.userData.ephemeral) o.material.dispose(); });
+  for (const c of [...world.children]) world.remove(c);
+  spinGroups.length = 0;
+  walkers.length = 0;
+  labelLayer.innerHTML = '';
+  labelItems = [];
+}
+function clearWorld() {
+  if (demoTimer) { clearInterval(demoTimer); demoTimer = null; }
+  arena = null;
+  range = null;
+  dismount = null;
+  arenaHud.style.display = 'none';
+  arenaBanner.style.opacity = '0';
+  clearMeshes();
+}
+
+// `follow` is a walker whose body the label tracks (the patrolling Simian)
+function addLabel(text, sub, x, y, z, follow = null) {
+  const el = document.createElement('div');
+  el.className = 'lbl';
+  el.innerHTML = `${text}${sub ? `<small>${sub}</small>` : ''}`;
+  labelLayer.appendChild(el);
+  const item = { el, pos: new THREE.Vector3(x, y, z), baseY: y, follow };
+  labelItems.push(item);
+  return item;
+}
+
+function fitCamera(pts, viewDir = null, fill = 0.72) {
+  const box = new THREE.Box3().setFromPoints(pts);
+  const c = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const dir = (viewDir ? viewDir.clone() : new THREE.Vector3(0.04, 0.84, 0.54)).normalize();
+  const fwd = dir.clone().negate();
+  const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+  const up = new THREE.Vector3().crossVectors(right, fwd).normalize();
+  const vT = Math.tan((camera.fov * Math.PI) / 360) * fill, hT = vT * camera.aspect;
+  let dist = 1;
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+    const p = new THREE.Vector3(sx * size.x / 2, sy * size.y / 2, sz * size.z / 2);
+    const along = p.dot(dir);
+    dist = Math.max(dist, Math.abs(p.dot(right)) / hT + along, Math.abs(p.dot(up)) / vT + along);
+  }
+  controls.target.copy(c);
+  if (!viewDir) controls.target.y -= dist * 0.06;
+  camera.position.copy(controls.target).addScaledVector(dir, dist + 1.2);
+  controls.update();
+}
+
+const SETS = {
+  lightMedium: { key: 'lm', label: 'Light & medium', legend: {
+    legs: 'Walker 01–03',
+    torso: 'Cockpit 01–05',
+    shoulders: 'Shoulder 01–09',
+    back: 'Backpack 01–04',
+    shoulderWeapon: 'Shoulder Rockets 01–04, Rocket missile',
+    handWeapon: 'No-weapon spacer, Machinegun 01–05, Minigun 01–05, Cannon 01–05, Laser 01–05, Flamethrower 01–05, 1-row Rockets 01–05, 2-row Rockets 01–05',
+    extra: 'Top part raiser, Flying unit 01–05',
+  } },
+  heavy: { key: 'heavy', label: 'Heavy robot', legend: {
+    legs: 'Heavy legs 01–03',
+    torso: 'Heavy cockpit',
+    shoulders: 'Heavy shoulder 01–05',
+    handWeapon: '1-barrel Flak 01–05, 2-barrel Flak 01–05',
+    shoulderWeapon: 'Guided rocket launcher 01–05, Guided rocket missile',
+  } },
+  spidersTanks: { key: 'st', label: 'Spiders & tanks', legend: {
+    legs: 'Spider legs Lt / Med / Hvy, Transforming spider legs Lt / Med / Hvy, Chassis on tracks Lvl0–3, Tank chassis Carrier Lvl1–2 and Tank Lvl1–3, Buggy chassis Lvl1–3 and Trike',
+    torso: 'Cockpit 01–06',
+    shoulders: 'Shoulder 01–03',
+    back: 'Back part 01–11, Back weapon mount',
+    shoulderWeapon: 'Top 2-weapon turret',
+    handWeapon: 'Sci-fi rifle 01–05, Sci-fi shocker 01–05, Sniper rifle 01–05, 2-barrel gun 01–05, Grenade launcher 01–03',
+    shield: 'Side shield 01–03',
+    extra: 'Gun mount 01–02, Shoulder extender, Top part raiser, Antenna 01–02, Spoiler 01–03, Bullet, Grenade',
+  } },
+  humanoid: { key: 'hu', label: 'Humanoid robots', legend: {
+    legs: 'Walker legs 01–03',
+    torso: 'Humanoid body 01–03, Cockpit 01–18',
+    shoulders: 'Shoulder 01–06',
+    arms: 'Humanoid arm 01–03, Weapon mount arm 01–03',
+    back: 'Backpack 01–10',
+    shield: 'Shield 01–03, Energy shield 01–03, HandGuard 01–02',
+    handWeapon: 'Shotgun 01–05, Shotgun with a handle, Hand shotgun 01–03, Hand minigun 01–03, Claws 01–03, Saw 01–02, Hand pistol, Hand blaster, Hand flamer, Hand railgun, Hand rocket',
+    extra: 'Antenna, Front bumper 01–02',
+  } },
+  gladiator: { key: 'gl', label: 'Gladiator arsenal', legend: {
+    arms: 'Power fist 01–03, Arm blades 01–02',
+    handWeapon: 'Arena flamer 01–03, Heavy flamer, Gladius short and long sword, Arena trident, Studded maul, Piledriver maul, Flail 01–02, Chain blade, Shock prod 01 and Shock lance, Plasma cutter, Drill lance, Hook blade, Buzz saw 01–04, Net caster, Harpoon gun, Scattergun 01–02, Bolt thrower, Firebomb launcher',
+    shoulderWeapon: 'Rocket pod 01–05, Fire rocket pod, Shoulder flamer, Harpoon rack',
+    shield: 'Spiked arena shield 01–03, Arena buckler, Energy buckler, Buzzsaw shield',
+    extra: 'Back fuel tanks, Trophy spikes, Arena banner',
+  } },
+  hero: { key: 'hero', label: 'Hero mechs', legend: {
+    torso: 'Raptor, Brute, Aegis bastion, Longbow, Warhulk, Titan, Champion and Ripper cockpits',
+    shoulders: 'Wing, gladiator, bastion, pod, warhulk, titan, champion and ripper shoulder hooks',
+    arms: 'Ripper pincer arms',
+    legs: 'Hover skiff chassis, Ripper gorilla legs',
+    back: 'Thruster wings, trophy rack, reactor pack, rocket pack, exhaust pack, furnace banners, banner pack and winch pack',
+  } },
+  simian: { key: 'sf', label: 'Simian frontier', legend: {
+    legs: 'Simian hind legs',
+    torso: 'Silverback torso',
+    shoulders: 'Simian pauldrons',
+    arms: 'Simian shield arms',
+  } },
+};
+function showGallery(groupId, setFilter = null) {
+  clearWorld();
+  const pts = [];
+  const showPartLabels = !!groupId;
+  const groups = KIT_GROUPS
+    .filter((g) => !groupId || g.id === groupId)
+    .map((g) => ({ ...g, ids: Object.keys(KIT).filter((id) => KIT[id].group === g.id && (!setFilter || (KIT[id].set || 'core') === setFilter)) }))
+    .filter((g) => g.ids.length);
+  const rowGap = setFilter ? 3.8 : 4.6, maxCols = 9;
+  const lines = [];
+  for (const g of groups) {
+    const spacing = setFilter ? (g.id === 'legs' ? 4.6 : 3.3) : (g.id === 'legs' ? 5.4 : 4.0);
+    for (let i = 0; i < g.ids.length; i += maxCols) lines.push({ g, ids: g.ids.slice(i, i + maxCols), spacing });
+  }
+  lines.forEach((ln, ri) => {
+    const z = -(ri - (lines.length - 1) / 2) * rowGap;
+    const rowW = (ln.ids.length - 1) * ln.spacing;
+    ln.ids.forEach((id, ci) => {
+      const comp = KIT[id];
+      const baked = bakeComponent(comp);
+      const x = ci * ln.spacing - rowW / 2;
+      addBaked(baked, x, 0, z);
+      let top = 0, left = 1e9, right = -1e9;
+      for (const b of baked.boxes) {
+        if (b.y + b.h > top) top = b.y + b.h;
+        if (b.x < left) left = b.x; if (b.x > right) right = b.x;
+      }
+      for (const c of baked.cyls) {
+        if (c.y1 > top) top = c.y1;
+        if (c.x - c.r < left) left = c.x - c.r; if (c.x + c.r > right) right = c.x + c.r;
+      }
+      if (showPartLabels) addLabel(comp.name, comp.note, x, top + 0.55, z);
+      pts.push(new THREE.Vector3(x + (left + right) / 2, top, z), new THREE.Vector3(x, 0, z));
+    });
+    if (!showPartLabels && !setFilter) {
+      const cont = lines[ri - 1] && lines[ri - 1].g === ln.g;
+      const rowLabel = cont ? `${ln.g.label} (cont.)` : `${ln.g.label} · ${ln.g.ids.length}`;
+      addLabel(rowLabel, '', -rowW / 2 - ln.spacing * 0.62, 1.4, z);
+      pts.push(new THREE.Vector3(-rowW / 2 - ln.spacing * 0.62, 1.4, z));
+    }
+  });
+  fitCamera(pts);
+  const shown = lines.reduce((n, ln) => n + ln.ids.length, 0);
+  const label = groupId ? KIT_GROUPS.find((g) => g.id === groupId).label : setFilter ? SETS[setFilter].label : 'All parts';
+  document.getElementById('status').innerHTML = `${shown} components<br>${label}`;
+  const legend = document.getElementById('legend');
+  if (setFilter) {
+    legend.innerHTML = `<b>${SETS[setFilter].label} parts · ${shown}</b><br>` + groups.map((g) => `<b>${g.label} (${g.ids.length})</b><br>${SETS[setFilter].legend[g.id] || ''}`).join('<br>');
+    legend.style.display = 'block';
+  } else legend.style.display = 'none';
+  setActive(groupId ? `g:${groupId}` : setFilter ? SETS[setFilter].key : 'all');
+}
+
+const idsBySet = {};
+for (const [id, c] of Object.entries(KIT)) {
+  const s = (idsBySet[c.set || 'core'] ??= {});
+  (s[c.group] ??= []).push(id);
+}
+// parts that need a special mount in their own set, so the demo does not use them at random
+const DEMO_SKIP = new Set(['st_top_turret', 'lm_no_weapon', 'lm_raiser', 'st_extender', 'st_raiser', 'st_gunmount_01', 'st_gunmount_02']);
+const DEMO_EXTRAS = new Set(['extra_antenna', 'extra_crest', 'extra_sensor', 'st_antenna_01', 'st_antenna_02', 'hu_antenna', 'hu_bumper_01', 'hu_bumper_02']);
+const DEMO_ORDER = [['core', 'Core kit'], ['lightMedium', 'Light & medium'], ['heavy', 'Heavy robot'], ['spidersTanks', 'Spiders & tanks'], ['humanoid', 'Humanoid robots'], ['gladiator', 'Gladiator arsenal'], ['hero', 'Hero mechs']];
+// gladiator steps in the demo show named arena combos instead of random parts
+const DEMO_COMBOS = ['Arena Duelist', 'Fist Brawler', 'Firestorm Prime']
+  .map((name) => KIT_SAMPLES.find((s) => s.name === name)).filter(Boolean);
+let demoStep = 0, demoComboStep = 0;
+function showDemo() {
+  clearWorld();
+  const build = () => {
+    clearMeshes();
+    const [setId, setLabel] = DEMO_ORDER[demoStep % DEMO_ORDER.length];
+    demoStep++;
+    let spec, label = setLabel;
+    if (setId === 'gladiator' && DEMO_COMBOS.length) {
+      spec = DEMO_COMBOS[demoComboStep % DEMO_COMBOS.length];
+      demoComboStep++;
+      label = `Gladiator · ${spec.name}`;
+    } else {
+      const pool = idsBySet[setId] || {};
+      const pick = (g, ok = null) => {
+        const list = (pool[g] || []).filter((id) => !DEMO_SKIP.has(id) && (!ok || ok.has(id)));
+        return list.length ? list[Math.floor(Math.random() * list.length)] : null;
+      };
+      spec = {
+        legs: pick('legs'), torso: pick('torso'), shoulders: pick('shoulders'), arms: pick('arms'), back: pick('back'),
+        shoulderWeapon: pick('shoulderWeapon'), shield: pool.arms ? pick('shield') : null,
+        handWeapon: pool.arms || setId === 'heavy' || setId === 'lightMedium' ? pick('handWeapon') : null,
+        extras: [],
+      };
+      const extra = pick('extra', DEMO_EXTRAS);
+      if (extra && Math.random() < 0.8) spec.extras.push(extra);
+    }
+    const mech = assembleMech(spec);
+    addMech(mech, 0, 0, 0);
+    addLabel(label, mech.parts.map((p) => p.name).join(' · '), 0, mech.height + 0.5, 0);
+    const r = mech.radius, h = mech.height;
+    fitCamera([
+      new THREE.Vector3(-r, 0, -r), new THREE.Vector3(-r, h, r),
+      new THREE.Vector3(r, h, -r), new THREE.Vector3(r, 0, r),
+    ]);
+    document.getElementById('status').innerHTML = `Live kit demo<br>${label} · ${mech.parts.length} parts · ${h.toFixed(2)} m`;
+    document.getElementById('legend').style.display = 'none';
+    setActive('demo');
+  };
+  build();
+  demoTimer = setInterval(build, 3800);
+}
+
+// one grid cell: build the mech, add its walker and its label
+function placeItem(item, x, z, index, pts) {
+  const mech = assembleMech(item.spec);
+  const w = addMech(mech, x, z, index, item.walk || null, item.start || null);
+  const label = addLabel(item.title, item.sub(mech), x, mech.height + 0.6 + (item.labelLift || 0), z, w?.simian ? w : null);
+  if (item.narrow) label.el.classList.add('narrow');
+  if (pts) {
+    pts.push(
+      new THREE.Vector3(x - mech.radius, 0, z - mech.radius), new THREE.Vector3(x - mech.radius, mech.height, z + mech.radius),
+      new THREE.Vector3(x + mech.radius, mech.height, z - mech.radius), new THREE.Vector3(x + mech.radius, 0, z + mech.radius),
+    );
+  }
+  return mech;
+}
+
+// grid view for the assembled samples
+function showGrid(items, statusText, activeKey) {
+  clearWorld();
+  const pts = [];
+  const n = items.length, cols = n > 4 ? 3 : n, rows = Math.ceil(n / cols);
+  const dx = 10.5, dz = 10.5;
+  items.forEach((item, i) => {
+    const r = Math.floor(i / cols), c = i % cols;
+    const inRow = Math.min(cols, n - r * cols);
+    const x = (c - (inRow - 1) / 2) * dx;
+    const z = ((rows - 1) / 2 - r) * dz;
+    placeItem(item, x, z, i, pts);
+  });
+  fitCamera(pts);
+  document.getElementById('status').innerHTML = statusText;
+  document.getElementById('legend').style.display = 'none';
+  setActive(activeKey);
+}
+
+function showSamples() {
+  showGrid(KIT_SAMPLES.map((spec) => ({
+    spec, title: spec.name,
+    sub: (mech) => `${mech.height.toFixed(2)} m tall · r ${mech.radius.toFixed(2)} m · ${mech.parts.length} parts`,
+  })), `${KIT_SAMPLES.length} assembled samples<br>built from the kit parts`, 'samples');
+}
+
+// all classes in one row, seen from the +x side: the patrol line runs left to right
+function showClasses() {
+  clearWorld();
+  const n = MECH_CLASSES.length, gap = 7.2, half = ((n - 1) / 2) * gap;
+  MECH_CLASSES.forEach((cls, i) => {
+    const z = ((n - 1) / 2 - i) * gap;
+    const sim = KIT[cls.spec.legs]?.gait === 'simian';
+    const stride = STEP.stride * cls.walk.stride;
+    const halfTurn = Math.PI / (STEP.turnRate * cls.walk.turn);
+    placeItem({
+      spec: cls.spec, walk: cls.walk, narrow: true, labelLift: (i % 3) * 5.8, title: `${cls.name} · ${cls.role}`,
+      start: sim ? { yaw: 0, simian: { ...(cls.sim || {}), axis: 'z' } } : null,
+      sub: () => sim
+        ? `all fours · ${(cls.sim?.speed ?? 0.9).toFixed(2)} m/s · rear up<br>turns around ${(cls.sim?.range ?? 1.2).toFixed(1)} m each way`
+        : `step ${stride.toFixed(2)} m · ${(STEP.speed * cls.walk.speed).toFixed(2)} m/s<br>half turn ${halfTurn.toFixed(2)} s`,
+    }, 0, z, i, null);
+  });
+  fitCamera([
+    new THREE.Vector3(-3.4, 0, -(half + 4.4)), new THREE.Vector3(-3.4, 8.3, half + 5.9),
+    new THREE.Vector3(3.4, 8.3, -(half + 4.4)), new THREE.Vector3(3.4, 0, half + 5.9),
+  ], new THREE.Vector3(0.95, 0.3, 0.04), 0.88);
+  document.getElementById('status').innerHTML = `${n} mech classes · side view<br>compare step length, speed and turn`;
+  document.getElementById('legend').style.display = 'none';
+  setActive('classes');
+}
+
+// ---- dismount / boarding methods: one entry rig per class ----
+const BOARD = {
+  squat: { label: 'squat + open chest', note: 'squat, chest open' },
+  lift: { label: 'lift platform', note: 'lift platform' },
+  zip: { label: 'zip line', note: 'zip line' },
+  winch: { label: 'winch hoist', note: 'winch hoist' },
+};
+function addBox(parent, mat, x, y, z, w, h, d) {
+  const m = new THREE.Mesh(boxGeo(w, h, d), matFor(mat));
+  m.position.set(x, y + h / 2, z);
+  m.castShadow = true; m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+// strut between two points: cables, braces, booms
+function addStrut(parent, mat, a, b, w, d) {
+  const len = a.distanceTo(b);
+  const m = new THREE.Mesh(boxGeo(w, len, d), matFor(mat));
+  m.position.copy(a).add(b).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+  m.castShadow = true; m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+// small pilot figure, 1.8 m tall, origin at the feet, facing +z
+function addPilot(parent, x, z, yaw, opts = {}) {
+  const g = new THREE.Group();
+  g.position.set(x, opts.y || 0, z);
+  g.rotation.y = yaw;
+  parent.add(g);
+  for (const s of [-1, 1]) {
+    addBox(g, 'mech_dark', s * 0.12, 0, 0.03, 0.17, 0.14, 0.30);      // boot
+    addBox(g, 'mech_dark', s * 0.12, 0.14, 0, 0.17, 0.72, 0.20);      // leg
+    addBox(g, 'mech_light', s * 0.30, 0.84, 0.02, 0.13, 0.58, 0.17);  // arm
+    addBox(g, 'mech_dark', s * 0.30, 0.76, 0.03, 0.12, 0.12, 0.16);   // glove
+  }
+  addBox(g, 'mech_dark', 0, 0.80, 0, 0.42, 0.16, 0.24);               // hips
+  addBox(g, 'mech_hazard', 0, 0.96, 0, 0.46, 0.46, 0.26);             // vest
+  addBox(g, 'mech_light', 0, 1.04, 0.14, 0.32, 0.30, 0.04);           // chest plate
+  addBox(g, 'mech_dark', 0, 1.40, 0, 0.20, 0.10, 0.20);               // neck
+  addBox(g, 'mech_light', 0, 1.48, 0, 0.30, 0.28, 0.32);              // helmet
+  addBox(g, 'glass', 0, 1.54, 0.155, 0.23, 0.12, 0.05);               // visor
+  addBox(g, 'mech_hazard', 0, 1.72, -0.01, 0.22, 0.08, 0.26);         // helmet stripe
+  if (opts.harness) {
+    for (const s of [-1, 1]) {
+      addBox(g, 'mech_hazard', s * 0.16, 0.94, 0.13, 0.08, 0.52, 0.04);
+      addBox(g, 'mech_hazard', s * 0.16, 0.94, -0.13, 0.08, 0.52, 0.04);
+      addBox(g, 'metal', s * 0.25, 1.34, 0, 0.1, 0.1, 0.32);
+    }
+    addBox(g, 'metal', 0, 1.42, 0, 0.58, 0.08, 0.1);
+  }
+  return g;
+}
+// open roof hatch: dark opening, hazard rim, raised glass canopy, seat back
+function addOpenHatch(g, h, top) {
+  addBox(g, 'mech_dark', h.x, top, h.z, h.w, 0.07, h.d);
+  const t = 0.08, rimH = 0.13;
+  addBox(g, 'mech_hazard', h.x, top, h.z - h.d / 2, h.w + 2 * t, rimH, t);
+  addBox(g, 'mech_hazard', h.x, top, h.z + h.d / 2, h.w + 2 * t, rimH, t);
+  addBox(g, 'mech_hazard', h.x - h.w / 2, top, h.z, t, rimH, h.d);
+  addBox(g, 'mech_hazard', h.x + h.w / 2, top, h.z, t, rimH, h.d);
+  addBox(g, 'mech_dark', h.x, top + 0.06, h.z - h.d * 0.32, 0.34, 0.26, 0.10);
+  const rimZ = h.z + h.d / 2, lidH = 0.72, lidW = h.w;
+  const lid = new THREE.Group();
+  lid.position.set(h.x, top + rimH * 0.6, rimZ + 0.03);
+  lid.rotation.x = 0.34;
+  g.add(lid);
+  addBox(lid, 'mech_frame', 0, 0, 0, lidW, 0.10, 0.14);
+  addBox(lid, 'mech_frame', 0, lidH - 0.10, 0, lidW, 0.10, 0.14);
+  addBox(lid, 'mech_frame', -lidW / 2 + 0.05, 0.10, 0, 0.10, lidH - 0.20, 0.14);
+  addBox(lid, 'mech_frame', lidW / 2 - 0.05, 0.10, 0, 0.10, lidH - 0.20, 0.14);
+  addBox(lid, 'glass', 0, 0.10, 0.01, lidW - 0.20, lidH - 0.20, 0.07);
+  addBox(lid, 'mech_hazard', 0, lidH - 0.24, 0, lidW - 0.20, 0.08, 0.15);
+  return { rimZ };
+}
+// pilot with separate legs, so the legs can tuck away as he sits in the cockpit
+function addHopPilot(parent, x, z, yaw) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = yaw;
+  parent.add(g);
+  const legs = new THREE.Group();
+  g.add(legs);
+  for (const s of [-1, 1]) {
+    addBox(legs, 'mech_dark', s * 0.12, 0, 0.03, 0.17, 0.14, 0.30);
+    addBox(legs, 'mech_dark', s * 0.12, 0.14, 0, 0.17, 0.72, 0.20);
+    addBox(g, 'mech_light', s * 0.30, 0.84, 0.02, 0.13, 0.58, 0.17);
+    addBox(g, 'mech_dark', s * 0.30, 0.76, 0.03, 0.12, 0.12, 0.16);
+  }
+  addBox(g, 'mech_dark', 0, 0.80, 0, 0.42, 0.16, 0.24);
+  addBox(g, 'mech_hazard', 0, 0.96, 0, 0.46, 0.46, 0.26);
+  addBox(g, 'mech_light', 0, 1.04, 0.14, 0.32, 0.30, 0.04);
+  addBox(g, 'mech_dark', 0, 1.40, 0, 0.20, 0.10, 0.20);
+  addBox(g, 'mech_light', 0, 1.48, 0, 0.30, 0.28, 0.32);
+  addBox(g, 'glass', 0, 1.54, 0.155, 0.23, 0.12, 0.05);
+  addBox(g, 'mech_hazard', 0, 1.72, -0.01, 0.22, 0.08, 0.26);
+  return { group: g, legs };
+}
+// squat: mech lowers on its legs, chest doors fold open, pilot hops in and sits
+function addSquatRig(g, h, top, w) {
+  const crouch = top > 5.7 ? 1.85 : 1.6;
+  const zf = h.front + 0.03, cy = top - 1.55, ow = 1.3, oh = 1.2;
+  const seatBase = cy - oh / 2;
+  addBox(g, 'mech_dark', 0, seatBase, zf, ow, oh, 0.14);                 // cockpit cavity
+  addBox(g, 'mech_dark', 0, seatBase, zf + 0.2, ow - 0.12, 0.28, 0.12);  // dash lip
+  addBox(g, 'screen', 0, seatBase + 0.16, zf + 0.27, ow * 0.56, 0.09, 0.04);
+  addBox(g, 'mech_frame', 0, seatBase, zf + 0.28, 0.66, 0.10, 0.42);     // seat cushion
+  const doors = [];
+  for (const s of [-1, 1]) {
+    const hinge = new THREE.Group();
+    hinge.position.set(s * (ow / 2 + 0.05), cy, zf + 0.1);
+    g.add(hinge);
+    addBox(hinge, 'mech_light', -s * ow * 0.25, -oh / 2, 0, ow * 0.5, oh, 0.12);
+    addBox(hinge, 'mech_hazard', -s * ow * 0.25, -oh / 2 + 0.12, 0.07, ow * 0.4, 0.1, 0.04);
+    addBox(hinge, 'mech_dark', -s * ow * 0.06, -oh / 2, 0.04, 0.12, oh, 0.16);
+    addBox(hinge, 'mech_red', -s * ow * 0.42, -oh / 2 + 0.14, 0.03, 0.14, oh - 0.28, 0.06);
+    doors.push({ hinge, s });
+  }
+  const standZ = zf + 1.0, seatZ = zf + 0.3;
+  const pilot = addHopPilot(g, 0, standZ, Math.PI);
+  w.crouch = 0;
+  return {
+    hatchY: top - crouch,
+    anim: { w, crouch, standZ, seatZ, footY: seatBase + 0.1 - 0.8, doors, pilot },
+  };
+}
+// squat timeline: lower the mech, fold the chest doors open, hop the pilot into the seat, hold, then reverse
+const DISMOUNT_ANIM = { period: 9.0, lower: [0.15, 1.05], doors: [0.75, 1.35], hop: [1.25, 2.1], arc: 0.55, openAngle: 2.05 };
+function updateDismount(dt) {
+  if (!dismount || dismount.paused) return;
+  dismount.t += dt;
+  const A = DISMOUNT_ANIM;
+  let u = dismount.t % A.period;
+  const sm = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+  if (u > A.period / 2) u = A.period - u;
+  const c = sm((u - A.lower[0]) / (A.lower[1] - A.lower[0]));
+  const qd = sm((u - A.doors[0]) / (A.doors[1] - A.doors[0]));
+  const qh = Math.max(0, Math.min(1, (u - A.hop[0]) / (A.hop[1] - A.hop[0])));
+  const qhe = sm(qh);
+  for (const a of dismount.squats) {
+    a.w.crouch = a.crouch * c;
+    for (const d of a.doors) d.hinge.rotation.y = d.s * A.openAngle * qd;
+    const p = a.pilot, startY = a.crouch * c;
+    const y = startY + (a.footY - startY) * qhe + A.arc * Math.sin(Math.PI * qh);
+    p.group.position.set(0, y, a.standZ + (a.seatZ - a.standZ) * qhe);
+    p.group.rotation.y = Math.PI + Math.PI * qhe;
+    p.legs.visible = qh < 0.7;
+  }
+}
+// lift: platform on a telescopic column rises to the roof, pilot rides it
+function addLiftRig(g, h, top, hatch) {
+  const colZ = 2.75, plat = top + 0.06, pz = 2.45;
+  addBox(g, 'mech_frame', h.x, 0.1, colZ, 0.8, 0.2, 0.8);
+  addBox(g, 'mech_steel', h.x, 0.3, colZ, 0.46, plat - 0.36, 0.4);
+  addBox(g, 'mech_hazard', h.x, 1.35, colZ, 0.5, 0.14, 0.44);
+  addBox(g, 'mech_hazard', h.x, plat - 0.9, colZ, 0.5, 0.14, 0.44);
+  addBox(g, 'mech_dark', h.x, plat - 0.14, pz, 1.34, 0.14, 1.5);
+  addBox(g, 'mech_hazard', h.x, plat - 0.02, 1.76, 1.36, 0.1, 0.12);
+  addBox(g, 'mech_hazard', h.x, plat - 0.02, 3.14, 1.36, 0.1, 0.12);
+  for (const s of [-1, 1]) addBox(g, 'mech_steel', h.x + s * 0.62, plat, 1.7, 0.08, 0.55, 0.08);
+  addBox(g, 'mech_hazard', h.x, plat, 1.7, 1.32, 0.08, 0.08);
+  addPilot(g, h.x, pz + 0.05, Math.PI, { y: plat });
+  return { hatchY: top };
+}
+// zip line: short mast on the roof, cable to a floor stake, pilot hangs on the trolley
+function addZipRig(g, h, top, hatch) {
+  const mx = h.x - 0.35, mz = -0.62, tipZ = h.front - 0.1, tipY = top + 1.95, stakeZ = h.front + 2.05;
+  addBox(g, 'mech_frame', mx, top, mz, 0.28, 2.0, 0.28);
+  addBox(g, 'mech_hazard', mx, top + 0.5, mz, 0.32, 0.14, 0.32);
+  addBox(g, 'mech_dark', mx, tipY - 0.12, (mz + tipZ) / 2, 0.2, 0.18, tipZ - mz + 0.2);
+  addBox(g, 'mech_hazard', mx, 0, stakeZ, 0.5, 0.14, 0.5);
+  addBox(g, 'mech_steel', mx, 0.14, stakeZ, 0.16, 0.42, 0.16);
+  const A = new THREE.Vector3(mx, tipY, tipZ), B = new THREE.Vector3(mx, 0.5, stakeZ);
+  addStrut(g, 'metal', A, B, 0.055, 0.055);
+  const P = A.clone().lerp(B, 0.66);
+  addBox(g, 'mech_dark', mx, P.y - 0.1, P.z, 0.24, 0.24, 0.34);          // trolley
+  addBox(g, 'mech_hazard', mx, P.y - 0.62, P.z, 0.08, 0.56, 0.08);         // strap
+  addBox(g, 'metal', mx, P.y + 0.02, P.z, 0.34, 0.08, 0.2);                // grip bar
+  addPilot(g, mx, P.z, Math.PI / 2 * 0.85, { y: P.y - 1.56, harness: true });
+  return { hatchY: top };
+}
+// winch: tall post and boom over the front, cable and harness lower the pilot
+function addWinchRig(g, h, top, hatch) {
+  const mx = h.x, postZ = -0.55, boomZ = h.front + 0.28, boomY = top + 2.0;
+  addBox(g, 'mech_frame', mx, top - 0.05, postZ, 0.34, 2.05, 0.34);
+  addBox(g, 'mech_hazard', mx, top + 0.55, postZ, 0.38, 0.14, 0.38);
+  addBox(g, 'mech_dark', mx, boomY - 0.12, (postZ + boomZ) / 2, 0.24, 0.22, boomZ - postZ + 0.3);
+  addBox(g, 'mech_steel', mx, boomY - 0.45, postZ - 0.06, 0.5, 0.42, 0.44);
+  addBox(g, 'mech_hazard', mx, boomY - 0.2, boomZ - 0.02, 0.28, 0.18, 0.28);
+  const py = 1.25, pz = boomZ - 0.12;
+  addStrut(g, 'metal', new THREE.Vector3(mx, boomY - 0.15, boomZ), new THREE.Vector3(mx, py + 1.72, pz), 0.055, 0.055);
+  addPilot(g, mx, pz, Math.PI / 2 * 0.85, { y: py, harness: true });
+  return { hatchY: top };
+}
+// pick the rig for the class boarding method
+function addDismountRig(w, cls, mountY = 3.3) {
+  const h = cls.hatch, g = w.body, top = mountY + h.deck;
+  if (cls.board === 'squat') return addSquatRig(g, h, top, w);
+  const hatch = addOpenHatch(g, h, top);
+  if (cls.board === 'lift') return addLiftRig(g, h, top, hatch);
+  if (cls.board === 'zip') return addZipRig(g, h, top, hatch);
+  if (cls.board === 'winch') return addWinchRig(g, h, top, hatch);
+  return { hatchY: top };
+}
+
+// all classes in their boarding method, same side row as the class view
+function showDismount() {
+  clearWorld();
+  dismount = { t: 0, squats: [] };
+  const n = MECH_CLASSES.length, gap = 7.2, half = ((n - 1) / 2) * gap;
+  MECH_CLASSES.forEach((cls, i) => {
+    const z = ((n - 1) / 2 - i) * gap;
+    const mech = assembleMech(cls.spec);
+    const w = addMech(mech, 0, z, i, cls.walk, { yaw: 0, patrol: false, simian: cls.sim ? {} : undefined });
+    let rig = { hatchY: mech.mountY + cls.hatch.deck };
+    if (w) {
+      w.drop = 0; w.bob = 0; w.roll = 0;
+      plantNeutral(w);
+      rig = addDismountRig(w, cls, mech.mountY);
+      if (rig.anim) dismount.squats.push(rig.anim);
+    }
+    const label = addLabel(`${cls.name} · ${cls.role}`,
+      `${BOARD[cls.board].label} · ${rig.hatchY.toFixed(1)} m`, 0, mech.height + 0.6 + (i % 3) * 5.8, z);
+    label.el.classList.add('narrow');
+  });
+  fitCamera([
+    new THREE.Vector3(-3.6, 0, -(half + 4.8)), new THREE.Vector3(-3.6, 9.0, half + 6.2),
+    new THREE.Vector3(3.6, 9.0, -(half + 4.8)), new THREE.Vector3(3.6, 0, half + 6.2),
+  ], new THREE.Vector3(0.95, 0.3, 0.04), 0.88);
+  document.getElementById('status').innerHTML = `${n} mech classes · boarding methods<br>squat + open chest · lift · zip line · winch`;
+  document.getElementById('legend').style.display = 'none';
+  setActive('dismount');
+}
+
+// single Simian showcase: lumbers on all fours along x, rears up and turns at each end, R rears up now
+function showSimian() {
+  clearWorld();
+  const spec = KIT_SAMPLES.find((s) => s.name === 'Simian');
+  const mech = assembleMech(spec);
+  const w = addMech(mech, 0, 0, 0, null, { simian: { axis: 'x', range: 1.9, speed: 0.95 } });
+  addLabel('Simian · Frontier hybrid', 'lumbers on all fours · rears up on two legs<br>press R: rear up now', 0, mech.height + 0.9, 0, w);
+  fitCamera([
+    new THREE.Vector3(-4.4, 0, -2.4), new THREE.Vector3(-4.4, 6.2, 3.6),
+    new THREE.Vector3(4.4, 6.2, -2.4), new THREE.Vector3(4.4, 0, 3.6),
+  ], new THREE.Vector3(0.88, 0.32, 0.36), 0.86);
+  document.getElementById('status').innerHTML = 'Simian · frontier hybrid mech<br>all-fours lumber · rear up on two legs · R: rear up now';
+  document.getElementById('legend').style.display = 'none';
+  setActive('simian');
+}
+
+// ---- transit view: drive types on one side row ----
+const TRANSIT = [
+  { title: 'Biped walker', sub: '2 legs · 1.2 m/s', spec: { legs: 'hu_walker_03', torso: 'hero_brawler_torso', shoulders: 'hero_brawler_shoulders', arms: 'hu_arm_02', back: 'hero_brawler_back' } },
+  { title: 'Tank tracks', sub: 'tracks · 0.7 m/s', spec: { legs: 'st_tracks_3', torso: 'hero_support_torso', shoulders: 'hero_support_shoulders', back: 'hero_support_back' } },
+  { title: 'Gun tank', sub: 'turret tracks · 0.5 m/s', spec: { legs: 'st_tank_03', torso: 'hero_guardian_torso', shoulders: 'hero_guardian_shoulders', back: 'hero_guardian_back' } },
+  { title: 'Spider walker', sub: '4 legs · 0.9 m/s', spec: { legs: 'st_spider_hvy', torso: 'hero_scout_torso', shoulders: 'hero_scout_shoulders', back: 'hero_scout_back' } },
+  { title: 'Wheeled raider', sub: '4 wheels · 1.6 m/s', spec: { legs: 'st_buggy_03', torso: 'hero_duelist_torso', shoulders: 'hero_duelist_shoulders', back: 'hero_duelist_back' } },
+  { title: 'Hover skiff', sub: 'fans · 2.4 m/s', spec: { legs: 'hero_hover_legs', torso: 'hero_support_torso', shoulders: 'hero_support_shoulders', back: 'hero_support_back' } },
+];
+function showTransit() {
+  clearWorld();
+  const n = TRANSIT.length, gap = 10, half = ((n - 1) / 2) * gap;
+  TRANSIT.forEach((t, i) => {
+    const z = ((n - 1) / 2 - i) * gap;
+    const mech = assembleMech(t.spec);
+    addMech(mech, 0, z, i, null, { yaw: 0, patrol: false });
+    const label = addLabel(t.title, t.sub, 0, mech.height + 0.5 + (i % 3) * 5.2, z);
+    label.el.classList.add('narrow');
+  });
+  fitCamera([
+    new THREE.Vector3(-3.8, 0, -(half + 5.4)), new THREE.Vector3(-3.8, 8.0, half + 5.4),
+    new THREE.Vector3(3.8, 8.0, -(half + 5.4)), new THREE.Vector3(3.8, 0, half + 5.4),
+  ], new THREE.Vector3(0.95, 0.3, 0.04), 0.88);
+  document.getElementById('status').innerHTML = `${n} transit types · drive modes<br>legs · tracks · wheels · spider · hover`;
+  document.getElementById('legend').style.display = 'none';
+  setActive('transit');
+}
+
+// ---- training range: all 8 classes fire their own weapons at dummies and bullseye targets ----
+const RANGE_CFG = {
+  scout:      { prop: 'target', kinds: ['gun'], label: 'Gatling gun', interval: 0.7, rounds: 5, dmg: 7 },
+  brawler:    { prop: 'dummy', kinds: ['melee'], label: 'Gladius sword', interval: 0.95, dmg: 22, lunge: 0.62, strikes: 1, slash: '#ffe6a8' },
+  guardian:   { prop: 'dummy', kinds: ['melee'], label: 'Shock prod', interval: 1.2, dmg: 24, lunge: 0.5, strikes: 1, slash: '#9fe9ff', arc: true },
+  support:    { prop: 'target', kinds: ['rocket', 'flame'], label: 'Rocket pod + flamer', interval: 1.3, rockets: 2, flame: 1.7 },
+  juggernaut: { prop: 'target', kinds: ['rocket', 'gun'], label: 'Rocket pod + twin flak', interval: 1.35, rockets: 3, rounds: 4, dmg: 8 },
+  colossus:   { prop: 'target', kinds: ['rocket', 'flame'], label: 'Heavy rockets + flamer', interval: 1.55, rockets: 2, flame: 2.1 },
+  duelist:    { prop: 'dummy', kinds: ['melee'], label: 'Chain blade + arm blade', interval: 0.9, dmg: 12, lunge: 0.95, strikes: 2, slash: '#ffd27a' },
+  ripper:     { prop: 'dummy', kinds: ['melee'], label: 'Pincer claws', interval: 1.05, dmg: 28, lunge: 0.55, strikes: 1, slash: '#ffc46b', both: true },
+};
+const RANGE_MATS = {
+  wood: new THREE.MeshStandardMaterial({ color: '#7a5b36', roughness: 0.82, metalness: 0.04 }),
+  burlap: new THREE.MeshStandardMaterial({ color: '#8b6f45', roughness: 0.94, metalness: 0.0 }),
+  white: new THREE.MeshStandardMaterial({ color: '#e9e4d6', roughness: 0.58, metalness: 0.08 }),
+  red: new THREE.MeshStandardMaterial({ color: '#b5322c', roughness: 0.55, metalness: 0.08 }),
+  scorch: new THREE.MeshBasicMaterial({ color: '#14110e', transparent: true, opacity: 0.78, depthWrite: false, side: THREE.DoubleSide }),
+};
+const rangeGeo = {
+  ball: new THREE.SphereGeometry(1, 10, 8),
+  puff: new THREE.SphereGeometry(1, 8, 6),
+  ring: new THREE.RingGeometry(0.62, 1, 28),
+  frag: new THREE.BoxGeometry(0.14, 0.12, 0.2),
+  scorch: new THREE.CircleGeometry(0.16, 12),
+};
+let range = null;
+function rbox(g, mat, x, y, z, w, h, d) {
+  const m = new THREE.Mesh(boxGeo(w, h, d), mat);
+  m.position.set(x, y + h / 2, z);
+  m.castShadow = true; m.receiveShadow = true;
+  g.add(m);
+  return m;
+}
+function rdisk(g, mat, x, y, z, r, t = 0.05) {
+  const m = new THREE.Mesh(cylGeo(r, t, 28), mat);
+  m.rotation.x = Math.PI / 2;
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  g.add(m);
+  return m;
+}
+// straw dummy on a wooden post; front faces the firing line (-z)
+function buildDummy(x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  world.add(g);
+  rbox(g, RANGE_MATS.wood, 0, 0, 0, 1.9, 0.16, 0.32);
+  rbox(g, RANGE_MATS.wood, 0, 0, 0, 0.32, 0.16, 1.9);
+  rbox(g, matFor('metal_dark'), 0, 0.16, 0, 0.24, 1.95, 0.24);
+  rbox(g, RANGE_MATS.burlap, 0, 1.92, 0, 1.02, 1.34, 0.6);
+  rbox(g, matFor('mech_hazard'), 0, 2.06, 0, 1.05, 0.11, 0.63);
+  rbox(g, matFor('mech_hazard'), 0, 2.92, 0, 1.05, 0.11, 0.63);
+  rbox(g, RANGE_MATS.wood, 0, 2.7, 0, 2.24, 0.17, 0.17);
+  rbox(g, RANGE_MATS.burlap, -1.06, 2.5, 0, 0.34, 0.52, 0.34);
+  rbox(g, RANGE_MATS.burlap, 1.06, 2.5, 0, 0.34, 0.52, 0.34);
+  rbox(g, RANGE_MATS.burlap, 0, 3.26, 0, 0.52, 0.52, 0.5);
+  rbox(g, matFor('mech_hazard'), 0, 3.36, 0, 0.55, 0.1, 0.53);
+  // painted bullseye on the chest
+  rdisk(g, RANGE_MATS.white, 0, 2.56, -0.305, 0.38, 0.04);
+  rdisk(g, RANGE_MATS.red, 0, 2.56, -0.322, 0.26, 0.04);
+  rdisk(g, RANGE_MATS.white, 0, 2.56, -0.339, 0.15, 0.04);
+  rdisk(g, RANGE_MATS.red, 0, 2.56, -0.356, 0.06, 0.04);
+  return g;
+}
+// framed bullseye board on a timber stand
+function buildTarget(x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  world.add(g);
+  rbox(g, matFor('metal_dark'), 0, 0, 0.1, 1.9, 0.14, 1.1);
+  rbox(g, RANGE_MATS.wood, -0.8, 0.14, 0.12, 0.16, 1.5, 0.16);
+  rbox(g, RANGE_MATS.wood, 0.8, 0.14, 0.12, 0.16, 1.5, 0.16);
+  rbox(g, RANGE_MATS.wood, 0, 0.55, 0.12, 1.76, 0.14, 0.14);
+  rbox(g, RANGE_MATS.white, 0, 1.5, 0.1, 2.5, 2.8, 0.18);
+  rbox(g, matFor('mech_dark'), 0, 1.46, 0.1, 2.62, 0.12, 0.2);
+  rbox(g, matFor('mech_dark'), 0, 4.22, 0.1, 2.62, 0.12, 0.2);
+  rbox(g, matFor('mech_red'), 0, 4.34, 0.1, 2.5, 0.16, 0.18);
+  rdisk(g, RANGE_MATS.red, 0, 2.95, -0.005, 0.98, 0.05);
+  rdisk(g, RANGE_MATS.white, 0, 2.95, -0.02, 0.72, 0.05);
+  rdisk(g, RANGE_MATS.red, 0, 2.95, -0.035, 0.46, 0.05);
+  rdisk(g, RANGE_MATS.white, 0, 2.95, -0.05, 0.22, 0.05);
+  rdisk(g, RANGE_MATS.red, 0, 2.95, -0.065, 0.08, 0.05);
+  return g;
+}
+// flickering fire glow on a burning prop
+function addPropFire(prop) {
+  const g = new THREE.Group();
+  const cy = prop.kind === 'dummy' ? 2.56 : 2.95;
+  const zf = prop.kind === 'dummy' ? -0.42 : -0.14;
+  for (let i = 0; i < 4; i++) {
+    const m = new THREE.Mesh(rangeGeo.puff, new THREE.MeshBasicMaterial({ color: i % 2 ? '#ffb347' : '#ff7a22', transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
+    m.userData.ephemeral = true;
+    m.position.set((i - 1.5) * 0.28 + (i % 2 ? 0.08 : -0.08), cy + (i % 2 ? 0.3 : -0.25), zf - (i % 2) * 0.08);
+    m.userData.base = m.position.clone();
+    m.userData.seed = i * 1.7;
+    m.scale.setScalar(0.2);
+    g.add(m);
+  }
+  g.visible = false;
+  prop.group.add(g);
+  prop.fire = g;
+}
+// body-frame muzzle points for a weapon slot, taken from the assembled boxes
+function rangeMuzzles(mech, partId, both = false) {
+  const bs = mech.boxes.filter((b) => b.part === partId);
+  if (!bs.length) return [new THREE.Vector3(0, mech.mountY + 1.4, mech.radius * 0.45)];
+  const pick = (list) => {
+    const maxZ = Math.max(...list.map((b) => b.z + b.d / 2));
+    const f = list.filter((b) => b.z + b.d / 2 >= maxZ - 0.25);
+    return new THREE.Vector3(f.reduce((s, b) => s + b.x, 0) / f.length, f.reduce((s, b) => s + b.y + b.h / 2, 0) / f.length, maxZ);
+  };
+  if (both) {
+    const neg = bs.filter((b) => b.x < -0.2), pos = bs.filter((b) => b.x > 0.2);
+    if (neg.length && pos.length) return [pick(pos), pick(neg)];
+  }
+  return [pick(bs)];
+}
+const _fxV = new THREE.Vector3();
+function fxMesh(geo, color, opacity = 1, additive = true) {
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide }));
+  m.userData.ephemeral = true;
+  world.add(m);
+  return m;
+}
+function dropFx(i) {
+  const o = range.fx[i];
+  world.remove(o.mesh);
+  o.mesh.material.dispose();
+  range.fx.splice(i, 1);
+}
+function fxFlash(pos, color, r0, r1, dur, opacity = 0.9) {
+  const m = fxMesh(rangeGeo.ball, color, opacity);
+  m.position.copy(pos);
+  m.scale.setScalar(r0);
+  range.fx.push({ kind: 'flash', mesh: m, t: 0, dur, r0, r1, o: opacity });
+}
+function fxRing(pos, color, r0, r1, dur, opacity = 0.85) {
+  const m = fxMesh(rangeGeo.ring, color, opacity);
+  m.position.copy(pos);
+  m.scale.setScalar(r0);
+  range.fx.push({ kind: 'ring', mesh: m, t: 0, dur, r0, r1, o: opacity });
+}
+function fxSmoke(pos, r0, r1, dur, opacity = 0.45, color = '#8a939b') {
+  const m = fxMesh(rangeGeo.puff, color, opacity, false);
+  m.position.copy(pos);
+  m.scale.setScalar(r0);
+  range.fx.push({ kind: 'smoke', mesh: m, t: 0, dur, r0, r1, o: opacity, vel: new THREE.Vector3((Math.random() - 0.5) * 0.4, 0.55, (Math.random() - 0.5) * 0.4) });
+}
+function fxBox(a, b, color, dur, opacity = 0.95) {
+  const d = _fxV.copy(b).sub(a);
+  const len = d.length();
+  const m = fxMesh(boxGeo(0.08, 0.08, 1), color, opacity);
+  m.position.copy(a).addScaledVector(d, 0.5);
+  m.lookAt(b);
+  m.scale.set(1, 1, len);
+  range.fx.push({ kind: 'box', mesh: m, t: 0, dur, o: opacity });
+}
+function debrisBurst(pos, n) {
+  for (let i = 0; i < n; i++) {
+    const spark = i % 3 !== 0;
+    const m = fxMesh(rangeGeo.frag, spark ? '#ffd98a' : '#9b7d4f', 1, spark);
+    m.position.copy(pos).add(new THREE.Vector3((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3, 0));
+    m.scale.setScalar(spark ? 0.55 : 0.95);
+    const a = Math.random() * Math.PI * 2, sp = 2.2 + Math.random() * 3.4;
+    range.fx.push({ kind: 'debris', mesh: m, t: 0, dur: 0.55 + Math.random() * 0.45, o: 1, vel: new THREE.Vector3(Math.cos(a) * sp, 1.4 + Math.random() * 3.2, -Math.abs(Math.sin(a)) * sp * 0.9 - 0.6), g: -11, spin: 4 + Math.random() * 8 });
+  }
+}
+function propAim(prop, dx = 0, dy = 0) {
+  return new THREE.Vector3(prop.x + dx, (prop.kind === 'dummy' ? 2.56 : 2.95) + dy, prop.z - (prop.kind === 'dummy' ? 0.36 : 0.08));
+}
+function rangeLabel(f) {
+  f.label.el.innerHTML = `${f.cls.name}<small>${f.rc.label} · hits ${f.hits}</small>`;
+}
+function addScorch(prop, lx = 0, big = false) {
+  const g = prop.group;
+  const m = new THREE.Mesh(rangeGeo.scorch, RANGE_MATS.scorch);
+  m.position.set(prop.kind === 'dummy' ? lx * 0.9 : lx + (Math.random() - 0.5) * 0.9, (prop.kind === 'dummy' ? 2.56 : 2.95) + (Math.random() - 0.5) * 0.7, prop.kind === 'dummy' ? -0.4 : -0.11);
+  m.rotation.y = Math.PI;
+  m.scale.setScalar((big ? 1.5 : 1) * (0.8 + Math.random() * 0.7));
+  g.add(m);
+  prop.scorches.push(m);
+  if (prop.scorches.length > 7) g.remove(prop.scorches.shift());
+}
+function hitProp(prop, dmg, opts = {}) {
+  if (!prop || prop.down > 0) return;
+  const f = prop.fighter;
+  prop.hp = Math.max(0, prop.hp - dmg);
+  prop.wobV += opts.push ?? 0.6;
+  prop.burn = Math.max(prop.burn, opts.burn || 0);
+  if (f) { f.hits++; rangeLabel(f); }
+  if (opts.scorch !== false) addScorch(prop, opts.local || 0, opts.big);
+  if (prop.hp <= 0) { prop.down = 0.001; prop.burn = 0; }
+}
+function muzzleWorld(f, slot, idx = 0) {
+  const list = f.muzzles[slot] || f.muzzles.hand;
+  const m = list[Math.min(idx, list.length - 1)];
+  f.w.body.updateMatrixWorld(true);
+  if (m.sim) {
+    const limb = f.w.fore.find((l) => l.side === m.sim);
+    limb.fore.updateMatrixWorld(true);
+    return limb.fore.localToWorld(m.pt.clone());
+  }
+  if (m.arm) {
+    const g = f.w.arms[m.arm].group;
+    g.updateMatrixWorld(true);
+    return g.localToWorld(m.pt.clone());
+  }
+  return f.w.body.localToWorld(m.pt.clone());
+}
+// arm poses: raise the gun arm to aim, wind up and swing for melee, brace the shield arm
+function updateRangeArms(f, a, u) {
+  const A = f.w.arms;
+  if (!A) return;
+  let rp = -0.06 + 0.035 * Math.sin(range.t * 1.9 + f.seed), ry = 0;
+  let lp = -0.05 + 0.035 * Math.sin(range.t * 1.7 + f.seed + 1), ly = 0;
+  if (a) {
+    if (a.kind === 'gun') {
+      const act = Math.min(1, a.t / 0.12) * (u > 0.82 ? Math.max(0, (1 - u) / 0.18) : 1);
+      rp = -0.06 - 0.66 * act + 0.055 * Math.sin(a.t * 62) * act;
+      ry = 0.12 * act;
+      lp = -0.05 - 0.22 * act;
+    } else if (a.kind === 'rocket') {
+      const act = Math.min(1, a.t / 0.14) * (u > 0.8 ? Math.max(0, (1 - u) / 0.2) : 1);
+      rp = -0.06 - 0.5 * act;
+      ry = 0.1 * act;
+      lp = -0.05 - 0.18 * act;
+    } else if (a.kind === 'flame') {
+      const act = Math.min(1, a.t / 0.12) * (u > 0.84 ? Math.max(0, (1 - u) / 0.16) : 1);
+      rp = -0.06 - 0.78 * act + 0.035 * Math.sin(a.t * 44) * act;
+      ry = 0.1 * act;
+      lp = -0.05 - 0.22 * act;
+    } else if (a.kind === 'melee') {
+      const wp = u < 0.3 ? easeOut(u / 0.3) : 0;
+      const st = u < 0.3 ? 0 : u < 0.55 ? easeOut((u - 0.3) / 0.25) : 1 - easeOut((u - 0.55) / 0.45);
+      if (f.rc.both) {
+        rp = -0.12 + 0.22 * wp - 1.25 * st;
+        lp = -0.12 + 0.22 * wp - 1.25 * st;
+        ry = 0.5 * wp - 0.62 * st;
+        ly = -0.5 * wp + 0.62 * st;
+      } else {
+        rp = 0.05 + 0.5 * wp - 1.4 * st;
+        ry = 0.45 * wp - 0.85 * st;
+        lp = -0.05 - 0.35 * wp - 0.25 * st;
+      }
+      if (f.rc.strikes === 2) {
+        const s2 = u >= 0.42 && u < 0.62 ? Math.sin((Math.PI * (u - 0.42)) / 0.2) : 0;
+        rp -= 0.35 * s2;
+        ry += 0.55 * s2;
+      }
+    }
+  }
+  if (A.right) A.right.group.rotation.set(rp, ry, 0);
+  if (A.left) A.left.group.rotation.set(lp, ly, 0);
+}
+function gunShot(f, n) {
+  const from = muzzleWorld(f, 'hand', 0);
+  from.x += n % 2 ? 0.12 : -0.12;
+  const tgt = propAim(f.prop, (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.9);
+  fxFlash(from, '#ffe6a0', 0.14, 0.42, 0.07, 0.95);
+  const len = from.distanceTo(tgt);
+  const m = fxMesh(rangeGeo.puff, '#ffe2a0', 0.95);
+  m.position.copy(from).addScaledVector(_fxV.copy(tgt).sub(from).normalize(), 2.0);
+  m.lookAt(tgt);
+  m.scale.set(0.09, 0.09, 2.3);
+  range.fx.push({ kind: 'tracer', mesh: m, t: 0, dur: 0.085 + len * 0.006, from, to: tgt, prop: f.prop, dmg: f.rc.dmg, color: '#ffe2a0', size: 0.55 });
+}
+function rocketShot(f, n) {
+  const slot = f.muzzles.shoulder ? 'shoulder' : 'hand';
+  const from = muzzleWorld(f, slot, 0);
+  if (slot === 'shoulder') from.x += (n - 0.5) * 0.34;
+  const tgt = propAim(f.prop, (Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.6);
+  const m = fxMesh(boxGeo(0.16, 0.16, 0.62), '#d7dee5', 1, false);
+  m.position.copy(from);
+  m.lookAt(tgt);
+  fxFlash(from, '#ffd27a', 0.2, 0.55, 0.1, 0.95);
+  const big = f.cls.id === 'colossus';
+  range.fx.push({ kind: 'rocket', mesh: m, t: 0, dur: 0.62, from, to: tgt, prop: f.prop, dmg: big ? 20 : f.cls.id === 'juggernaut' ? 10 : 16, big, trailT: 0 });
+}
+function flamePuff(f) {
+  const from = muzzleWorld(f, 'hand', 0);
+  const to = propAim(f.prop, (Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.7);
+  const m = fxMesh(rangeGeo.puff, Math.random() < 0.45 ? '#ffd36a' : '#ff7a22', 0.72);
+  m.position.copy(from);
+  m.scale.setScalar(0.16);
+  const spread = f.rc.flame > 1.9 ? 0.85 : 0.65;
+  range.fx.push({ kind: 'flame', mesh: m, t: 0, dur: 0.5 + Math.random() * 0.08, from, to, lat: new THREE.Vector3((Math.random() - 0.5) * 2 * spread, (Math.random() - 0.5) * 1.1, 0), r0: 0.14, r1: 0.55 + Math.random() * 0.25, o: 0.72 });
+}
+function meleeStrike(f, s) {
+  const prop = f.prop;
+  const slot = f.muzzles.hand ? 'hand' : 'arms';
+  const contacts = f.rc.both ? [0, 1] : [0];
+  for (const ci of contacts) {
+    const off = contacts.length > 1 ? (ci ? -0.26 : 0.26) : (s ? -0.24 : 0.2);
+    const p = propAim(prop, off, 0.08 + s * 0.25 - (contacts.length > 1 ? 0.5 : 0));
+    const tip = muzzleWorld(f, slot, ci);
+    fxBox(tip, p, f.rc.slash || '#ffe6a8', 0.14);
+    fxFlash(p, f.rc.arc ? '#bff0ff' : '#ffe0a0', 0.14, f.rc.arc ? 0.55 : 0.4, 0.14, 0.9);
+    debrisBurst(p, prop.kind === 'dummy' ? (f.cls.id === 'ripper' ? 4 : 3) : 2);
+  }
+  if (prop.down <= 0) {
+    const dmg = f.rc.strikes === 2 ? 12 : f.rc.dmg;
+    hitProp(prop, dmg, { push: 0.9 + dmg * 0.055, scorch: !f.rc.arc, big: true });
+  }
+}
+function rocketBoom(o) {
+  const p = o.to, big = o.big;
+  fxFlash(p, '#fff2c0', 0.35, big ? 2.3 : 1.6, 0.2, 1);
+  fxFlash(p, '#ff8a2a', 0.25, big ? 1.8 : 1.2, 0.34, 0.75);
+  fxRing(p, '#ffd27a', 0.4, big ? 3.0 : 2.1, 0.34, 0.85);
+  fxSmoke(p, 0.4, big ? 1.6 : 1.1, 0.75, 0.5, '#6f7880');
+  fxSmoke(p.clone().add(new THREE.Vector3(0.5, 0.4, 0)), 0.3, 1.0, 0.9, 0.4, '#8a939b');
+  debrisBurst(p, big ? 10 : 6);
+  hitProp(o.prop, o.dmg, { push: big ? 2.4 : 1.6, local: (Math.random() - 0.5) * 0.6, big: true });
+}
+function finishRangeAttack(f) {
+  f.attack = null;
+  f.timer = f.rc.interval * (0.8 + Math.random() * 0.4);
+}
+function updateRange(dt) {
+  if (!range || range.paused) return;
+  range.t += dt;
+  for (const f of range.fighters) {
+    if (!f.attack) {
+      f.timer -= dt;
+      if (f.timer <= 0) {
+        const kind = f.rc.kinds[f.kindIdx % f.rc.kinds.length];
+        f.kindIdx++;
+        const dur = kind === 'melee' ? (f.cls.id === 'duelist' ? 1.0 : f.cls.id === 'ripper' ? 1.15 : 0.95)
+          : kind === 'gun' ? 0.62 : kind === 'rocket' ? 0.85 : 1.0;
+        f.attack = { kind, t: 0, dur, fired: 0, hit: false, spawnT: 0 };
+      }
+    }
+    let lunge = 0;
+    if (f.attack) {
+      const a = f.attack;
+      a.t += dt;
+      const u = Math.min(1, a.t / a.dur);
+      if (a.kind === 'melee') {
+        lunge = f.rc.lunge * (u < 0.32 ? easeOut(u / 0.32) : u < 0.55 ? 1 : 1 - easeOut((u - 0.55) / 0.45));
+        const times = f.rc.strikes === 2 ? [0.36, 0.48] : [0.42];
+        for (let s = 0; s < times.length; s++) {
+          if (a.fired <= s && u >= times[s]) { a.fired = s + 1; meleeStrike(f, s); }
+        }
+        if (u >= 1) finishRangeAttack(f);
+      } else if (a.kind === 'gun') {
+        const shots = f.rc.rounds || 4, gap = a.dur * 0.62 / shots;
+        while (a.fired < shots && a.t >= a.fired * gap) { gunShot(f, a.fired); a.fired++; }
+        if (u >= 1) finishRangeAttack(f);
+      } else if (a.kind === 'rocket') {
+        const n = f.rc.rockets || 2;
+        while (a.fired < n && a.t >= a.fired * 0.11) { rocketShot(f, a.fired); a.fired++; }
+        if (u >= 1) finishRangeAttack(f);
+      } else if (a.kind === 'flame') {
+        a.spawnT -= dt;
+        if (a.t < a.dur * 0.78 && a.spawnT <= 0) { a.spawnT = 0.032; flamePuff(f); }
+        if (!a.hit && u >= 0.55) {
+          a.hit = true;
+          const p = propAim(f.prop, (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.4);
+          fxFlash(p, '#ff9a3a', 0.25, 0.75, 0.22, 0.75);
+          hitProp(f.prop, f.cls.id === 'colossus' ? 20 : 16, { push: 0.45, burn: f.rc.flame || 1.6, local: (Math.random() - 0.5) * 0.4 });
+        }
+        if (u >= 1) finishRangeAttack(f);
+      }
+    }
+    updateRangeArms(f, f.attack, f.attack ? Math.min(1, f.attack.t / f.attack.dur) : 0);
+    if (f.w.simian) {
+      const uu = f.attack ? Math.min(1, f.attack.t / f.attack.dur) : 0;
+      f.w.rearTarget = f.attack && f.attack.kind === 'melee' && uu < 0.88 ? 1 : 0;
+    }
+    f.w.body.position.z = f.baseZ + lunge;
+  }
+  for (const prop of range.props) {
+    if (prop.down > 0) {
+      prop.down += dt;
+      prop.fall = 1.32 * easeOut(Math.min(1, prop.down / 0.65));
+      prop.group.rotation.x = prop.fall;
+      if (prop.down > 2.0) {
+        prop.hp = prop.maxHp; prop.down = 0; prop.fall = 0; prop.wob = 0; prop.wobV = 0; prop.burn = 0;
+        for (const m of prop.scorches) prop.group.remove(m);
+        prop.scorches.length = 0;
+        fxFlash(propAim(prop), '#bfeaff', 0.3, 1.4, 0.25, 0.5);
+        prop.group.rotation.x = 0;
+      }
+    } else {
+      prop.wobV += (-prop.wob * 48 - prop.wobV * 7.5) * dt;
+      prop.wob += prop.wobV * dt;
+      prop.group.rotation.x = prop.wob;
+    }
+    if (prop.burn > 0) prop.burn = Math.max(0, prop.burn - dt);
+    const fl = prop.fire;
+    fl.visible = prop.burn > 0 && prop.down <= 0;
+    if (fl.visible) {
+      for (const m of fl.children) {
+        const w = 0.85 + 0.35 * Math.sin(range.t * 23 + m.userData.seed);
+        m.scale.setScalar(0.2 * w);
+        m.position.y = m.userData.base.y + 0.08 * Math.sin(range.t * 17 + m.userData.seed);
+        m.material.opacity = 0.55 + 0.3 * w;
+      }
+    }
+  }
+  for (let i = range.fx.length - 1; i >= 0; i--) {
+    const o = range.fx[i];
+    o.t += dt;
+    const u = o.t / o.dur;
+    if (o.kind === 'tracer') {
+      if (u >= 1) {
+        fxFlash(o.to, o.color, 0.16, o.size, 0.13, 0.95);
+        hitProp(o.prop, o.dmg, { push: 0.45, local: (Math.random() - 0.5) });
+        dropFx(i);
+      } else {
+        o.mesh.position.lerpVectors(o.from, o.to, u);
+      }
+    } else if (o.kind === 'rocket') {
+      if (u >= 1) {
+        rocketBoom(o);
+        dropFx(i);
+      } else {
+        if (!o.mid) o.mid = o.from.clone().add(o.to).multiplyScalar(0.5).add(new THREE.Vector3(0, o.big ? 1.5 : 0.95, 0));
+        const pu = 1 - u;
+        o.mesh.position.set(
+          pu * pu * o.from.x + 2 * pu * u * o.mid.x + u * u * o.to.x,
+          pu * pu * o.from.y + 2 * pu * u * o.mid.y + u * u * o.to.y,
+          pu * pu * o.from.z + 2 * pu * u * o.mid.z + u * u * o.to.z,
+        );
+        const u2 = Math.min(1, u + 0.02), p2 = 1 - u2;
+        o.mesh.lookAt(new THREE.Vector3(
+          p2 * p2 * o.from.x + 2 * p2 * u2 * o.mid.x + u2 * u2 * o.to.x,
+          p2 * p2 * o.from.y + 2 * p2 * u2 * o.mid.y + u2 * u2 * o.to.y,
+          p2 * p2 * o.from.z + 2 * p2 * u2 * o.mid.z + u2 * u2 * o.to.z,
+        ));
+        o.trailT -= dt;
+        if (o.trailT <= 0) {
+          o.trailT = 0.028;
+          fxSmoke(o.mesh.position, 0.16, 0.55, 0.5, 0.45, '#8a939b');
+          fxFlash(o.mesh.position, '#ffb347', 0.14, 0.34, 0.06, 0.85);
+        }
+      }
+    } else if (o.kind === 'flame') {
+      if (u >= 1) dropFx(i);
+      else {
+        o.mesh.position.copy(o.from).lerp(o.to, u).addScaledVector(o.lat, u);
+        o.mesh.scale.setScalar(o.r0 + (o.r1 - o.r0) * u);
+        o.mesh.material.opacity = o.o * (1 - u * 0.8);
+      }
+    } else if (o.kind === 'smoke') {
+      if (u >= 1) dropFx(i);
+      else {
+        o.mesh.position.addScaledVector(o.vel, dt);
+        o.mesh.scale.setScalar(o.r0 + (o.r1 - o.r0) * u);
+        o.mesh.material.opacity = o.o * (1 - u);
+      }
+    } else if (o.kind === 'flash') {
+      if (u >= 1) dropFx(i);
+      else {
+        o.mesh.scale.setScalar(o.r0 + (o.r1 - o.r0) * easeOut(u));
+        o.mesh.material.opacity = o.o * (1 - u);
+      }
+    } else if (o.kind === 'ring') {
+      if (u >= 1) dropFx(i);
+      else {
+        o.mesh.scale.setScalar(o.r0 + (o.r1 - o.r0) * easeOut(u));
+        o.mesh.material.opacity = o.o * (1 - u);
+        o.mesh.quaternion.copy(camera.quaternion);
+      }
+    } else if (o.kind === 'box') {
+      if (u >= 1) dropFx(i);
+      else o.mesh.material.opacity = o.o * (1 - u * u);
+    } else if (o.kind === 'debris') {
+      if (u >= 1) dropFx(i);
+      else {
+        o.vel.y += o.g * dt;
+        o.mesh.position.addScaledVector(o.vel, dt);
+        if (o.mesh.position.y < 0.1 && o.vel.y < 0) { o.mesh.position.y = 0.1; o.vel.y *= -0.35; o.vel.x *= 0.55; o.vel.z *= 0.55; }
+        o.mesh.rotation.x += dt * o.spin;
+        o.mesh.rotation.z += dt * o.spin * 0.7;
+        o.mesh.material.opacity = o.o * (1 - u * u);
+      }
+    }
+  }
+}
+function showRange() {
+  clearWorld();
+  range = { t: 0, fighters: [], props: [], fx: [] };
+  const n = MECH_CLASSES.length, laneGap = 6.9;
+  MECH_CLASSES.forEach((cls, i) => {
+    const rc = RANGE_CFG[cls.id];
+    const laneX = ((n - 1) / 2 - i) * laneGap;
+    const mx = laneX - 1.0, px = mx + 2.0;
+    const melee = rc.prop === 'dummy';
+    const mz = melee ? -1.6 : -3.0, pz = melee ? 2.0 : 8.5;
+    const mech = assembleMech(cls.spec);
+    const w = addMech(mech, mx, mz, i, cls.walk, { yaw: 0, patrol: false, arms: true, simian: cls.sim ? { ...cls.sim } : undefined });
+    w.liftY = 0;
+    plantNeutral(w);
+    const group = melee ? buildDummy(px, pz) : buildTarget(px, pz);
+    const prop = { kind: rc.prop, x: px, z: pz, group, hp: 100, maxHp: 100, wob: 0, wobV: 0, fall: 0, down: 0, burn: 0, scorches: [], fighter: null };
+    addPropFire(prop);
+    const muzzles = {};
+    const slotIds = { hand: cls.spec.handWeapon, shoulder: cls.spec.shoulderWeapon, arms: cls.spec.arms };
+    for (const [k, id] of Object.entries(slotIds)) {
+      if (!id) continue;
+      muzzles[k] = rangeMuzzles(mech, id, k === 'arms' && rc.both).map((p) => {
+        if (w.simian) {
+          const side = p.x < 0 ? -1 : 1, e = w.rig.elbow;
+          return { sim: side, pt: p.clone().sub(new THREE.Vector3(side * e.x, e.y, e.z)) };
+        }
+        const side = p.x < -0.2 ? 'left' : 'right';
+        const arm = w.arms && w.arms[side];
+        if (!arm) return { arm: null, pt: p };
+        return { arm: side, pt: new THREE.Vector3(p.x - arm.group.position.x, p.y - arm.group.position.y, p.z) };
+      });
+    }
+    const label = addLabel(cls.name, `${rc.label} · hits 0`, mx, mech.height + 0.55 + (i % 3) * 4.9, mz);
+    label.el.classList.add('narrow');
+    const f = { cls, rc, mech, w, prop, muzzles, label, baseZ: mz, timer: 0.25 + i * 0.17, attack: null, hits: 0, kindIdx: 0, seed: i * 1.37 };
+    prop.fighter = f;
+    range.fighters.push(f);
+    range.props.push(prop);
+  });
+  fitCamera([
+    new THREE.Vector3(-31, 0, -5), new THREE.Vector3(-31, 9.0, 10),
+    new THREE.Vector3(31, 9.0, -5), new THREE.Vector3(31, 0, 10),
+  ], new THREE.Vector3(0.26, 0.42, -0.87), 0.92);
+  document.getElementById('status').innerHTML = 'Training range · live fire<br>4 straw dummies for melee · 4 bullseye targets for guns and rockets';
+  document.getElementById('legend').style.display = 'none';
+  setActive('range');
+}
+
+// ---- 1v1 arena (default view): two classes spawn, walk in and fight ----
+const ARENA_PAIRS = [
+  ['duelist', 'guardian'], ['colossus', 'scout'], ['juggernaut', 'brawler'], ['support', 'duelist'],
+  ['scout', 'guardian'], ['brawler', 'colossus'], ['guardian', 'support'], ['duelist', 'juggernaut'],
+  ['brawler', 'scout'], ['support', 'juggernaut'], ['ripper', 'brawler'], ['ripper', 'colossus'],
+];
+const ARENA = { x: 7.5, gap: 4.4, spawnTime: 0.75, hitTime: 0.36, fallTime: 0.9, winTime: 1.8 };
+const arenaHud = document.getElementById('hud');
+const arenaBanner = document.getElementById('banner');
+const hitGeo = new THREE.SphereGeometry(0.5, 12, 8);
+const padGeo = new THREE.RingGeometry(2.5, 2.9, 48);
+const padMats = {
+  '-1': new THREE.MeshBasicMaterial({ color: '#ff9f1c', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }),
+  1: new THREE.MeshBasicMaterial({ color: '#4fc3f7', transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false }),
+};
+let arena = null, arenaRound = 0;
+
+const easeOut = (u) => 1 - (1 - u) * (1 - u);
+
+// stop a walker and set both feet under the body (phase 0.46 is a planted stance)
+function plantNeutral(w) {
+  if (w.simian) {
+    w.step = 0;
+    w.phase = 0;
+    resetSimianPlants(w);
+    for (const l of [...w.hind, ...w.fore]) l.swinging = false;
+    return;
+  }
+  w.step = 0;
+  w.phase = 0.46;
+  const cy = Math.cos(w.yaw), sy = Math.sin(w.yaw);
+  w.plants = w.legs.map((leg) => {
+    const lx = leg.side * w.stance, lz = GAIT.ankleZ;
+    return { x: w.body.position.x + lx * cy + lz * sy, z: w.body.position.z - lx * sy + lz * cy, yaw: w.yaw };
+  });
+  for (const leg of w.legs) leg.swinging = false;
+}
+
+// slow heavy classes hit harder and wind up longer
+function attackStats(cls) {
+  const t = Math.min(1, Math.max(0, (1.15 - cls.walk.speed) / 0.5));
+  return { interval: 0.72 + 0.85 * t, damage: Math.round(7 + 9 * t) };
+}
+
+function updateArenaHud() {
+  const [a, b] = arena.fighters;
+  document.getElementById('hudL').textContent = `${a.cls.name} · ${a.cls.role}`;
+  document.getElementById('hudR').textContent = `${b.cls.name} · ${b.cls.role}`;
+  document.getElementById('barL').style.width = `${Math.max(0, a.hp)}%`;
+  document.getElementById('barR').style.width = `${Math.max(0, b.hp)}%`;
+  document.getElementById('round').textContent = `ROUND ${arena.round}`;
+}
+
+function addPad(side) {
+  const pad = new THREE.Mesh(padGeo, padMats[side]);
+  pad.rotation.x = -Math.PI / 2;
+  pad.position.set(side * ARENA.x, 0.05, 0);
+  pad.scale.setScalar(0.7);
+  world.add(pad);
+  return pad;
+}
+
+function addSpark(pos) {
+  const mesh = new THREE.Mesh(hitGeo, new THREE.MeshBasicMaterial({
+    color: '#ffd27a', transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  mesh.userData.ephemeral = true;
+  mesh.position.copy(pos);
+  world.add(mesh);
+  return { mesh, t: 0 };
+}
+
+function startRound() {
+  clearMeshes();
+  arenaBanner.textContent = '';
+  arenaBanner.style.opacity = '0';
+  padMats['-1'].opacity = 0;
+  padMats[1].opacity = 0;
+  const pair = ARENA_PAIRS[arenaRound % ARENA_PAIRS.length];
+  arenaRound++;
+  const fighters = [0, 1].map((i) => {
+    const side = i ? 1 : -1;
+    const cls = MECH_CLASSES.find((c) => c.id === pair[i]);
+    const mech = assembleMech(cls.spec);
+    const w = addMech(mech, side * ARENA.x, 0, i, cls.walk, { yaw: side < 0 ? Math.PI / 2 : -Math.PI / 2, patrol: false, simian: cls.sim ? { ...cls.sim } : undefined });
+    w.liftY = 9;
+    plantNeutral(w);
+    const label = addLabel(cls.name, cls.role, side * ARENA.x, mech.height + 0.55 + w.liftY, 0);
+    return { cls, mech, w, side, label, pad: addPad(side), hp: 100, ...attackStats(cls), timer: 0.35 + i * 0.2, attack: null, hitT: 0, fallT: 0 };
+  });
+  arena = { round: arenaRound, state: 'spawn', t: 0, fighters, sparks: [], winner: null, loser: null };
+  updateArenaHud();
+  fitCamera([
+    new THREE.Vector3(-ARENA.x - 2.6, 0, -4), new THREE.Vector3(-ARENA.x - 2.6, 8.5, 4),
+    new THREE.Vector3(ARENA.x + 2.6, 8.5, -4), new THREE.Vector3(ARENA.x + 2.6, 0, 4),
+  ]);
+  arenaHud.style.display = 'grid';
+  document.getElementById('status').innerHTML = `${fighters[0].cls.name} vs ${fighters[1].cls.name}<br>round ${arenaRound} · spawn, walk in, fight`;
+  document.getElementById('legend').style.display = 'none';
+  setActive('arena');
+}
+
+function startArena() {
+  clearWorld();
+  arenaRound = 0;
+  startRound();
+}
+
+function updateBattle(dt) {
+  if (!arena) { updateRange(dt); updateDismount(dt); return; }
+  const { fighters } = arena;
+  arena.t += dt;
+  for (const f of fighters) {
+    f.label.pos.set(f.w.body.position.x, f.mech.height + 0.55 + f.w.liftY, f.w.body.position.z);
+    const mat = f.pad.material;
+    if (arena.state === 'spawn') {
+      const u = Math.min(1, arena.t / ARENA.spawnTime);
+      mat.opacity = 0.25 + 0.6 * u;
+      f.pad.scale.setScalar(0.7 + 0.3 * u);
+    } else if (mat.opacity > 0) {
+      mat.opacity = Math.max(0, mat.opacity - dt * 1.8);
+    }
+  }
+  if (arena.state === 'spawn') {
+    const e = easeOut(Math.min(1, arena.t / ARENA.spawnTime));
+    for (const f of fighters) f.w.liftY = (1 - e) * 9;
+    if (arena.t >= ARENA.spawnTime) {
+      for (const f of fighters) f.w.liftY = 0;
+      arena.state = 'advance';
+      arena.t = 0;
+    }
+  } else if (arena.state === 'advance') {
+    const [a, b] = fighters;
+    const walk = 0.9;
+    a.w.step = a.w.speed * walk;
+    b.w.step = b.w.speed * walk;
+    const dist = Math.abs(b.w.body.position.x - a.w.body.position.x);
+    if (dist - (a.w.step + b.w.step) * dt <= ARENA.gap) {
+      for (const f of fighters) {
+        plantNeutral(f.w);
+        f.baseX = f.w.body.position.x;
+        f.baseZ = f.w.body.position.z;
+      }
+      arena.state = 'fight';
+      arena.t = 0;
+      fighters[0].timer = 0.3;
+      fighters[1].timer = 0.55;
+    }
+  } else if (arena.state === 'fight') {
+    fighters.forEach((f, i) => {
+      if (arena.state !== 'fight') return;
+      const foe = fighters[1 - i];
+      if (!f.attack) {
+        f.timer -= dt;
+        if (f.timer <= 0) f.attack = { t: 0, hit: false, prev: 0, dur: ARENA.hitTime };
+      }
+      let lunge = 0;
+      if (f.attack) {
+        const a = f.attack;
+        a.t += dt;
+        const u = Math.min(1, a.t / a.dur);
+        lunge = u < 0.35 ? easeOut(u / 0.35) : 1 - easeOut((u - 0.35) / 0.65);
+        const delta = (lunge - a.prev) * 0.75;
+        a.prev = lunge;
+        f.w.body.position.x += Math.sin(f.w.yaw) * delta;
+        f.w.body.position.z += Math.cos(f.w.yaw) * delta;
+        if (!a.hit && u >= 0.4) {
+          a.hit = true;
+          foe.hp = Math.max(0, foe.hp - f.damage);
+          foe.hitT = 0.28;
+          arena.sparks.push(addSpark(new THREE.Vector3(
+            foe.w.body.position.x + Math.sin(foe.w.yaw) * 1.2, foe.mech.mountY + 1.4, foe.w.body.position.z + Math.cos(foe.w.yaw) * 1.2,
+          )));
+          updateArenaHud();
+          if (foe.hp <= 0) {
+            arena.state = 'fall';
+            arena.t = 0;
+            arena.winner = f;
+            arena.loser = foe;
+            arenaBanner.textContent = `${f.cls.name} wins`;
+            for (const g of fighters) {
+              if (g.attack) { g.w.body.position.x = g.baseX; g.w.body.position.z = g.baseZ; g.attack = null; }
+              g.w.tilt = 0;
+              if (g.w.simian) g.w.rearTarget = 0;
+            }
+            return;
+          }
+        }
+        if (a.t >= a.dur) { f.attack = null; f.timer = f.interval; }
+      }
+      if (f.w.simian) f.w.rearTarget = f.attack ? 1 : 0;
+      if (f.hitT > 0) {
+        f.hitT = Math.max(0, f.hitT - dt);
+        f.w.tilt = lunge * 0.07 - 0.16 * Math.sin(Math.PI * (f.hitT / 0.28));
+      } else {
+        f.w.tilt = lunge * 0.07;
+      }
+    });
+  } else if (arena.state === 'fall') {
+    const f = arena.loser;
+    f.fallT = Math.min(1, arena.t / ARENA.fallTime);
+    if (f.w.simian) f.w.rearTarget = 0;
+    f.w.fall = -1.3 * easeOut(f.fallT);
+    if (arena.t >= ARENA.fallTime) {
+      arena.state = 'victory';
+      arena.t = 0;
+      arenaBanner.style.opacity = '1';
+    }
+  } else if (arena.state === 'victory' && arena.t >= ARENA.winTime) {
+    startRound();
+    return;
+  }
+  arena.sparks = arena.sparks.filter((sp) => {
+    sp.t += dt;
+    const u = sp.t / 0.24;
+    if (u >= 1) {
+      world.remove(sp.mesh);
+      sp.mesh.material.dispose();
+      sp.mesh.userData.ephemeral = false;
+      return false;
+    }
+    sp.mesh.scale.setScalar(0.5 + 2.2 * u);
+    sp.mesh.material.opacity = 1 - u;
+    return true;
+  });
+}
+
+const bar = document.getElementById('bar');
+function setActive(key) {
+  for (const b of bar.children) b.classList.toggle('active', b.dataset.key === key);
+}
+function makeButton(label, key, fn) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = label; b.dataset.key = key;
+  b.addEventListener('click', () => {
+    if (key === 'all') history.replaceState(null, '', location.pathname + location.search);
+    else history.replaceState(null, '', '#' + key);
+    fn();
+  });
+  bar.appendChild(b);
+}
+makeButton('1v1 arena', 'arena', startArena);
+makeButton('All parts', 'all', () => showGallery(null));
+for (const [setId, s] of Object.entries(SETS)) {
+  const n = Object.keys(KIT).filter((id) => KIT[id].set === setId).length;
+  makeButton(`${s.label} (${n})`, s.key, () => showGallery(null, setId));
+}
+for (const g of KIT_GROUPS) makeButton(g.label, `g:${g.id}`, () => showGallery(g.id));
+makeButton('Assembled samples', 'samples', showSamples);
+makeButton('Mech classes', 'classes', showClasses);
+makeButton('Dismount mode', 'dismount', showDismount);
+makeButton('Transit', 'transit', showTransit);
+makeButton('Training range', 'range', showRange);
+makeButton('Simian', 'simian', showSimian);
+makeButton('Kit demo', 'demo', showDemo);
+
+const startKey = location.hash.slice(1);
+const startSet = Object.entries(SETS).find(([, s]) => s.key === startKey);
+if (startSet) showGallery(null, startSet[0]);
+else if (startKey === 'samples') showSamples();
+else if (startKey === 'classes') showClasses();
+else if (startKey === 'dismount') showDismount();
+else if (startKey === 'simian') showSimian();
+else if (startKey === 'transit') showTransit();
+else if (startKey === 'range') showRange();
+else if (startKey === 'demo') showDemo();
+else if (startKey === 'arena') startArena();
+else if (startKey.startsWith('g:') && KIT_GROUPS.some((g) => `g:${g.id}` === startKey)) showGallery(startKey.slice(2));
+else startArena();
+
+addEventListener('keydown', (e) => {
+  if (e.key === 'r' || e.key === 'R') for (const w of walkers) if (w.simian && w.state === 'walk') startSimianRear(w);
+});
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+const v = new THREE.Vector3();
+let lastT = performance.now();
+function frame() {
+  const now = performance.now();
+  const dt = Math.min((now - lastT) / 1000, 0.05);
+  updateBattle(dt);
+  updateWalkers(dt);
+  lastT = now;
+  for (const g of spinGroups) g.rotation[g.userData.axis] += 0.085;
+  controls.update();
+  renderer.render(scene, camera);
+  for (const it of labelItems) {
+    if (it.follow) it.pos.set(it.follow.body.position.x, it.baseY + it.follow.body.position.y, it.follow.body.position.z);
+    v.copy(it.pos).project(camera);
+    const on = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
+    it.el.style.display = on ? 'block' : 'none';
+    if (on) {
+      const sx = (v.x * 0.5 + 0.5) * innerWidth, sy = (-v.y * 0.5 + 0.5) * innerHeight;
+      it.el.style.transform = `translate(-50%, -100%) translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
+    }
+  }
+  requestAnimationFrame(frame);
+}
+renderer.render(scene, camera);
+requestAnimationFrame(frame);
+window.__kitReady = true;
+window.__walkers = walkers;
+window.__stepWalk = updateWalkers;
+window.__simians = () => walkers.filter((w) => w.simian);
+window.__arena = () => arena;
+window.__range = () => range;
+window.__stepRange = (dt, n = 1) => {
+  const p = range && range.paused;
+  if (range) range.paused = false;
+  for (let i = 0; i < n; i++) { if (!arena) updateRange(dt); updateWalkers(dt); }
+  if (range) range.paused = p;
+  renderer.render(scene, camera);
+};
+window.__stepArena = (dt, n = 1) => {
+  for (let i = 0; i < n; i++) { updateBattle(dt); updateWalkers(dt); }
+  renderer.render(scene, camera);
+};
+</script>
+</body>
+</html>
