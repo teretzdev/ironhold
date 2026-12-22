@@ -21,6 +21,7 @@ import { HU_PARTS as HUMANOID_PARTS } from './mech-parts-humanoid.mjs';
 import { GLAD_PARTS } from './mech-parts-gladiator.mjs';
 import { HERO_PARTS } from './mech-parts-heroes.mjs';
 import { SIMIAN_PARTS } from './mech-parts-simian.mjs';
+import { RUNNER_PARTS } from './mech-parts-runners.mjs';
 
 export const MAT_COLORS = {
   mech_light: '#b7c2cc', mech_steel: '#717d89', mech_frame: '#49535e', mech_dark: '#252c33',
@@ -45,10 +46,12 @@ export const KIT_GROUPS = [
 ];
 
 class PartBuilder {
-  constructor(side = 1) { this.side = side; this.boxes = []; this.cyls = []; this._spin = null; this._bone = null; }
+  constructor(side = 1) { this.side = side; this.boxes = []; this.cyls = []; this.muzzles = []; this._spin = null; this._bone = null; }
   box(mat, x, y, z, w, h, d, yaw = 0) {
     this.boxes.push({ mat, x: x * this.side, y, z, w, h, d, yaw: yaw * this.side, spin: this._spin, bone: this._bone });
   }
+  // explicit fire/swing point in build coordinates (x is mirrored by side, like box)
+  muzzle(x, y, z) { this.muzzles.push({ x: x * this.side, y, z }); }
   cyl(mat, x, z, r, y0, y1, segs = 16) {
     this.cyls.push({ mat, x: x * this.side, z, r, y0, y1, segs, bone: this._bone });
   }
@@ -282,6 +285,7 @@ export const KIT = {
       p.box('mech_hazard', 1.75, -1.5, 0.55, 1.0, 0.35, 0.25);
       p.cyl('metal', 1.75, -0.5, 0.12, -1.2, 0.2, 10);
       p.box('mech_dark', 1.75, -2.05, 0.1, 0.8, 0.5, 0.9);
+      p.muzzle(1.75, -0.2414285714285714, 0.675);
     },
   },
   arm_claw: {
@@ -436,6 +440,7 @@ export const KIT = {
       for (const dx of [-0.14, 0.14]) for (const dy of [-0.14, 0.14]) p.box('metal', 1.7 + dx, -1.15 + dy, 1.6, 0.12, 0.12, 1.5);
       p.box('mech_hazard', 1.7, -1.5, 1.15, 0.66, 0.12, 0.18);
       p.box('mech_dark', 1.7, -1.62, 0.55, 0.5, 0.45, 0.5);
+      p.muzzle(1.7, -1.09, 2.35);
     },
   },
   hw_hammer: {
@@ -974,6 +979,7 @@ const LM_PARTS = {
     },
   },
 };
+Object.assign(KIT, RUNNER_PARTS);
 
 // weapon families, levels 1 to 5
 const LM_FAMILIES = [
@@ -1213,24 +1219,30 @@ export const MECH_ROSTER = {
 // one component -> { boxes, cyls } in its own frame (pair parts give both sides)
 export function bakeComponent(comp) {
   const sides = comp.pair ? [1, -1] : [comp.side ?? 1];
-  const boxes = [], cyls = [];
+  const boxes = [], cyls = [], muzzles = [];
   for (const side of sides) {
     const p = new PartBuilder(side);
     comp.build(p);
     boxes.push(...p.boxes); cyls.push(...p.cyls);
+    if (p.muzzles && p.muzzles.length) muzzles.push(...p.muzzles);
   }
-  return { boxes, cyls };
+  return { boxes, cyls, muzzles };
 }
 
 // full mech from a spec: { legs, torso, shoulders, arms, back, shoulderWeapon, handWeapon, shield, extras[] }
 export function assembleMech(spec) {
   const boxes = [], cyls = [], parts = [];
+  const mechMuzzles = {};
   const add = (key, id, lift = 0) => {
     const comp = KIT[id];
     if (!comp) throw new Error(`unknown kit part: ${id}`);
     const baked = bakeComponent(comp);
     for (const b of baked.boxes) boxes.push({ ...b, y: b.y + lift, part: id, spin: b.spin ? { ...b.spin, y: b.spin.y + lift } : null });
     for (const c of baked.cyls) cyls.push({ ...c, y0: c.y0 + lift, y1: c.y1 + lift, part: id });
+    if (baked.muzzles && baked.muzzles.length) {
+      const ms = baked.muzzles.map((m) => ({ x: m.x, y: m.y + lift, z: m.z }));
+      mechMuzzles[id] = (mechMuzzles[id] || []).concat(ms);
+    }
     parts.push({ slot: key, id, name: comp.name, group: comp.group });
   };
   const legs = spec.legs ? KIT[spec.legs] : null;
@@ -1257,5 +1269,5 @@ export function assembleMech(spec) {
     const rr = Math.hypot(c.x, c.z) + c.r;
     if (rr > radius) radius = rr;
   }
-  return { boxes, cyls, parts, height: r2(height), radius: r2(radius), mountY };
+  return { boxes, cyls, parts, height: r2(height), radius: r2(radius), mountY, muzzles: mechMuzzles };
 }

@@ -1342,6 +1342,13 @@ const TRANSIT = [
   { title: 'Spider walker', sub: '4 legs · 0.9 m/s', spec: { legs: 'st_spider_hvy', torso: 'hero_scout_torso', shoulders: 'hero_scout_shoulders', back: 'hero_scout_back' } },
   { title: 'Wheeled raider', sub: '4 wheels · 1.6 m/s', spec: { legs: 'st_buggy_03', torso: 'hero_duelist_torso', shoulders: 'hero_duelist_shoulders', back: 'hero_duelist_back' } },
   { title: 'Hover skiff', sub: 'fans · 2.4 m/s', spec: { legs: 'hero_hover_legs', torso: 'hero_support_torso', shoulders: 'hero_support_shoulders', back: 'hero_support_back' } },
+  { title: 'Siege strider', sub: '4 legs · 0.6 m/s', spec: { legs: 'st_spider_hvy', torso: 'hero_colossus_torso', shoulders: 'hero_colossus_shoulders', back: 'hero_colossus_back', shoulderWeapon: 'gl_rocket_05', handWeapon: 'gl_heavy_flamer' } },
+  { title: 'Spider scout', sub: '4 legs · 1.0 m/s', spec: { legs: 'st_spider_lt', torso: 'hero_scout_torso', shoulders: 'hero_scout_shoulders', back: 'hero_scout_back', handWeapon: 'hw_gatling' } },
+  { title: 'Tank destroyer', sub: 'tracks · 0.5 m/s', spec: { legs: 'st_tank_03', torso: 'hero_juggernaut_torso', shoulders: 'hero_juggernaut_shoulders', back: 'hero_juggernaut_back', shoulderWeapon: 'hv_rockets_03', handWeapon: 'hv_flak2_05' } },
+  { title: 'Rocket skiff', sub: 'fans · 3.0 m/s', spec: { legs: 'hero_hover_legs', torso: 'hero_support_torso', shoulders: 'hero_support_shoulders', back: 'hero_support_back', shoulderWeapon: 'gl_rocket_04', handWeapon: 'gl_flamer_02' } },
+  { title: 'Hex tank', sub: '6 legs · 0.6 m/s', spec: { legs: 'st_hex_tank_hvy', torso: 'hero_juggernaut_torso', shoulders: 'hero_juggernaut_shoulders', back: 'hero_juggernaut_back', shoulderWeapon: 'hv_rockets_03', handWeapon: 'hv_flak2_05' } },
+  { title: 'Hex scout', sub: '6 legs · 0.8 m/s', spec: { legs: 'st_hex_tank_hvy', torso: 'hero_scout_torso', shoulders: 'hero_scout_shoulders', back: 'hero_scout_back', handWeapon: 'hw_gatling' } },
+  { title: 'Hex destroyer', sub: '6 legs · 0.5 m/s', spec: { legs: 'st_hex_tank_hvy', torso: 'hero_guardian_torso', shoulders: 'hero_guardian_shoulders', back: 'hero_guardian_back', shoulderWeapon: 'gl_rocket_05', handWeapon: 'gl_heavy_flamer' } },
 ];
 function showTransit() {
   clearWorld();
@@ -1372,6 +1379,12 @@ const RANGE_CFG = {
   colossus:   { prop: 'target', kinds: ['rocket', 'flame'], label: 'Heavy rockets + flamer', interval: 1.55, rockets: 2, flame: 2.1 },
   duelist:    { prop: 'dummy', kinds: ['melee'], label: 'Chain blade + arm blade', interval: 0.9, dmg: 12, lunge: 0.95, strikes: 2, slash: '#ffd27a' },
   ripper:     { prop: 'dummy', kinds: ['melee'], label: 'Pincer claws', interval: 1.05, dmg: 28, lunge: 0.55, strikes: 1, slash: '#ffc46b', both: true },
+  skitter:    { prop: 'dummy', kinds: ['melee'], label: 'Leg kick', interval: 0.8, dmg: 18, lunge: 0.75, strikes: 1, slash: '#ffe6a8' },
+  springhare: { prop: 'dummy', kinds: ['melee'], label: 'Spring kick', interval: 0.85, dmg: 20, lunge: 0.8, strikes: 1, slash: '#ffd27a' },
+  scissorstep:{ prop: 'dummy', kinds: ['melee'], label: 'Scissor kick', interval: 0.9, dmg: 22, lunge: 0.85, strikes: 2, slash: '#ffc46b' },
+  pistonjack: { prop: 'dummy', kinds: ['melee'], label: 'Piston kick', interval: 0.85, dmg: 21, lunge: 0.7, strikes: 1, slash: '#ff9f1c' },
+  needlefoot: { prop: 'dummy', kinds: ['melee'], label: 'Needle kick', interval: 0.75, dmg: 16, lunge: 0.9, strikes: 1, slash: '#a8e6ff' },
+  blinkstep:  { prop: 'dummy', kinds: ['melee'], label: 'Double-joint kick', interval: 0.8, dmg: 19, lunge: 0.95, strikes: 2, slash: '#c9a8ff' },
 };
 const RANGE_MATS = {
   wood: new THREE.MeshStandardMaterial({ color: '#7a5b36', roughness: 0.82, metalness: 0.04 }),
@@ -1466,6 +1479,8 @@ function addPropFire(prop) {
 }
 // body-frame muzzle points for a weapon slot, taken from the assembled boxes
 function rangeMuzzles(mech, partId, both = false) {
+  const stored = mech.muzzles && mech.muzzles[partId];
+  if (stored && stored.length) return stored.map((p) => new THREE.Vector3(p.x, p.y, p.z));
   const bs = mech.boxes.filter((b) => b.part === partId);
   if (!bs.length) return [new THREE.Vector3(0, mech.mountY + 1.4, mech.radius * 0.45)];
   const pick = (list) => {
@@ -1651,7 +1666,7 @@ function flamePuff(f) {
 }
 function meleeStrike(f, s) {
   const prop = f.prop;
-  const slot = f.muzzles.hand ? 'hand' : 'arms';
+  const slot = f.muzzles.hand ? 'hand' : f.muzzles.arms ? 'arms' : 'legs';
   const contacts = f.rc.both ? [0, 1] : [0];
   for (const ci of contacts) {
     const off = contacts.length > 1 ? (ci ? -0.26 : 0.26) : (s ? -0.24 : 0.2);
@@ -1842,11 +1857,20 @@ function updateRange(dt) {
     }
   }
 }
-function showRange() {
+const RUNNER_CLASSES = [
+  { id: 'skitter', name: 'Skitter', role: 'Runner', note: 'Reverse-bent legs', walk: { speed: 1.35, turn: 1.3, stride: 0.9, lift: 1.1, drop: 0.9, bob: 1.2, roll: 1.25 }, spec: { legs: 'legs_runner_rev', torso: 'hero_scout_torso', shoulders: 'hero_scout_shoulders', back: 'hero_scout_back' } },
+  { id: 'springhare', name: 'Springhare', role: 'Runner', note: 'Extra-joint spring legs', walk: { speed: 1.3, turn: 1.2, stride: 0.95, lift: 1.15, drop: 0.85, bob: 1.15, roll: 1.2 }, spec: { legs: 'legs_runner_extra', torso: 'hero_brawler_torso', shoulders: 'hero_brawler_shoulders', back: 'hero_brawler_back' } },
+  { id: 'scissorstep', name: 'Scissorstep', role: 'Runner', note: 'Double-joint scissor legs', walk: { speed: 1.24, turn: 1.15, stride: 1.0, lift: 1.05, drop: 0.9, bob: 1.1, roll: 1.15 }, spec: { legs: 'legs_runner_both', torso: 'hero_duelist_torso', shoulders: 'hero_duelist_shoulders', back: 'hero_duelist_back' } },
+  { id: 'pistonjack', name: 'Pistonjack', role: 'Runner', note: 'Extra-joint piston legs', walk: { speed: 1.2, turn: 1.1, stride: 1.0, lift: 1.0, drop: 0.95, bob: 1.05, roll: 1.1 }, spec: { legs: 'legs_runner_extra', torso: 'hero_juggernaut_torso', shoulders: 'hero_juggernaut_shoulders', back: 'hero_juggernaut_back' } },
+  { id: 'needlefoot', name: 'Needlefoot', role: 'Runner', note: 'Reverse-bent needle legs', walk: { speed: 1.4, turn: 1.35, stride: 0.85, lift: 1.15, drop: 0.85, bob: 1.25, roll: 1.3 }, spec: { legs: 'legs_runner_rev', torso: 'hero_scout_torso', shoulders: 'hero_scout_shoulders', back: 'hero_scout_back' } },
+  { id: 'blinkstep', name: 'Blinkstep', role: 'Runner', note: 'Double-joint hopper legs', walk: { speed: 1.32, turn: 1.25, stride: 0.9, lift: 1.1, drop: 0.9, bob: 1.2, roll: 1.25 }, spec: { legs: 'legs_runner_both', torso: 'hero_brawler_torso', shoulders: 'hero_brawler_shoulders', back: 'hero_brawler_back' } },
+];
+
+function showRangeFor(classes, statusText) {
   clearWorld();
   range = { t: 0, fighters: [], props: [], fx: [] };
-  const n = MECH_CLASSES.length, laneGap = 6.9;
-  MECH_CLASSES.forEach((cls, i) => {
+  const n = classes.length, laneGap = 6.9;
+  classes.forEach((cls, i) => {
     const rc = RANGE_CFG[cls.id];
     const laneX = ((n - 1) / 2 - i) * laneGap;
     const mx = laneX - 1.0, px = mx + 2.0;
@@ -1860,10 +1884,11 @@ function showRange() {
     const prop = { kind: rc.prop, x: px, z: pz, group, hp: 100, maxHp: 100, wob: 0, wobV: 0, fall: 0, down: 0, burn: 0, scorches: [], fighter: null };
     addPropFire(prop);
     const muzzles = {};
-    const slotIds = { hand: cls.spec.handWeapon, shoulder: cls.spec.shoulderWeapon, arms: cls.spec.arms };
+    const slotIds = { hand: cls.spec.handWeapon, shoulder: cls.spec.shoulderWeapon, arms: cls.spec.arms, legs: cls.spec.legs };
     for (const [k, id] of Object.entries(slotIds)) {
       if (!id) continue;
       muzzles[k] = rangeMuzzles(mech, id, k === 'arms' && rc.both).map((p) => {
+        if (k === 'legs') return { arm: null, pt: p };
         if (w.simian) {
           const side = p.x < 0 ? -1 : 1, e = w.rig.elbow;
           return { sim: side, pt: p.clone().sub(new THREE.Vector3(side * e.x, e.y, e.z)) };
@@ -1885,12 +1910,20 @@ function showRange() {
     new THREE.Vector3(-31, 0, -5), new THREE.Vector3(-31, 9.0, 10),
     new THREE.Vector3(31, 9.0, -5), new THREE.Vector3(31, 0, 10),
   ], new THREE.Vector3(0.26, 0.42, -0.87), 0.92);
-  document.getElementById('status').innerHTML = 'Training range · live fire<br>4 straw dummies for melee · 4 bullseye targets for guns and rockets';
+  document.getElementById('status').innerHTML = statusText;
   document.getElementById('legend').style.display = 'none';
   setActive('range');
 }
 
-// ---- 1v1 arena (default view): two classes spawn, walk in and fight ----
+function showRange() {
+  showRangeFor(MECH_CLASSES, 'Training range · live fire<br>4 straw dummies for melee · 4 bullseye targets for guns and rockets');
+}
+
+function showRunnerRange() {
+  showRangeFor(RUNNER_CLASSES, 'Light runners · live fire<br>leg arms kick and strike the dummy');
+  setActive('runners');
+}
+
 const ARENA_PAIRS = [
   ['duelist', 'guardian'], ['colossus', 'scout'], ['juggernaut', 'brawler'], ['support', 'duelist'],
   ['scout', 'guardian'], ['brawler', 'colossus'], ['guardian', 'support'], ['duelist', 'juggernaut'],
@@ -2143,6 +2176,7 @@ makeButton('Mech classes', 'classes', showClasses);
 makeButton('Dismount mode', 'dismount', showDismount);
 makeButton('Transit', 'transit', showTransit);
 makeButton('Training range', 'range', showRange);
+makeButton('Light runners', 'runners', showRunnerRange);
 makeButton('Simian', 'simian', showSimian);
 makeButton('Kit demo', 'demo', showDemo);
 
@@ -2155,6 +2189,7 @@ else if (startKey === 'dismount') showDismount();
 else if (startKey === 'simian') showSimian();
 else if (startKey === 'transit') showTransit();
 else if (startKey === 'range') showRange();
+else if (startKey === 'runners') showRunnerRange();
 else if (startKey === 'demo') showDemo();
 else if (startKey === 'arena') startArena();
 else if (startKey.startsWith('g:') && KIT_GROUPS.some((g) => `g:${g.id}` === startKey)) showGallery(startKey.slice(2));
