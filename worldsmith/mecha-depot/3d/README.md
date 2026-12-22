@@ -9,7 +9,7 @@ The files here are kept for reference. Do not build new work from this level.
 ## Contents
 
 - `ironhold-mecha-depot-hubspoke.glb`, `renders/`: pass 1 blockout (unchanged).
-- `ironhold-mecha-depot-hubspoke-v2.glb`, `renders-v2/`: current level, 9 m doors and halls, procedural textures and atlases, 3 materials, quantized mesh attributes, about 3.9 MB.
+- `ironhold-mecha-depot-hubspoke-v2.glb`, `renders-v2/`: current level, 9 m doors and halls, procedural textures and atlases, 3 materials, quantized mesh attributes, 135,540 vertices, 67,770 triangles, about 4.6 MB (4,643,152 bytes). Mechs come from the component kit (`mech-components.mjs`).
 - `hubspoke-gameplay.json`: collision shapes, walkable graph, door clearance and mech sizes, written by the builder.
 - `PIPELINE.md`: passes, commands, texture tile sizes, atlas layout and gameplay export format.
 

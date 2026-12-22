@@ -5,6 +5,7 @@ import { Bag } from './yard3d-geom.mjs';
 import { writeSceneGlb } from './ring-glb.mjs';
 import { makeTextures } from './ring-textures.mjs';
 import { EMIS, atlasUV, buildTexAtlas, buildEmissiveAtlas, emissiveSwatch } from './ring-atlas.mjs';
+import { MECH_ROSTER, assembleMech } from './mech-components.mjs';
 
 /* Build the IRONHOLD MECHA DEPOT ring level from the layout of record
    (worldsmith/mecha-depot/layout/ironhold-floorplan-topdown.png), in metres,
@@ -118,7 +119,6 @@ const BAND_Y0 = 0.05, BAND_Y1 = 2.6; // vertical band a walking body occupies
 const r2 = (v) => Math.round(v * 100) / 100;
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const inBand = (a, b) => a < BAND_Y1 && b > BAND_Y0;
-let mechCap = null;
 const rawBagBox = Bag.prototype.box;
 Bag.prototype.box = function (x0, y0, z0, x1, y1, z1) {
   if (x1 > x0 && y1 > y0 && z1 > z0 && COL_BAGS.has(this._name) && inBand(y0, y1)) {
@@ -181,7 +181,6 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 // oriented box, y0 = bottom, rot turns local +x toward (cos rot, sin rot) in (x, z)
 function obox(bag, cx, y0, cz, w, h, d, rot = 0) {
   if (COL_BAGS.has(bag._name) && inBand(y0, y0 + h)) COL.obbs.push({ x: r2(cx), z: r2(cz), w: r2(w), d: r2(d), rot: r3(rot), y0: r2(y0), y1: r2(y0 + h) });
-  if (mechCap && bag._name && bag._name.startsWith('mech_')) mechCap.push({ cx, cz, w, h, d, rot, y0 });
   const c = Math.cos(rot), s = Math.sin(rot);
   const hx = w / 2, hz = d / 2;
   const local = [
@@ -377,91 +376,45 @@ function floorSign(num, cx, cz, signs, y = 0.045) {
 
 // ------------------------------------------------------------------ props ---
 function faceRot(px, pz, tx, tz) { return Math.atan2(px - tx, -(pz - tz)); }
-const MECH_SCALE = 0.86; // tallest frame 5.02 m fits under the 5.3 m door headers (see ring-collision.json)
-function mech(x, z, rot, scale, opts = {}) {
-  scale *= MECH_SCALE;
-  const cap = []; mechCap = cap;
-  const main = opts.main || 'mech_steel';
-  const dark = opts.dark || 'mech_dark';
-  const accent = opts.accent || 'mech_frame';
-  const bulk = opts.bulk ?? 1;
-  const spread = (opts.legSpread ?? 1) * bulk;
+const DOOR_HEADER_Y = 5.3; // underside of every door header in the level
+const MECH_DOOR_MARGIN = 0.25; // keep the tallest mech this far under a door header
+
+// Component-kit mech: assembleMech gives box and cylinder parts in the kit
+// frame (legs on the ground, +z front). The level draws them into its material
+// bags, and the requested height is reduced if needed to fit under maxTop
+// (the arena door header, or a display case lid).
+function mech(x, z, rot, height, opts = {}) {
+  const spec = typeof opts.spec === 'string' ? MECH_ROSTER[opts.spec] : (opts.spec || MECH_ROSTER[opts.key]);
+  if (!spec) throw new Error(`no kit spec for mech key ${opts.key || opts.spec}`);
+  const kit = assembleMech(spec);
+  const baseY = opts.baseY || 0;
+  const maxTop = opts.maxTop ?? DOOR_HEADER_Y - MECH_DOOR_MARGIN;
+  const scale = Math.min(height, Math.max(0.1, maxTop - baseY)) / kit.height;
   const c = Math.cos(rot), s = Math.sin(rot);
-  const P = (bag, lx, y, lz, w, h, d, yaw = 0) => {
-    const wx = x + (lx * c - lz * s) * scale;
-    const wz = z + (lx * s + lz * c) * scale;
-    obox(B(bag), wx, y * scale + (opts.baseY || 0), wz, w * scale, h * scale, d * scale, rot + yaw);
-  };
-  const hasLegs = opts.legs !== false;
-  if (hasLegs) {
-    for (const side of [-1, 1]) {
-      const lx = side * 0.95 * spread;
-      P(dark, lx, 0, 0.18, 1.28 * bulk, 0.4, 1.95);
-      P(main, lx, 0, 0.95, 1.1 * bulk, 0.18, 0.5);
-      P(dark, lx, 0.4, 0.02, 0.8 * bulk, 1.2, 0.95);
-      P(main, lx, 1.0, 0.04, 0.86 * bulk, 0.55, 0.98);
-      P(accent, lx, 1.57, 0.05, 0.78 * bulk, 0.26, 0.9);
-      P(main, lx, 1.85, -0.04, 0.95 * bulk, 1.08, 1.02);
-      P(dark, lx, 2.55, -0.04, 0.75 * bulk, 0.42, 0.9);
-      P(dark, lx, 2.9, -0.02, 0.65 * bulk, 0.22, 0.86);
-    }
-    P(main, 0, 3.06, 0.25, 2.15 * bulk, 0.45, 0.62);
-    for (const side of [-1, 1]) P(dark, side * 1.18 * bulk, 2.75, 0.05, 0.28, 0.75, 0.95);
-  }
-  const hipY = hasLegs ? 3.28 : 0.6;
-  P(dark, 0, hipY, 0, 2.25 * bulk, 0.55, 1.2);
-  P(main, 0, hipY + 0.5, 0, 2.65 * bulk, 1.55, 1.65);
-  P(dark, 0, hipY + 0.95, 0.86 * bulk, 1.7 * bulk, 0.5, 0.16);
-  P('glass', 0, hipY + 0.86, 0.9 * bulk, 0.95 * bulk, 0.34, 0.1);
-  P(accent, 0, hipY + 0.68, 0.92 * bulk, 0.72, 0.2, 0.12);
-  for (const side of [-1, 1]) P(dark, side * 0.78 * bulk, hipY + 0.56, 0.88 * bulk, 0.34, 0.55, 0.14);
-  P(dark, 0, hipY + 0.65, -0.9 * bulk, 2.0 * bulk, 1.35, 0.6);
-  for (const side of [-1, 1]) {
-    P(dark, side * 0.65 * bulk, hipY + 1.95, -0.95 * bulk, 0.38, 0.85, 0.42);
-    P(accent, side * 0.65 * bulk, hipY + 2.55, -0.95 * bulk, 0.28, 0.22, 0.34);
-  }
-  if (opts.head !== false) {
-    P(dark, 0, hipY + 2.02, 0.02, 0.55, 0.22, 0.55);
-    P(main, 0, hipY + 2.1, 0.05, 0.88, 0.68, 0.86);
-    P('screen', 0, hipY + 2.38, 0.48, 0.55, 0.18, 0.08);
-    P(dark, 0.3, hipY + 2.7, -0.12, 0.08, 0.44, 0.08);
-    if (opts.sensorPod) {
-      P(dark, 0.45, hipY + 2.55, 0.1, 0.45, 0.35, 0.55);
-      P(accent, 0.45, hipY + 2.72, 0.3, 0.22, 0.18, 0.22);
-    }
-    if (opts.crown) P(accent, 0, hipY + 2.78, 0.0, 0.5, 0.14, 0.5);
-  }
-  if (opts.arms !== false) {
-    for (const side of [-1, 1]) {
-      const hasArm = side < 0 ? opts.leftArm !== false : opts.rightArm !== false;
-      if (!hasArm) continue;
-      P(main, side * 1.78 * bulk, hipY + 1.32, 0, 1.05 * bulk, 0.78, 1.42);
-      P(accent, side * 1.82 * bulk, hipY + 1.78, 0.02, 0.72 * bulk, 0.16, 1.1);
-      P(dark, side * 1.68 * bulk, hipY + 0.78, 0.02, 0.28, 0.6, 0.45);
-      P(main, side * 1.68 * bulk, hipY + 0.18, 0.02, 0.58 * bulk, 1.25, 0.7);
-      P(dark, side * 1.68 * bulk, hipY - 0.2, 0.02, 0.68 * bulk, 0.34, 0.78);
-      P(main, side * 1.68 * bulk, hipY - 1.18, 0.12, 0.64 * bulk, 1.0, 0.82);
-      P(dark, side * 1.68 * bulk, hipY - 1.55, 0.28, 0.52 * bulk, 0.36, 0.62);
-    }
-  }
-  if (opts.cannon) { P('metal_dark', 1.95 * bulk, hipY + 0.72, 0.55, 0.44, 0.44, 1.7); P('metal', 1.95 * bulk, hipY + 0.82, 1.5, 0.22, 0.22, 0.75); }
-  if (opts.lance) { P('metal_dark', 1.95 * bulk, hipY + 1.55, 0.4, 0.25, 0.25, 3.0); P(accent, 1.95 * bulk, hipY + 1.62, 2.0, 0.16, 0.16, 0.75); }
-  if (opts.shield) { P(accent, -2.16 * bulk, hipY + 0.1, 0.42, 0.3, 1.65, 1.4); P(dark, -2.32 * bulk, hipY + 0.45, 0.42, 0.08, 0.55, 0.75); }
-  if (opts.hammer) { P('metal_dark', 1.9 * bulk, hipY - 1.1, 0.6, 0.55, 0.55, 1.35); P('mech_hazard', 1.9 * bulk, hipY - 1.32, 2.1, 1.05, 1.2, 0.8); }
-  if (opts.damaged) { P('spark', -1.95 * bulk, hipY + 0.35, 0.3, 0.18, 0.18, 0.18); P(dark, 1.1, hipY + 0.2, 0.9, 0.5, 0.3, 0.35); }
-  mechCap = null;
   let maxR = 0, maxY = 0;
-  for (const p of cap) {
-    const c = Math.cos(p.rot), s = Math.sin(p.rot);
-    for (const lx of [-p.w / 2, p.w / 2]) for (const lz of [-p.d / 2, p.d / 2]) {
-      const wx = p.cx + lx * c - lz * s, wz = p.cz + lx * s + lz * c;
-      const rr = Math.hypot(wx - x, wz - z);
+  for (const b of kit.boxes) {
+    const wx = x + (b.x * c - b.z * s) * scale;
+    const wz = z + (b.x * s + b.z * c) * scale;
+    obox(B(b.mat), wx, b.y * scale + baseY, wz, b.w * scale, b.h * scale, b.d * scale, rot + b.yaw);
+    // turning radius to the far box corners
+    const bc = Math.cos(b.yaw), bs = Math.sin(b.yaw);
+    for (const lx of [-b.w / 2, b.w / 2]) for (const lz of [-b.d / 2, b.d / 2]) {
+      const rr = Math.hypot((b.x + lx * bc - lz * bs) * scale, (b.z + lx * bs + lz * bc) * scale);
       if (rr > maxR) maxR = rr;
     }
-    if (p.y0 + p.h > maxY) maxY = p.y0 + p.h;
+    if ((b.y + b.h) * scale + baseY > maxY) maxY = (b.y + b.h) * scale + baseY;
   }
-  COL.mechs.push({ key: opts.key || 'mech', x: r2(x), z: r2(z), height: r2(maxY), radius: r2(maxR), parts: cap.length });
+  for (const k of kit.cyls) {
+    const wx = x + (k.x * c - k.z * s) * scale;
+    const wz = z + (k.x * s + k.z * c) * scale;
+    solidCyl(B(k.mat), wx, wz, k.r * scale, k.y0 * scale + baseY, k.y1 * scale + baseY, k.segs || 16);
+    const rr = (Math.hypot(k.x, k.z) + k.r) * scale;
+    if (rr > maxR) maxR = rr;
+    if (k.y1 * scale + baseY > maxY) maxY = k.y1 * scale + baseY;
+  }
+  COL.mechs.push({ key: opts.key || 'mech', x: r2(x), z: r2(z), height: r2(maxY), radius: r2(maxR), parts: kit.parts.length });
 }
+
 
 function targetDummy(x, z, rot = 0, accent = 'hazard') {
   solidCyl(B('metal_dark'), x, z, 0.55, 0, 0.16, 14);
@@ -878,28 +831,24 @@ function buildRing() {
 function buildPit() {
   // champion and challenger face off across THE PIT
   const c = [-3.3, 0.2], x = [3.3, -0.2];
-  mech(c[0], c[1], faceRot(c[0], c[1], 0, 0), 0.8, {
-    main: 'mech_steel', dark: 'mech_dark', accent: 'trim_1', bulk: 1.06, cannon: true, lance: true, crown: true, baseY: -0.9,
-  });
-  mech(x[0], x[1], faceRot(x[0], x[1], 0, 0), 0.78, {
-    main: 'mech_red', dark: 'mech_dark', accent: 'mech_hazard', bulk: 1.0, shield: true, hammer: true, baseY: -0.9,
-  });
+  mech(c[0], c[1], faceRot(c[0], c[1], 0, 0), 4.7, { key: 'champion', spec: 'champion', baseY: -0.9 });
+  mech(x[0], x[1], faceRot(x[0], x[1], 0, 0), 4.4, { key: 'challenger', spec: 'challenger', baseY: -0.9 });
   placeNameplate('champion', -3.3, 2.3, 2.0, -0.875);
   placeNameplate('challenger', 3.3, 2.3, 2.0, -0.875);
 }
 
 function buildBays() {
   const P = (aDeg, r) => [r * Math.cos(rad(aDeg)), r * Math.sin(rad(aDeg))];
-  const bayMech = (aDeg, scale, opts, key, nameW = 2.25) => {
+  const bayMech = (aDeg, height, key, nameW = 2.25) => {
     const [mx, mz] = P(aDeg, 13.0);
-    mech(mx, mz, faceRot(mx, mz, 0, 0), scale, opts);
+    mech(mx, mz, faceRot(mx, mz, 0, 0), height, { key, spec: key });
     const [nx, nz] = P(aDeg, 15.6);
     placeNameplate(key, nx, nz, nameW);
   };
-  bayMech(0, 0.86, { main: 'mech_light', dark: 'mech_dark', accent: 'mech_blue', bulk: 1.0, cannon: true, crown: true }, 'vanguard');
-  bayMech(45, 0.84, { main: 'mech_light', dark: 'mech_dark', accent: 'trim_1', bulk: 1.12, shield: true }, 'bulwark');
-  bayMech(135, 0.87, { main: 'mech_steel', dark: 'mech_dark', accent: 'mech_hazard', bulk: 1.14, cannon: true, shield: true, crown: true }, 'ironclad');
-  bayMech(225, 0.82, { main: 'mech_steel', dark: 'mech_dark', accent: 'mech_blue', bulk: 0.88, sensorPod: true, leftArm: true, rightArm: true }, 'specter');
+  bayMech(0, 4.6, 'vanguard');
+  bayMech(45, 4.4, 'bulwark');
+  bayMech(135, 4.6, 'ironclad');
+  bayMech(225, 4.0, 'specter');
 
   // bay 315 (NE): TX-9 twin rail lance display
   {
@@ -988,12 +937,12 @@ function buildArenaDoors() {
 }
 
 // ------------------------------------------------------------- left wing ---
-function glassCase(z, opts, scale, key) {
+function glassCase(z, spec, height, plateKey) {
   const x = -47.6;
   solidCyl(B('metal_dark'), x, z, 2.5, 0, 0.32, 28);
   solidCyl(B('trim_4'), x, z, 2.3, 0.32, 0.4, 28);
   ringUp(B('trim_4'), x, z, 2.72, 2.95, 0.022, 36);
-  mech(x, z, -Math.PI / 2, scale, { ...opts, baseY: 0.4 });
+  mech(x, z, -Math.PI / 2, height, { key: spec, spec, baseY: 0.4, maxTop: 4.92 });
   // glass on three sides, open toward the aisle (east)
   B('glass').box(x - 2.25, 0.4, z - 2.25, x - 2.12, 5.0, z + 2.25);
   B('glass').box(x - 2.12, 0.4, z - 2.25, x + 1.9, 5.0, z - 2.12);
@@ -1006,17 +955,17 @@ function glassCase(z, opts, scale, key) {
   B('metal_dark').box(x - 2.25, 5.0, z + 2.12, x + 2.25, 5.15, z + 2.25);
   B('metal_dark').box(x - 2.25, 5.0, z - 2.12, x - 2.12, 5.15, z + 2.12);
   B('lamp').box(x - 1.9, 4.92, z - 0.12, x + 1.9, 5.0, z + 0.12);
-  if (key) placeNameplate(key, -44.6, z, 2.4);
+  if (plateKey) placeNameplate(plateKey, -44.6, z, 2.4);
 }
 
 function buildGallery() {
   // six display cases along the west side of the hall
-  glassCase(-23.2, { main: 'mech_light', dark: 'mech_dark', accent: 'mech_blue', bulk: 1.0, cannon: true, crown: true }, 0.68, 'vanguard');
-  glassCase(-13.9, { main: 'mech_steel', dark: 'mech_dark', accent: 'mech_blue', bulk: 0.88, sensorPod: true, leftArm: true, rightArm: true }, 0.68, 'specter');
-  glassCase(-4.6, { main: 'mech_light', dark: 'mech_dark', accent: 'trim_1', bulk: 1.12, shield: true }, 0.64, 'bulwark');
-  glassCase(4.6, { main: 'mech_steel', dark: 'mech_dark', accent: 'mech_hazard', bulk: 1.14, cannon: true, shield: true, crown: true }, 0.66, 'ironclad');
-  glassCase(13.9, { main: 'mech_frame', dark: 'mech_dark', accent: 'trim_5', bulk: 0.95, sensorPod: true, leftArm: true, rightArm: true }, 0.68, null);
-  glassCase(23.2, { main: 'mech_frame', dark: 'mech_dark', accent: 'trim_10', arms: false, head: false }, 0.7, null);
+  glassCase(-23.2, 'vanguard', 4.2, 'vanguard');
+  glassCase(-13.9, 'specter', 4.1, 'specter');
+  glassCase(-4.6, 'bulwark', 4.3, 'bulwark');
+  glassCase(4.6, 'ironclad', 4.35, 'ironclad');
+  glassCase(13.9, 'display', 4.2, null);
+  glassCase(23.2, 'stripped', 3.9, null);
   // storage shelves and crates along the far-left wall
   shelfUnit(-51.9, -12.0, Math.PI / 2, 7.0, 1.35, 4.4, 3, 'crate');
   shelfUnit(-51.9, 13.0, Math.PI / 2, 7.0, 1.35, 4.4, 3, 'crate_metal');
@@ -1044,19 +993,13 @@ function buildConstruction() {
   const gx = -30.0, gz = -20.6;
   gantry(gx, gz, 7.2, 7.2, 4.9, 'hazard');
   base(gx, gz, 2.0, 'chimera', 5);
-  mech(gx, gz, faceRot(gx, gz, -28, -9), 0.88, {
-    main: 'mech_dark', dark: 'mech_frame', accent: 'trim_5', bulk: 1.05, cannon: true, head: false, sensorPod: true, baseY: 0.36,
-  });
+  mech(gx, gz, faceRot(gx, gz, -28, -9), 4.45, { key: 'chimera', spec: 'chimera', baseY: 0.36 });
   // COLOSSUS FRAME
   base(-24.9, -18.9, 2.3, 'colossus', 5);
-  mech(-24.9, -18.9, faceRot(-24.9, -18.9, -28, -9), 0.84, {
-    main: 'mech_frame', dark: 'mech_dark', accent: 'trim_6', bulk: 1.14, shield: true, crown: true, baseY: 0.36,
-  });
+  mech(-24.9, -18.9, faceRot(-24.9, -18.9, -28, -9), 4.6, { key: 'colossus', spec: 'colossus', baseY: 0.36 });
   // PHANTOM STEALTH UNIT
   base(-30.2, -12.4, 1.9, 'phantom', 5);
-  mech(-30.2, -12.4, faceRot(-30.2, -12.4, -28, -9), 0.82, {
-    main: 'mech_dark', dark: 'mech_dark', accent: 'trim_5', bulk: 0.86, lance: true, arms: false, sensorPod: true, baseY: 0.36,
-  });
+  mech(-30.2, -12.4, faceRot(-30.2, -12.4, -28, -9), 4.2, { key: 'phantom', spec: 'phantom', baseY: 0.36 });
   // parts, benches and crates
   shelfUnit(-34.0, -10.2, Math.PI / 2, 5.8, 1.2, 3.8, 3, 'crate_metal');
   crateStack(-23.4, -24.8, 0.0, 2, 1, 2, 1.05);
@@ -1073,14 +1016,12 @@ function buildConstruction() {
 function buildMaintenance() {
   const gx = -29.8, gz = 16.2;
   gantry(gx, gz, 7.2, 7.2, 4.9, 'hazard');
-  mech(gx, gz, faceRot(gx, gz, -27, 9), 0.88, {
-    main: 'mech_steel', dark: 'mech_dark', accent: 'trim_6', bulk: 1.06, cannon: true, damaged: true,
-  });
+  mech(gx, gz, faceRot(gx, gz, -27, 9), 4.4, { key: 'hammermill', spec: 'hammermill' });
   placeNameplate('hammermill', gx, gz + 3.9, 2.2);
   // stripped hull on a cradle
   solidCyl(B('metal_dark'), -30.4, 22.6, 1.9, 0, 0.28, 22);
   solidCyl(B('trim_6'), -30.4, 22.6, 1.74, 0.28, 0.35, 22);
-  mech(-30.4, 22.6, 0.5, 0.78, { main: 'mech_frame', dark: 'mech_dark', accent: 'trim_10', arms: false, head: false, baseY: 0.28 });
+  mech(-30.4, 22.6, 0.5, 3.5, { key: 'stripped', spec: 'stripped', baseY: 0.28 });
   placeNameplate('stripped', -30.4, 24.35, 2.0);
   // solvent drums, crates, shelf, tool cart, sparks
   for (const [ox, oz] of [[0, 0], [1.15, 0.25], [0.4, 1.2]]) {
@@ -1113,8 +1054,8 @@ function buildStaging() {
   crane(35.0, -23.2, 1.48, 9.5, 'hazard');
   crane(42.5, -22.2, 1.92, 9.5, 'hazard');
   // staged frames waiting for the practice lane
-  mech(31.2, -10.6, 0.05, 0.86, { main: 'mech_steel', dark: 'mech_dark', accent: 'mech_hazard', bulk: 1.02, cannon: true });
-  mech(41.4, -10.6, -0.05, 0.84, { main: 'mech_light', dark: 'mech_dark', accent: 'mech_blue', bulk: 1.0, shield: true });
+  mech(31.2, -10.6, 0.05, 4.6, { key: 'stagedA', spec: 'sawfiend' });
+  mech(41.4, -10.6, -0.05, 4.5, { key: 'stagedB', spec: 'firestorm' });
   // containers and crates along the north wall
   obox(B('crate_metal'), 32.4, 0, -27.6, 5.2, 2.4, 2.2, 0);
   obox(B('hazard'), 32.4, 2.4, -27.6, 5.24, 0.14, 2.26, 0);
@@ -1142,7 +1083,7 @@ function buildPracticeLane() {
   targetDummy(51.7, 0, Math.PI / 2, 'trim_8');
   targetDummy(51.7, 2.8, Math.PI / 2, 'trim_8');
   const tx = 42.4, tz = 0;
-  mech(tx, tz, -Math.PI / 2, 0.8, { main: 'mech_frame', dark: 'mech_dark', accent: 'trim_8', bulk: 0.95, sensorPod: true, leftArm: true, rightArm: true });
+  mech(tx, tz, -Math.PI / 2, 4.3, { key: 'training', spec: 'training' });
   placeNameplate('training', tx, tz + 2.25, 2.0);
   crateStack(22.6, -3.8, 0.15, 1, 1, 1, 0.95);
   crateStack(53.6, -3.7, 0.1, 1, 2, 2, 1.1);
@@ -1431,7 +1372,6 @@ function computeTangents(m, verts, idx) {
 
 // ---------------------------------------------------- collision export (pass 4) ---
 function writeCollision() {
-  const DOOR_HEADER_Y = 5.3; // addPortal headY
   const mechs = COL.mechs;
   const mechMaxHeight = Math.max(...mechs.map((m) => m.height));
   const mechMaxWidth = Math.max(...mechs.map((m) => 2 * m.radius));

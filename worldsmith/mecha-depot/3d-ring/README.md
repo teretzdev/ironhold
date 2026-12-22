@@ -6,7 +6,7 @@ THE PIT sits at the centre, ringed by eight bays and the belt transport. The gal
 
 ## Contents
 
-- `ironhold-mecha-depot-ring.glb` — the model, in metres, Y-up: 108,632 vertices, 54,316 triangles, 4 materials, about 4.0 MB (4,031,440 bytes).
+- `ironhold-mecha-depot-ring.glb` — the model, in metres, Y-up: 151,328 vertices, 75,664 triangles, 4 materials, about 5.5 MB (5,459,504 bytes).
 - `ring-collision.json` — collision shapes, mech sizes and door-header clearance for gameplay.
 - `renders/` — 1600x1000 stills: `topdown`, `overview`, `overview2`, `eye-pit`, `eye-ring`, `eye-gallery`, `eye-construction`, `eye-maintenance`, `eye-staging`, `eye-practice`, `eye-armory`, `eye-warehouse`. `manifest.json` lists them.
 
@@ -18,6 +18,7 @@ THE PIT sits at the centre, ringed by eight bays and the belt transport. The gal
 | 4 | Normal and roughness maps for the six textures, surface atlas and emissive atlas, 71 materials merged to 4 draw calls, per-vertex tangents, collision export, viewer camera buttons, load bar and texture switch, softer fill lights |
 | 5 | Smaller GLB: base, normal and roughness atlases embedded as JPEG (quality 90, 4:4:4) while the emissive atlas stays PNG, `COLOR_0` stored as normalized bytes, 16-bit indices. Size drops from 10.8 MB to 5.5 MB; renders stay the same |
 | 6 | Quantized mesh attributes (`KHR_mesh_quantization`: normalized 16-bit positions, 8-bit normals and tangents) and the shared viewer module with walk-through, labels, orbit, maps, quality panel, collision overlay and deep links. Size drops from 5.5 MB to 4.0 MB |
+| 7 | Mechs rebuilt from the component kit (`mech-components.mjs`, `mech-part-helpers.mjs`, `mech-parts-*.mjs`): each mech is a `MECH_ROSTER` spec assembled by `assembleMech`, and the `mech()` helper scales it under its height limit. The kit page `mech-kit.html` shows the 8 mech classes walking and fighting. Size grows from 4.0 MB to 5.5 MB (5,459,504 bytes), 151,328 vertices, 75,664 triangles. The kit now has 367 parts (27 hero, 4 Simian), 17 `MECH_ROSTER` specs (including `simian`), and 14 kit samples |
 
 ## Materials
 
@@ -40,6 +41,8 @@ Base textures and colours are stored as per-vertex colour (`COLOR_0`, normalized
 | `clearance` | Tallest and widest mech, height margin, `mechsPassDoorHeaders` |
 | `mechs` | Every mech: centre, height, max radius, width (turning circle), part count |
 | `collision` | Blockers that cross the walking band y = 0.05..2.6 m: axis-aligned boxes, oriented boxes (OBBs), cylinders, round-wall arcs. Overhead parts (headers, trusses, lights) are left out |
+
+Current export: 20 mechs. Tallest mech 4.96 m (0.34 m margin under the 5.3 m door headers); widest mech 7.12 m (full turning circle).
 
 Walkable areas and room-to-room links are not exported; the areas are hand-built, so use the wall and portal collision shapes to place them.
 

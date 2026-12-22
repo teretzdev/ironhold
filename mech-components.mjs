@@ -1271,3 +1271,22 @@ export function assembleMech(spec) {
   }
   return { boxes, cyls, parts, height: r2(height), radius: r2(radius), mountY, muzzles: mechMuzzles };
 }
+
+// Light runners: mech classes and range attack settings.
+export const RUNNER_CLASSES = [
+  { id: 'skitter', name: 'Skitter', role: 'Runner', note: 'Reverse-bent legs', walk: { speed: 1.35, turn: 1.3, stride: 0.9, lift: 1.1, drop: 0.9, bob: 1.2, roll: 1.25 }, spec: { legs: 'legs_runner_rev', torso: 'hero_scout_torso', shoulders: 'hero_scout_shoulders', back: 'hero_scout_back' } },
+  { id: 'springhare', name: 'Springhare', role: 'Runner', note: 'Extra-joint spring legs', walk: { speed: 1.3, turn: 1.2, stride: 0.95, lift: 1.15, drop: 0.85, bob: 1.15, roll: 1.2 }, spec: { legs: 'legs_runner_extra', torso: 'hero_brawler_torso', shoulders: 'hero_brawler_shoulders', back: 'hero_brawler_back' } },
+  { id: 'scissorstep', name: 'Scissorstep', role: 'Runner', note: 'Double-joint scissor legs', walk: { speed: 1.24, turn: 1.15, stride: 1.0, lift: 1.05, drop: 0.9, bob: 1.1, roll: 1.15 }, spec: { legs: 'legs_runner_both', torso: 'hero_duelist_torso', shoulders: 'hero_duelist_shoulders', back: 'hero_duelist_back' } },
+  { id: 'pistonjack', name: 'Pistonjack', role: 'Runner', note: 'Extra-joint piston legs', walk: { speed: 1.2, turn: 1.1, stride: 1.0, lift: 1.0, drop: 0.95, bob: 1.05, roll: 1.1 }, spec: { legs: 'legs_runner_extra', torso: 'hero_juggernaut_torso', shoulders: 'hero_juggernaut_shoulders', back: 'hero_juggernaut_back' } },
+  { id: 'needlefoot', name: 'Needlefoot', role: 'Runner', note: 'Reverse-bent needle legs', walk: { speed: 1.4, turn: 1.35, stride: 0.85, lift: 1.15, drop: 0.85, bob: 1.25, roll: 1.3 }, spec: { legs: 'legs_runner_rev', torso: 'hero_scout_torso', shoulders: 'hero_scout_shoulders', back: 'hero_scout_back' } },
+  { id: 'blinkstep', name: 'Blinkstep', role: 'Runner', note: 'Double-joint hopper legs', walk: { speed: 1.32, turn: 1.25, stride: 0.9, lift: 1.1, drop: 0.9, bob: 1.2, roll: 1.25 }, spec: { legs: 'legs_runner_both', torso: 'hero_brawler_torso', shoulders: 'hero_brawler_shoulders', back: 'hero_brawler_back' } },
+];
+
+export const RUNNER_RANGE = {
+  skitter: { prop: 'dummy', kinds: ['melee'], label: 'Leg kick', interval: 0.8, dmg: 18, lunge: 0.75, strikes: 1, slash: '#ffe6a8' },
+  springhare: { prop: 'dummy', kinds: ['melee'], label: 'Spring kick', interval: 0.85, dmg: 20, lunge: 0.8, strikes: 1, slash: '#ffd27a' },
+  scissorstep: { prop: 'dummy', kinds: ['melee'], label: 'Scissor kick', interval: 0.9, dmg: 22, lunge: 0.85, strikes: 2, slash: '#ffc46b' },
+  pistonjack: { prop: 'dummy', kinds: ['melee'], label: 'Piston kick', interval: 0.85, dmg: 21, lunge: 0.7, strikes: 1, slash: '#ff9f1c' },
+  needlefoot: { prop: 'dummy', kinds: ['melee'], label: 'Needle kick', interval: 0.75, dmg: 16, lunge: 0.9, strikes: 1, slash: '#a8e6ff' },
+  blinkstep: { prop: 'dummy', kinds: ['melee'], label: 'Double-joint kick', interval: 0.8, dmg: 19, lunge: 0.95, strikes: 2, slash: '#c9a8ff' },
+};

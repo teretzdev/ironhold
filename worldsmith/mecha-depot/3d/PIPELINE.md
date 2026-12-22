@@ -12,6 +12,7 @@ This level follows map 52 (hub-and-spoke). That layout is **superseded and not c
 | 4 | Normal and roughness maps, texture atlases, 61 materials merged to 3 draw calls, per-vertex tangents, gameplay export, viewer controls, more lights | atlases, `hubspoke-gameplay.json`, new `renders-v2/` |
 | 5 | Smaller GLB: JPEG for the base, normal and roughness atlases (PNG for the flat emissive atlas), normalized byte `COLOR_0`, 16-bit indices | GLB drops from 10.7 MB to 5.3 MB; renders unchanged |
 | 6 | Quantized mesh attributes (`KHR_mesh_quantization`: normalized 16-bit positions, 8-bit normals and tangents) and the shared viewer module with walk-through, labels, orbit, maps, quality panel, collision overlay and deep links | GLB drops from 5.3 MB to 3.9 MB; `hubspoke-glb.mjs` now re-exports `ring-glb.mjs` |
+| 7 | Mechs rebuilt from the component kit (repo root: `mech-components.mjs`, `mech-part-helpers.mjs`, `mech-parts-*.mjs`): each mech is a `MECH_ROSTER` spec assembled by `assembleMech`, and the `mech()` helper scales it under its height limit. The kit page `mech-kit.html` shows the 8 mech classes | GLB grows from 3.9 MB to 4.6 MB (4,643,152 bytes), 135,540 vertices, 67,770 triangles; rebuilt `hubspoke-gameplay.json`, `renders-v2/` |
 
 ## Files
 
@@ -23,6 +24,7 @@ This level follows map 52 (hub-and-spoke). That layout is **superseded and not c
 | `hubspoke-atlas.mjs` | Packs the surface atlas (base, normal, rough) and the emissive atlas |
 | `build-hubspoke-3d.mjs` | Builds geometry, colliders, atlases, the GLB and the gameplay JSON |
 | `hubspoke-glb.mjs` | GLB writer: textures, vertex colours, tangents |
+| `mech-components.mjs`, `mech-part-helpers.mjs`, `mech-parts-*.mjs`, `mech-parts-heroes.mjs`, `mech-parts-simian.mjs`, `mech-kit.html` (repo root) | Shared component kit: 367 parts (including 27 hero class parts and 4 Simian parts), 17 `MECH_ROSTER` specs (including `simian`), 14 kit samples, 8 `MECH_CLASSES`, `assembleMech`, and the kit browser page |
 | `yard3d-geom.mjs` | Small mesh bag and quad helpers |
 | `hubspoke-3d.html` | Viewer page (uses `level-viewer.mjs` and `hubspoke-viewer.config.mjs`) |
 | `validate-glb.mjs` | Khronos glTF validator wrapper |
@@ -86,14 +88,14 @@ The builder then merges the 61 source materials into 3 vertex-coloured materials
 | `hubspoke_emissive` | 8 zone trims, `screen`, `lamp`, `spark`, 8 signs, 11 nameplates | emissive atlas |
 | `hubspoke_solids` | `ground`, `concrete`, `metal`, `metal_dark`, `hazard_dark`, `rock`, `panel`, `pipe`, `glass` | none (vertex colour only) |
 
-Result: 3 primitives and 3 materials (was 61), 109,812 vertices, 54,906 triangles, about 3.9 MB (3,919,212 bytes). Per-vertex tangents are written for the `hubspoke_world` primitive so the normal map needs no runtime tangent space. The Khronos validator reports 0 errors, 0 warnings, 0 infos, 0 hints.
+Result: 3 primitives and 3 materials (was 61), 135,540 vertices, 67,770 triangles, about 4.6 MB (4,643,152 bytes). Per-vertex tangents are written for the `hubspoke_world` primitive so the normal map needs no runtime tangent space. The Khronos validator reports 0 errors, 0 warnings, 0 infos, 0 hints.
 
 Size choices in `ring-glb.mjs` (the shared writer; `hubspoke-glb.mjs` re-exports it, pass 5 and 6):
 
 - Each PNG texture is compared with a JPEG at quality 90, 4:4:4 colour, mozjpeg; the smaller file is embedded. The base atlas becomes JPEG (245 KB instead of 1,807 KB), the normal map JPEG (382 KB instead of 2,022 KB), the rough map JPEG (264 KB instead of 894 KB); the flat emissive atlas stays PNG (283 KB). Texture images drop from 5.0 MB to 1.2 MB.
 - `COLOR_0` is stored as normalized bytes (4 per vertex) instead of 4 floats: 429 KB instead of 1.7 MB.
 - Indices use 16 bits when a primitive has 65,535 vertices or fewer: 322 KB instead of 629 KB.
-- Mesh attributes are quantized with `KHR_mesh_quantization` (pass 6): positions are normalized 16-bit integers over one box that covers the whole level (node translation and uniform scale restore metres; about 3.2 mm steps), normals and tangents are normalized 8-bit integers, and vertex strides are padded to 4 bytes. Positions drop from 1.29 MB to 0.86 MB, normals from 1.29 MB to 0.43 MB and tangents from 1.75 MB to 0.43 MB. Three.js `GLTFLoader` supports the extension natively.
+- Mesh attributes are quantized with `KHR_mesh_quantization` (pass 6; byte sizes from that build): positions are normalized 16-bit integers over one box that covers the whole level (node translation and uniform scale restore metres; about 3.2 mm steps), normals and tangents are normalized 8-bit integers, and vertex strides are padded to 4 bytes. Positions drop from 1.29 MB to 0.86 MB, normals from 1.29 MB to 0.43 MB and tangents from 1.75 MB to 0.43 MB. Three.js `GLTFLoader` supports the extension natively.
 
 ## Gameplay export
 
@@ -109,7 +111,7 @@ Size choices in `ring-glb.mjs` (the shared writer; `hubspoke-glb.mjs` re-exports
 | `mechs` | Every mech: key, centre, height, max radius, width (turning circle), part count |
 | `collision` | Blockers that cross the walking band y = 0.05..2.6 m: axis-aligned boxes, oriented boxes (OBBs), cylinders, round-wall arcs. Overhead parts (headers, trusses, lights) are left out |
 
-Walkable band check: `mechMaxHeight` 5.35 m against the 5.4 m header (margin 0.05 m) and `mechMaxWidth` 5.1 m against the 9 m doors (margin 3.9 m) at `MECH_SCALE = 0.82`. The build fails if the graph does not reach all 8 rooms.
+Walkable band check: `mechMaxHeight` 4.96 m against the 5.4 m header (margin 0.44 m) and `mechMaxWidth` 7.12 m against the 9 m doors (margin 1.88 m). Mechs come from the component kit; the `mech()` helper reduces a mech's height if it would pass its limit. The build fails if the graph does not reach all 8 rooms.
 
 ## Viewer
 

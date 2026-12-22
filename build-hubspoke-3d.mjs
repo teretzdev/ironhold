@@ -5,6 +5,7 @@ import { Bag } from './yard3d-geom.mjs';
 import { writeSceneGlb } from './hubspoke-glb.mjs';
 import { makeTextures } from './hubspoke-textures.mjs';
 import { EMIS, atlasUV, buildTexAtlas, buildEmissiveAtlas, emissiveSwatch } from './hubspoke-atlas.mjs';
+import { MECH_ROSTER, assembleMech } from './mech-components.mjs';
 
 /* Build the IRONHOLD MECHA DEPOT Hub & Spoke 8-room level from the WorldSmith
    map definition (item 52) in metres, Y-up. Room numbers and area names follow
@@ -126,7 +127,6 @@ const BAND_Y0 = 0.05, BAND_Y1 = 2.6; // vertical band a walking body occupies
 const r2 = (v) => Math.round(v * 100) / 100;
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const inBand = (a, b) => a < BAND_Y1 && b > BAND_Y0;
-let mechCap = null;
 const rawBagBox = Bag.prototype.box;
 Bag.prototype.box = function (x0, y0, z0, x1, y1, z1) {
   if (x1 > x0 && y1 > y0 && z1 > z0 && COL_BAGS.has(this._name) && inBand(y0, y1)) {
@@ -188,7 +188,6 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 // oriented box, y0 = bottom
 function obox(bag, cx, y0, cz, w, h, d, rot = 0) {
   if (COL_BAGS.has(bag._name) && inBand(y0, y0 + h)) COL.obbs.push({ x: r2(cx), z: r2(cz), w: r2(w), d: r2(d), rot: r3(rot), y0: r2(y0), y1: r2(y0 + h) });
-  if (mechCap && bag._name && bag._name.startsWith('mech_')) mechCap.push({ cx, cz, w, h, d, rot, y0 });
   const c = Math.cos(rot), s = Math.sin(rot);
   const hx = w / 2, hz = d / 2;
   const local = [
@@ -694,91 +693,45 @@ function buildExterior() {
 
 // ------------------------------------------------------------------- mech model ---
 function faceRot(px, pz, tx, tz) { return Math.atan2(px - tx, -(pz - tz)); }
-const MECH_SCALE = 0.82; // tallest frame 5.33 m fits under the 5.4 m door header; widest 5.11 m fits the 9 m doors
-function mech(x, z, rot, scale, opts = {}) {
-  scale *= MECH_SCALE;
-  const cap = []; mechCap = cap;
-  const main = opts.main || 'mech_steel';
-  const dark = opts.dark || 'mech_dark';
-  const accent = opts.accent || 'mech_frame';
-  const bulk = opts.bulk ?? 1;
-  const spread = (opts.legSpread ?? 1) * bulk;
+const DOOR_HEADER_Y = 5.4; // underside of every door header in the level
+const MECH_DOOR_MARGIN = 0.25; // keep the tallest mech this far under a door header
+
+// Component-kit mech: assembleMech gives box and cylinder parts in the kit
+// frame (legs on the ground, +z front). The level draws them into its material
+// bags, and the requested height is reduced if needed to fit under maxTop
+// (the arena door header).
+function mech(x, z, rot, height, opts = {}) {
+  const spec = typeof opts.spec === 'string' ? MECH_ROSTER[opts.spec] : (opts.spec || MECH_ROSTER[opts.key]);
+  if (!spec) throw new Error(`no kit spec for mech key ${opts.key || opts.spec}`);
+  const kit = assembleMech(spec);
+  const baseY = opts.baseY || 0;
+  const maxTop = opts.maxTop ?? DOOR_HEADER_Y - MECH_DOOR_MARGIN;
+  const scale = Math.min(height, Math.max(0.1, maxTop - baseY)) / kit.height;
   const c = Math.cos(rot), s = Math.sin(rot);
-  const P = (bag, lx, y, lz, w, h, d, yaw = 0) => {
-    const wx = x + (lx * c - lz * s) * scale;
-    const wz = z + (lx * s + lz * c) * scale;
-    obox(B(bag), wx, y * scale + (opts.baseY || 0), wz, w * scale, h * scale, d * scale, rot + yaw);
-  };
-  const hasLegs = opts.legs !== false;
-  if (hasLegs) {
-    for (const side of [-1, 1]) {
-      const lx = side * 0.95 * spread;
-      P(dark, lx, 0, 0.18, 1.28 * bulk, 0.4, 1.95);      // foot
-      P(main, lx, 0, 0.95, 1.1 * bulk, 0.18, 0.5);       // toe cap
-      P(dark, lx, 0.4, 0.02, 0.8 * bulk, 1.2, 0.95);     // ankle / lower shin
-      P(main, lx, 1.0, 0.04, 0.86 * bulk, 0.55, 0.98);   // shin armor
-      P(accent, lx, 1.57, 0.05, 0.78 * bulk, 0.26, 0.9); // knee cap
-      P(main, lx, 1.85, -0.04, 0.95 * bulk, 1.08, 1.02); // thigh
-      P(dark, lx, 2.55, -0.04, 0.75 * bulk, 0.42, 0.9);  // hip joint
-      P(dark, lx, 2.9, -0.02, 0.65 * bulk, 0.22, 0.86);  // hip cap
-    }
-    P(main, 0, 3.06, 0.25, 2.15 * bulk, 0.45, 0.62);        // groin / hip skirt
-    for (const side of [-1, 1]) P(dark, side * 1.18 * bulk, 2.75, 0.05, 0.28, 0.75, 0.95);
-  }
-  const hipY = hasLegs ? 3.28 : 0.6;
-  P(dark, 0, hipY, 0, 2.25 * bulk, 0.55, 1.2);              // hips
-  P(main, 0, hipY + 0.5, 0, 2.65 * bulk, 1.55, 1.65);       // torso
-  P(dark, 0, hipY + 0.95, 0.86 * bulk, 1.7 * bulk, 0.5, 0.16);
-  P('glass', 0, hipY + 0.86, 0.9 * bulk, 0.95 * bulk, 0.34, 0.1); // cockpit
-  P(accent, 0, hipY + 0.68, 0.92 * bulk, 0.72, 0.2, 0.12);
-  for (const side of [-1, 1]) P(dark, side * 0.78 * bulk, hipY + 0.56, 0.88 * bulk, 0.34, 0.55, 0.14);
-  P(dark, 0, hipY + 0.65, -0.9 * bulk, 2.0 * bulk, 1.35, 0.6); // backpack
-  for (const side of [-1, 1]) {
-    P(dark, side * 0.65 * bulk, hipY + 1.95, -0.95 * bulk, 0.38, 0.85, 0.42);
-    P(accent, side * 0.65 * bulk, hipY + 2.55, -0.95 * bulk, 0.28, 0.22, 0.34);
-  }
-  if (opts.head !== false) {
-    P(dark, 0, hipY + 2.02, 0.02, 0.55, 0.22, 0.55);
-    P(main, 0, hipY + 2.1, 0.05, 0.88, 0.68, 0.86);
-    P('screen', 0, hipY + 2.38, 0.48, 0.55, 0.18, 0.08);
-    P(dark, 0.3, hipY + 2.7, -0.12, 0.08, 0.44, 0.08);
-    if (opts.sensorPod) {
-      P(dark, 0.45, hipY + 2.55, 0.1, 0.45, 0.35, 0.55);
-      P(accent, 0.45, hipY + 2.72, 0.3, 0.22, 0.18, 0.22);
-    }
-    if (opts.crown) P(accent, 0, hipY + 2.78, 0.0, 0.5, 0.14, 0.5);
-  }
-  if (opts.arms !== false) {
-    for (const side of [-1, 1]) {
-      const hasArm = side < 0 ? opts.leftArm !== false : opts.rightArm !== false;
-      if (!hasArm) continue;
-      P(main, side * 1.78 * bulk, hipY + 1.32, 0, 1.05 * bulk, 0.78, 1.42);
-      P(accent, side * 1.82 * bulk, hipY + 1.78, 0.02, 0.72 * bulk, 0.16, 1.1);
-      P(dark, side * 1.68 * bulk, hipY + 0.78, 0.02, 0.28, 0.6, 0.45);
-      P(main, side * 1.68 * bulk, hipY + 0.18, 0.02, 0.58 * bulk, 1.25, 0.7);
-      P(dark, side * 1.68 * bulk, hipY - 0.2, 0.02, 0.68 * bulk, 0.34, 0.78);
-      P(main, side * 1.68 * bulk, hipY - 1.18, 0.12, 0.64 * bulk, 1.0, 0.82);
-      P(dark, side * 1.68 * bulk, hipY - 1.55, 0.28, 0.52 * bulk, 0.36, 0.62);
-    }
-  }
-  if (opts.cannon) { P('metal_dark', 1.95 * bulk, hipY + 0.72, 0.55, 0.44, 0.44, 1.7); P('metal', 1.95 * bulk, hipY + 0.82, 1.5, 0.22, 0.22, 0.75); }
-  if (opts.lance) { P('metal_dark', 1.95 * bulk, hipY + 1.55, 0.4, 0.25, 0.25, 3.0); P(accent, 1.95 * bulk, hipY + 1.62, 2.0, 0.16, 0.16, 0.75); }
-  if (opts.shield) { P(accent, -2.16 * bulk, hipY + 0.1, 0.42, 0.3, 1.65, 1.4); P(dark, -2.32 * bulk, hipY + 0.45, 0.42, 0.08, 0.55, 0.75); }
-  if (opts.hammer) { P('metal_dark', 1.9 * bulk, hipY - 1.1, 0.6, 0.55, 0.55, 1.35); P('mech_hazard', 1.9 * bulk, hipY - 1.32, 2.1, 1.05, 1.2, 0.8); }
-  if (opts.damaged) { P('spark', -1.95 * bulk, hipY + 0.35, 0.3, 0.18, 0.18, 0.18); P(dark, 1.1, hipY + 0.2, 0.9, 0.5, 0.3, 0.35); }
-  mechCap = null;
   let maxR = 0, maxY = 0;
-  for (const p of cap) {
-    const c = Math.cos(p.rot), s = Math.sin(p.rot);
-    for (const lx of [-p.w / 2, p.w / 2]) for (const lz of [-p.d / 2, p.d / 2]) {
-      const wx = p.cx + lx * c - lz * s, wz = p.cz + lx * s + lz * c;
-      const rr = Math.hypot(wx - x, wz - z);
+  for (const b of kit.boxes) {
+    const wx = x + (b.x * c - b.z * s) * scale;
+    const wz = z + (b.x * s + b.z * c) * scale;
+    obox(B(b.mat), wx, b.y * scale + baseY, wz, b.w * scale, b.h * scale, b.d * scale, rot + b.yaw);
+    // turning radius to the far box corners
+    const bc = Math.cos(b.yaw), bs = Math.sin(b.yaw);
+    for (const lx of [-b.w / 2, b.w / 2]) for (const lz of [-b.d / 2, b.d / 2]) {
+      const rr = Math.hypot((b.x + lx * bc - lz * bs) * scale, (b.z + lx * bs + lz * bc) * scale);
       if (rr > maxR) maxR = rr;
     }
-    if (p.y0 + p.h > maxY) maxY = p.y0 + p.h;
+    if ((b.y + b.h) * scale + baseY > maxY) maxY = (b.y + b.h) * scale + baseY;
   }
-  COL.mechs.push({ key: opts.key || 'mech', x: r2(x), z: r2(z), height: r2(maxY), radius: r2(maxR), parts: cap.length });
+  for (const k of kit.cyls) {
+    const wx = x + (k.x * c - k.z * s) * scale;
+    const wz = z + (k.x * s + k.z * c) * scale;
+    solidCyl(B(k.mat), wx, wz, k.r * scale, k.y0 * scale + baseY, k.y1 * scale + baseY, k.segs || 16);
+    const rr = (Math.hypot(k.x, k.z) + k.r) * scale;
+    if (rr > maxR) maxR = rr;
+    if (k.y1 * scale + baseY > maxY) maxY = k.y1 * scale + baseY;
+  }
+  COL.mechs.push({ key: opts.key || 'mech', x: r2(x), z: r2(z), height: r2(maxY), radius: r2(maxR), parts: kit.parts.length });
 }
+
 
 function pedestal(x, z, color, r = 1.7, h = 0.34) {
   solidCyl(B('metal_dark'), x, z, r, 0, h, 28);
@@ -959,12 +912,8 @@ function buildPit() {
   }
   // champion and challenger frames face each other across the arena
   const cpos = [cx + 10.2, cz + 4.2], xpos = [cx - 10.2, cz - 4.2];
-  mech(cpos[0], cpos[1], faceRot(cpos[0], cpos[1], cx, cz), 0.93, {
-    key: 'champion', main: 'mech_steel', dark: 'mech_dark', accent: 'trim_1', bulk: 1.05, cannon: true, lance: true, crown: true,
-  });
-  mech(xpos[0], xpos[1], faceRot(xpos[0], xpos[1], cx, cz), 0.9, {
-    key: 'challenger', main: 'mech_red', dark: 'mech_dark', accent: 'mech_hazard', bulk: 0.98, shield: true, hammer: true,
-  });
+  mech(cpos[0], cpos[1], faceRot(cpos[0], cpos[1], cx, cz), 4.7, { key: 'champion', spec: 'champion' });
+  mech(xpos[0], xpos[1], faceRot(xpos[0], xpos[1], cx, cz), 4.4, { key: 'challenger', spec: 'challenger' });
   placeNameplate('champion', cpos[0], cpos[1] + 3.7, 2.3);
   placeNameplate('challenger', xpos[0], xpos[1] + 4.2, 2.3);
 }
@@ -973,15 +922,15 @@ function buildGallery() {
   const [cx, cz] = ROOM_CENTERS[2];
   const angles = [1.83, 3.0, 4.15];
   const frames = [
-    { key: 'vanguard', scale: 0.81, opts: { main: 'mech_light', dark: 'mech_dark', accent: 'mech_blue', bulk: 1.0, cannon: true, crown: true } },
-    { key: 'specter', scale: 0.8, opts: { main: 'mech_steel', dark: 'mech_dark', accent: 'trim_2', bulk: 0.86, sensorPod: true, leftArm: true, rightArm: true } },
-    { key: 'bulwark', scale: 0.77, opts: { main: 'mech_light', dark: 'mech_dark', accent: 'trim_1', bulk: 1.12, shield: true } },
+    { key: 'vanguard', h: 4.3 },
+    { key: 'specter', h: 4.2 },
+    { key: 'bulwark', h: 4.35 },
   ];
   angles.forEach((a, i) => {
     const r = 8.4;
     const px = cx + Math.cos(a) * r, pz = cz + Math.sin(a) * r;
     pedestal(px, pz);
-    mech(px, pz, faceRot(px, pz, cx, cz), frames[i].scale, { ...frames[i].opts, key: frames[i].key, baseY: 0.4 });
+    mech(px, pz, faceRot(px, pz, cx, cz), frames[i].h, { key: frames[i].key, spec: frames[i].key, baseY: 0.4 });
     // small display uplights around the plinth
     for (const off of [-0.7, 0.7]) obox(B('lamp'), px + off, 0, pz + 1.85, 0.25, 0.14, 0.25);
     // low barrier posts around each plinth
@@ -1020,9 +969,7 @@ function buildStaging() {
   }
   // training mech near the north-west side
   const mpx = cx - 5.6, mpz = cz - 5.4;
-  mech(mpx, mpz, faceRot(mpx, mpz, cx, cz), 0.87, {
-    key: 'training', main: 'mech_frame', dark: 'mech_dark', accent: 'trim_3', bulk: 0.95, sensorPod: true, leftArm: true, rightArm: true,
-  });
+  mech(mpx, mpz, faceRot(mpx, mpz, cx, cz), 4.3, { key: 'training', spec: 'training' });
   placeNameplate('training', -12.7, 29.0, 2.1);
   // hovering training drones
   hoverDrone(cx + Math.cos(2.15) * 7.4, cz + Math.sin(2.15) * 7.4, 3.25, 0.7);
@@ -1198,9 +1145,7 @@ function buildRepair() {
   // gantry over a mech in the north-east quadrant
   const gx = cx + 4.8, gz = cz - 4.0;
   gantry(gx, gz, 8.6, 8.6, 5.6, 'hazard');
-  mech(gx, gz, Math.PI * 0.85, 0.93, {
-    key: 'hammermill', main: 'mech_steel', dark: 'mech_dark', accent: 'trim_6', bulk: 1.05, cannon: true, damaged: true,
-  });
+  mech(gx, gz, Math.PI * 0.85, 4.4, { key: 'hammermill', spec: 'hammermill' });
   placeNameplate('hammermill', gx + 0.2, gz + 3.9, 2.3);
   // parts crates along the south / east edge
   crateStack(cx + 7.6, cz + 6.8, 0.35, 2, 2, 2, 1.2);
@@ -1235,16 +1180,16 @@ function buildRepair() {
 function buildMaintenance() {
   const [cx, cz] = ROOM_CENTERS[7];
   const proto = [
-    { key: 'chimera', a: 1.95, s: 1.0, opts: { main: 'mech_dark', dark: 'mech_frame', accent: 'trim_7', bulk: 1.05, cannon: true, head: false, sensorPod: true } },
-    { key: 'colossus', a: 3.15, s: 0.94, opts: { main: 'mech_frame', dark: 'mech_dark', accent: 'trim_6', bulk: 1.15, shield: true, crown: true } },
-    { key: 'phantom', a: 4.35, s: 0.9, opts: { main: 'mech_dark', dark: 'mech_dark', accent: 'trim_7', bulk: 0.86, lance: true, arms: false, sensorPod: true } },
+    { key: 'chimera', a: 1.95, h: 4.45 },
+    { key: 'colossus', a: 3.15, h: 4.6 },
+    { key: 'phantom', a: 4.35, h: 4.2 },
   ];
   for (const p of proto) {
     const r = 8.4;
     const px = cx + Math.cos(p.a) * r, pz = cz + Math.sin(p.a) * r;
     solidCyl(B('metal_dark'), px, pz, 1.7, 0, 0.28, 24);
     solidCyl(B('trim_7'), px, pz, 1.55, 0.28, 0.36, 24);
-    mech(px, pz, faceRot(px, pz, cx, cz), p.s, { ...p.opts, key: p.key, baseY: 0.36 });
+    mech(px, pz, faceRot(px, pz, cx, cz), p.h, { key: p.key, spec: p.key, baseY: 0.36 });
     const nr = p.key === 'colossus' ? 5.55 : 11.05;
     const pw = p.key === 'colossus' ? 1.9 : 2.1;
     placeNameplate(p.key, cx + Math.cos(p.a) * nr, cz + Math.sin(p.a) * nr, pw);
@@ -1318,9 +1263,7 @@ function buildWarehouse() {
   crateStack(43.9, -16.9, -0.2, 1, 2, 2, 1.25);
   // stripped hull on a cradle in the north-east quarter
   solidCyl(B('metal_dark'), 47.6, -14.0, 2.0, 0, 0.28, 20);
-  mech(47.6, -14.0, Math.PI * 0.15, 0.8, {
-    key: 'stripped', main: 'mech_frame', dark: 'mech_dark', accent: 'trim_8', arms: false, head: false, baseY: 0.28,
-  });
+  mech(47.6, -14.0, Math.PI * 0.15, 3.5, { key: 'stripped', spec: 'stripped', baseY: 0.28 });
   placeNameplate('stripped', 47.6, -10.6, 2.1);
   // cargo loader parked near the middle
   warehouseLoader(46.0, 0.8, 0.15);
@@ -1476,7 +1419,6 @@ function computeTangents(m, verts, idx) {
 
 // ---------------------------------------------------- gameplay export (pass 4) ---
 function writeGameplay() {
-  const DOOR_HEADER_Y = 5.4; // underside of every door header
   const PORTAL_LINKS = [
     { id: 'door-1', from: 2, to: 1, kind: 'door', access: 'open' },
     { id: 'door-2', from: 1, to: 3, kind: 'gate', access: 'locked' },
