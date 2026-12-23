@@ -109,7 +109,7 @@ for (const m of ['mech_light', 'mech_steel', 'mech_frame', 'mech_dark', 'mech_re
 const COL = { boxes: [], obbs: [], cyls: [], arcs: [], mechs: [] };
 const COL_BAGS = new Set(['wall', 'wall_dark', 'metal_dark', 'metal', 'hazard', 'hazard_dark', 'crate', 'crate_dark', 'crate_metal',
   'mech_light', 'mech_steel', 'mech_frame', 'mech_dark', 'mech_red', 'mech_blue', 'mech_hazard', 'rock', 'belt', 'door_red', 'glass']);
-const BAND_Y0 = 0.05, BAND_Y1 = 2.6; // vertical band a walking body occupies
+const BAND_Y0 = 0.45, BAND_Y1 = 2.6; // vertical band a walking body hits; parts under 0.45 m (curbs, bay decks) are step-over height
 const r2 = (v) => Math.round(v * 100) / 100;
 const r3 = (v) => Math.round(v * 1000) / 1000;
 const inBand = (a, b) => a < BAND_Y1 && b > BAND_Y0;
@@ -895,16 +895,17 @@ function buildArenaDoors() {
 
 function buildGallery() {
   const r = ROOM[4], cx = r.cx, cz = r.cz, hw = r.halfW, hd = r.halfD;
-  const gx = cx - hw + 4.4;
-  const zs = [-8.1, -2.7, 2.7, 8.1];
-  displayCase(gx, cz + zs[0], 'vanguard', 4.2, 'vanguard');
-  displayCase(gx, cz + zs[1], 'specter', 4.1, 'specter');
-  displayCase(gx, cz + zs[2], 'bulwark', 4.3, 'bulwark');
-  displayCase(gx, cz + zs[3], 'ironclad', 4.35, 'ironclad');
-  shelfUnit(cx - 6.5, cz - hd + 1.4, 0, 7.0, 1.4, 4.4, 3, 'crate');
-  shelfUnit(cx + 2.5, cz - hd + 1.4, 0, 7.0, 1.4, 4.4, 3, 'crate_metal');
+  // door-3 (east) and door-7 (west) share the z = 0..5 line, so keep that strip clear:
+  // display cases line the south wall and shelves line the north wall.
+  const gz = cz - hd + 4.2;
+  displayCase(cx - 10.5, gz, 'vanguard', 4.2, 'vanguard');
+  displayCase(cx - 3.5, gz, 'specter', 4.1, 'specter');
+  displayCase(cx + 3.5, gz, 'bulwark', 4.3, 'bulwark');
+  displayCase(cx + 10.5, gz, 'ironclad', 4.35, 'ironclad');
+  shelfUnit(cx - 6.5, cz + hd - 1.4, 0, 7.0, 1.4, 4.4, 3, 'crate');
+  shelfUnit(cx + 2.5, cz + hd - 1.4, 0, 7.0, 1.4, 4.4, 3, 'crate_metal');
   crateStack(cx + hw - 3.0, cz + hd - 3.2, 0.1, 2, 1, 2, 1.2);
-  for (const z of [cz - 5.4, cz + 5.4]) {
+  for (const z of [cz + 4.2, cz + 7.6]) {
     const kx = cx + hw - 3.2;
     solidCyl(B('metal_dark'), kx, z, 0.45, 0, 0.35, 14);
     solidCyl(B('metal'), kx, z, 0.24, 0.35, 1.35, 10);
@@ -1257,7 +1258,7 @@ function writeCollision() {
     },
     mechs: mechs.map((m) => ({ ...m, width: r2(2 * m.radius) })),
     collision: {
-      note: 'Axis-aligned boxes, oriented boxes (OBBs), cylinders and round-wall arcs that cross the walking band y = 0.05..2.6 m. Overhead parts (headers, trusses, lights) are not included.',
+      note: 'Axis-aligned boxes, oriented boxes (OBBs), cylinders and round-wall arcs that cross the walking band y = 0.45..2.6 m. Low floor trim under 0.45 m (step-over height) and overhead parts (headers, trusses, lights) are not included.',
       bandY: [BAND_Y0, BAND_Y1],
       counts: { boxes: COL.boxes.length, obbs: COL.obbs.length, cylinders: COL.cyls.length, arcs: COL.arcs.length },
       boxes: COL.boxes,

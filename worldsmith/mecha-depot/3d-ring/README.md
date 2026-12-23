@@ -26,7 +26,7 @@ The map was made with the WorldSmith map generator (algorithm `worldsmith-dungeo
 ## Contents
 
 - `ironhold-mecha-depot-ring.glb` — the model, in metres, Y-up: 150,432 vertices, 75,216 triangles, 4 materials, 5,447,436 bytes. Footprint 234 m by 104 m (x -107..127, z -72..32).
-- `ring-collision.json` — 231 boxes, 1,489 oriented boxes, 89 cylinders and 3 arcs, 18 mechs with sizes and door-header clearance for gameplay.
+- `ring-collision.json` — 203 boxes, 1,353 oriented boxes, 58 cylinders and 3 arcs, 18 mechs with sizes and door-header clearance for gameplay.
 - `renders/` — 1600x1000 stills: `topdown`, `overview`, `overview2`, `eye-pit`, `eye-ring`, `eye-gallery`, `eye-construction`, `eye-maintenance`, `eye-staging`, `eye-practice`, `eye-armory`, `eye-warehouse`. `manifest.json` lists them.
 
 ## Passes
@@ -60,7 +60,7 @@ Base textures and colours are stored as per-vertex colour (`COLOR_0`, normalized
 | `doorHeaderY` | 5.3 m, the underside of every door header |
 | `clearance` | Tallest and widest mech, height margin, `mechsPassDoorHeaders` |
 | `mechs` | Every mech: centre, height, max radius, width (turning circle), part count |
-| `collision` | Blockers that cross the walking band y = 0.05..2.6 m: axis-aligned boxes, oriented boxes (OBBs), cylinders, round-wall arcs. Overhead parts (headers, trusses, lights) are left out |
+| `collision` | Blockers that cross the walking band y = 0.45..2.6 m: axis-aligned boxes, oriented boxes (OBBs), cylinders, round-wall arcs. Low floor trim under 0.45 m (step-over height, such as the bay decks in the round hall) and overhead parts (headers, trusses, lights) are left out |
 
 Current export: 18 mechs. Tallest mech 4.96 m (0.34 m margin under the 5.3 m door headers); widest mech 7.12 m (full turning circle).
 
@@ -87,7 +87,7 @@ npm run serve           # then open http://127.0.0.1:4180/ring-3d.html
 
 - Camera preset buttons along the bottom switch between the 12 cameras (`[` and `]` cycle).
 - `Free orbit` (`o`): drag to rotate, wheel or pinch to zoom, shift-drag or right-drag to pan.
-- `Walk-through` (`w`): first-person at 1.7 m eye height; WASD or arrows move, Shift runs, drag or click to lock the mouse to look, Esc exits. Movement uses the collision shapes in `ring-collision.json` and the walkable shapes in the config (10 rooms, 8 doors, hall 1 and the entrance stairs).
+- `Walk-through` (`w`): first-person at 1.7 m eye height; WASD or arrows move, Shift runs, drag or click to lock the mouse to look, Esc exits. Movement uses the collision shapes in `ring-collision.json` and the walkable shapes in the config (10 rooms, 8 doors, hall 1 and the 5 steps of the entrance stairs, which go down to y = -0.55 m).
 - `Labels: on/off` (`l`): room, door and mech labels over the level. Click one to jump the camera to it and open an info card (area, centre, ceiling, size; door clear width and header height; mech height, width and radius).
 - `Surface textures: on/off` (`t`) and the Surface maps panel: base colour, normal, roughness and emissive maps switch separately, with a normal-strength slider (0 to 2).
 - Quality & speed panel: FPS, draw calls, triangles, and High / Medium / Low presets (shadows, pixel ratio, fill lamps).

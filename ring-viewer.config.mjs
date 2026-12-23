@@ -90,7 +90,11 @@ export default {
     { kind: 'rect', min: [-65, 0], max: [-50, 5], floorY: 0 },                 // door-7
     { kind: 'rect', min: [70, -50], max: [85, -45], floorY: 0 },               // door-8
     { kind: 'rect', min: [-85, -25], max: [-80, -15], floorY: 0 },             // hall-1
-    { kind: 'rect', min: [-5, 20], max: [5, 30], floorY: 0 },                  // entrance stairs
+    { kind: 'rect', min: [-5, 20], max: [5, 22], floorY: -0.11 },              // entrance stairs: 5 steps down from THE PIT
+    { kind: 'rect', min: [-5, 22], max: [5, 24], floorY: -0.22 },
+    { kind: 'rect', min: [-5, 24], max: [5, 26], floorY: -0.33 },
+    { kind: 'rect', min: [-5, 26], max: [5, 28], floorY: -0.44 },
+    { kind: 'rect', min: [-5, 28], max: [5, 30], floorY: -0.55 },
   ],
   spawn: { x: 0, z: 12, yaw: 0 },
   walk: { eye: 1.7, radius: 0.38, speed: 4.0, runSpeed: 8.0 },
