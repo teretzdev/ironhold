@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IRONHOLD MECHA DEPOT - 3D levels</title>
+<style>
+  html, body { margin: 0; background: #070c12; color: #d7e8f0; font: 400 15px/1.5 "Segoe UI", Arial, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 22px 64px; }
+  h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: .04em; color: #eaf4f8; }
+  p.lead { margin: 0 0 28px; color: #7fb6ca; font: 400 12px ui-monospace, Consolas, monospace; }
+  .card { display: block; text-decoration: none; color: inherit; background: rgba(10, 18, 24, .9); border: 1px solid #2a3d4d; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+  .card:hover { border-color: #ff9f1c; }
+  .card h2 { margin: 0 0 4px; font-size: 17px; color: #eaf4f8; }
+  .card .tag { display: inline-block; margin-left: 8px; font: 700 10px/1 "Segoe UI", Arial, sans-serif; letter-spacing: .08em; padding: 3px 6px; border-radius: 4px; vertical-align: middle; }
+  .tag.record { background: #ff9f1c; color: #081016; }
+  .tag.ref { background: #2a3d4d; color: #9fb6c4; }
+  .card p { margin: 6px 0 0; color: #a9c3d1; font-size: 13px; }
+  .card small { display: block; margin-top: 8px; color: #7fb6ca; font: 400 11px ui-monospace, Consolas, monospace; }
+  footer { margin-top: 26px; color: #5f7d8d; font-size: 12px; }
+  a { color: #7fb6ca; }
+</style>
+</head>
+<body>
+<main>
+  <h1>IRONHOLD MECHA DEPOT — 3D levels</h1>
+  <p class="lead">both levels share one viewer: presets, free orbit, walk-through, labels, maps and collision overlay</p>
+  <a class="card" href="ring-3d.html">
+    <h2>Ring level <span class="tag record">LAYOUT OF RECORD</span></h2>
+    <p>THE PIT at the centre, eight bays and the belt ring, gallery, construction and maintenance on the left, staging hall and cranes, practice lane, armory and warehouse on the right, two red arena blast doors.</p>
+    <small>12 cameras · 20 mechs · 10 areas + doors · ring-collision.json</small>
+  </a>
+  <a class="card" href="hubspoke-3d.html">
+    <h2>Hub &amp; Spoke level <span class="tag ref">SUPERSEDED REFERENCE</span></h2>
+    <p>Map 52: THE PIT as a square hall with seven rooms on spokes. Kept for reference only; not the depot layout of record.</p>
+    <small>11 cameras · 11 mechs · 8 rooms · 7 doors · hubspoke-gameplay.json</small>
+  </a>
+  <footer>
+    Deep links: add <code>?cam=eye-pit</code>, <code>?mode=walk</code>, <code>?mode=orbit</code>, <code>?labels=0</code>, <code>?quality=low</code> or <code>?collision=1</code> to either level URL.
+    Keyboard: <code>[</code> <code>]</code> cameras, <code>w</code> walk, <code>o</code> orbit, <code>t</code> textures, <code>l</code> labels, <code>c</code> collision, <code>h</code> hide HUD, <code>Esc</code> exit.
+  </footer>
+</main>
+</body>
+</html>

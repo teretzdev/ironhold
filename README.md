@@ -61,13 +61,13 @@ The map was made with the WorldSmith map generator (algorithm `worldsmith-dungeo
 
 ## 3D level: the ring layout
 
-The 3D level is built from the WorldSmith generated map (item 54, see above). The map has 10 rooms and one entrance stair: room 1 is THE PIT (hub) with the stair at its south side; room 2 is the round bay hall with the belt transport and bays; room 3 is the arena door area; room 4 the gallery; rooms 5 and 6 the construction and maintenance work areas; room 7 the staging hall with three cranes; room 8 the practice lane; room 9 the armory workshop and vault; room 10 the warehouse. Walls, door openings, floors, stairs and props are placed from the map shapes.
+The 3D level is built from the WorldSmith generated map (item 54, see above): 10 rooms and one entrance stair. Room 1 is THE PIT (hub) with the stair at its south side; room 2 is the round bay hall with the belt transport and bays; room 3 is the arena door area; room 4 the gallery; rooms 5 and 6 the construction and maintenance work areas; room 7 the staging hall with three cranes; room 8 the practice lane; room 9 the armory workshop and vault; room 10 the warehouse. Walls, door openings, floors, stairs and props are placed from the map shapes.
 
-- Model: `worldsmith/mecha-depot/3d-ring/ironhold-mecha-depot-ring.glb` — metres, Y-up, 50,352 triangles, footprint 234 m by 104 m, 4 materials from 70 source materials (about 5.4 MB). Textures, normal maps and roughness maps sit in base, normal, roughness and emissive atlases. The GLB embeds the base, normal and roughness atlases as JPEG and the flat emissive atlas as PNG.
+- Model: `worldsmith/mecha-depot/3d-ring/ironhold-mecha-depot-ring.glb` — metres, Y-up, 75k triangles, footprint 234 m by 104 m, 4 materials from 70 source materials (about 5.4 MB), 18 mechs from the component kit (`mech-components.mjs`). Textures, normal maps and roughness maps sit in base, normal, roughness and emissive atlases. The GLB embeds the base, normal and roughness atlases as JPEG and the flat emissive atlas as PNG; mesh attributes are quantized with `KHR_mesh_quantization`.
 - Renders: `worldsmith/mecha-depot/3d-ring/renders/` — 1600x1000 stills (`topdown`, `overview`, `overview2`, and nine eye-level views); `manifest.json` lists them.
-- Collision data: `worldsmith/mecha-depot/3d-ring/ring-collision.json` — 231 boxes, 992 oriented boxes, 45 cylinders and 3 round-wall arcs in the walking band, 18 mechs with size, and door-header clearance (tallest mech 5.0 m, turning width 4.8 m, under the 5.3 m headers).
-- Viewer: `ring-3d.html`. It has 12 camera preset buttons, a load bar, a surface texture switch and 30 lights (3 per area, 10 areas). Run `npm run serve`, then open `http://127.0.0.1:4180/ring-3d.html` (`?cam=eye-pit` picks a camera).
-- Signs and nameplates in `assets/ring/` carry the numbers and names from the plan key.
+- Collision data: `worldsmith/mecha-depot/3d-ring/ring-collision.json` — 231 boxes, 1,489 oriented boxes, 89 cylinders and 3 round-wall arcs in the walking band, 18 mechs with size, and door-header clearance (tallest mech 4.96 m, widest turning circle 7.12 m, under the 5.3 m headers).
+- Viewer: `ring-3d.html` — 12 camera presets, free orbit and zoom, first-person walk-through with collision, room / door / mech labels with click-to-jump info cards, per-map texture switches and normal strength, quality and speed panel, collision debug overlay, deep links. Both levels share one module (`level-viewer.mjs`) and one small config each (`ring-viewer.config.mjs`, `hubspoke-viewer.config.mjs`); `index.html` is the start page. Run `npm run serve`, then open `http://127.0.0.1:4180/` or `http://127.0.0.1:4180/ring-3d.html` (`?cam=eye-pit` picks a camera, `?mode=walk` starts in walk-through).
+- Signs and nameplates in `assets/ring/` carry the numbers and names from the floorplan key.
 
 Rebuild, validate and render with one command: `npm run ring:all`. The render step starts the local server itself. The same steps with bun:
 
@@ -114,8 +114,18 @@ Status: the images are attached to both the live WorldSmith entries and the matc
 | `worldsmith/mecha-depot/images/` | Images saved in WorldSmith |
 | `worldsmith/mecha-depot/index.json`, `manifest.json` | Export index: item ids, types, file names |
 | `worldsmith/mecha-depot/3d-ring/` | Ring 3D level (layout of record): GLB and renders |
-| `ring-3d.html`, `serve.mjs` | Viewer for the ring 3D level (run `bun serve.mjs`, then open `http://127.0.0.1:4180/ring-3d.html`) |
+| `ring-3d.html`, `hubspoke-3d.html`, `level-viewer.mjs`, `ring-viewer.config.mjs`, `hubspoke-viewer.config.mjs`, `index.html`, `serve.mjs` | Shared level viewer, per-level configs, start page (run `npm run serve`, then open `http://127.0.0.1:4180/`) |
 | `build-ring3d.mjs`, `render-ring.mjs`, `ring-glb.mjs`, `ring-textures.mjs`, `yard3d-geom.mjs`, `validate-glb.mjs` | Scripts that build, render and check the ring 3D level |
 | `assets/ring/` | Area signs, mech nameplates and textures for the ring 3D level |
 | `worldsmith/mecha-depot/3d/` | Superseded Hub & Spoke 3D level: GLB, gameplay data (`hubspoke-gameplay.json`), renders, `PIPELINE.md` (reference only) |
 | `hubspoke-3d.html`, `build-hubspoke-3d.mjs`, `render-hubspoke.mjs`, `hubspoke-glb.mjs`, `hubspoke-textures.mjs`, `hubspoke-atlas.mjs`, `draw-hubspoke-map.mjs`, `assets/hubspoke/` | Superseded Hub & Spoke level viewer, scripts and assets (reference only); run with `npm run serve` or `npm run all`, see `worldsmith/mecha-depot/3d/PIPELINE.md` |
+
+## Mega Funhouse: KILLER CLOWN TOWN
+
+The Mega Funhouse work is also on WorldSmith as a separate project: 42 entries with added lore, cast, monsters, items, quests, tables, and art. The 146-room show floor and the 20-chamber Backstage Snake are kept as built. The 3D level and its source files at the project root are untouched.
+
+- Details and entry list: `worldsmith/killer-clown-town/README.md`
+- Live project: 42 entries in 21 folders named "Funhouse - <type>" under My Creations > Saved Items (ids in `worldsmith/killer-clown-town/index.json` and `folders.json`)
+- Markdown mirror: `worldsmith/killer-clown-town/md/` (42 files)
+- Images: `worldsmith/killer-clown-town/images/` (28 files)
+- Build and export scripts: `worldsmith/automation/` (`build_funhouse.py`, `convert.py`, `fh_refetch.py`)

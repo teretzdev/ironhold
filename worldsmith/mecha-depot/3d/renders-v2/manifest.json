@@ -22,57 +22,57 @@
     {
       "cam": "topdown",
       "file": "renders-v2/topdown.png",
-      "bytes": 766841
+      "bytes": 772214
     },
     {
       "cam": "overview",
       "file": "renders-v2/overview.png",
-      "bytes": 609668
+      "bytes": 613882
     },
     {
       "cam": "overview2",
       "file": "renders-v2/overview2.png",
-      "bytes": 630893
+      "bytes": 636256
     },
     {
       "cam": "eye-pit",
       "file": "renders-v2/eye-pit.png",
-      "bytes": 489372
+      "bytes": 486802
     },
     {
       "cam": "eye-gallery",
       "file": "renders-v2/eye-gallery.png",
-      "bytes": 866503
+      "bytes": 873484
     },
     {
       "cam": "eye-armory",
       "file": "renders-v2/eye-armory.png",
-      "bytes": 631109
+      "bytes": 630708
     },
     {
       "cam": "eye-staging",
       "file": "renders-v2/eye-staging.png",
-      "bytes": 775389
+      "bytes": 786722
     },
     {
       "cam": "eye-repair",
       "file": "renders-v2/eye-repair.png",
-      "bytes": 864411
+      "bytes": 865986
     },
     {
       "cam": "eye-maintenance",
       "file": "renders-v2/eye-maintenance.png",
-      "bytes": 776327
+      "bytes": 807273
     },
     {
       "cam": "eye-command",
       "file": "renders-v2/eye-command.png",
-      "bytes": 642270
+      "bytes": 641698
     },
     {
       "cam": "eye-warehouse",
       "file": "renders-v2/eye-warehouse.png",
-      "bytes": 827140
+      "bytes": 829859
     }
   ]
 }
