@@ -6,13 +6,10 @@ import { writeSceneGlb } from './ring-glb.mjs';
 import { makeTextures } from './ring-textures.mjs';
 import { EMIS, atlasUV, buildTexAtlas, buildEmissiveAtlas, emissiveSwatch } from './ring-atlas.mjs';
 
-/* Build the IRONHOLD MECHA DEPOT ring level from the layout of record
-   (worldsmith/mecha-depot/layout/ironhold-floorplan-topdown.png), in metres,
-   Y-up. THE PIT sits at the centre; eight bays and the belt ring around it;
-   mech construction / maintenance on the left, the gallery on the far left;
-   staging and cranes, the practice lane, the armory and the warehouse on the
-   right; two opposing arena blast doors at the top and bottom. */
-
+/* Build the IRONHOLD MECHA DEPOT ring level from the floorplan map generated
+   on worldsmith.io (raw/54_procgenMap_ironhold-mecha-depot-ring-floorplan-
+   worldsmith-generated.json), in metres, Y-up. Every room, door, hall and the
+   entrance stairs come from mapDefinition.objects of that WorldSmith map. */
 const OUT_DIR = 'worldsmith/mecha-depot/3d-ring';
 const ASSET_DIR = 'assets/ring';
 const GLB_FILE = path.join(OUT_DIR, 'ironhold-mecha-depot-ring.glb');
@@ -29,9 +26,6 @@ fs.mkdirSync(ASSET_DIR, { recursive: true });
 
 const H = 6.0;      // room wall height
 const T = 0.45;     // wall thickness
-const RING_R = 19.5;
-const PIT_R = 7.0;
-const FOOT = { x0: -53, x1: 55, z0: -31, z1: 31, ch: 8 };
 
 const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const hexRgb = (h) => { const s = h.replace('#', ''); return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)]; };
@@ -650,351 +644,182 @@ function trussZ(z0, z1, x, num, lamps = [0.3, 0.7]) {
   }
 }
 
+// ------------------------------------------------------------ WorldSmith map ---
+// The layout of this 3D level comes from the map generated on worldsmith.io:
+//   worldsmith/mecha-depot/raw/54_procgenMap_ironhold-mecha-depot-ring-floorplan-worldsmith-generated.json
+// Rooms, doors, hall and stairs are read from mapDefinition.objects. Grid units
+// become metres with S; the centre of room 1 is the world origin.
+const MAP_FILE = 'worldsmith/mecha-depot/raw/54_procgenMap_ironhold-mecha-depot-ring-floorplan-worldsmith-generated.json';
+const MAP_RAW = JSON.parse(fs.readFileSync(MAP_FILE, 'utf8'));
+const MAP_DEF = Object.values(MAP_RAW.data.items).find((it) => it.type === 'procgenPreview').content.mapDefinition;
+const S = 5.0;                 // metres per WorldSmith map grid unit (1 unit door = 4.8 m)
+const ORG = { x: 23, y: 16 };  // centre of room 1 in map units
+const mx = (gx) => (gx - ORG.x) * S;
+const mz = (gy) => (gy - ORG.y) * S;
+const MAP_LABEL = {};
+for (const o of MAP_DEF.objects) if (o.kind === 'text' && o.meta?.generatedLabel && o.meta.roomId != null) MAP_LABEL[o.meta.roomId] = Number(o.text);
+const ROOMS = [];
+const CONNS = [];
+for (const o of MAP_DEF.objects) {
+  if (o.kind !== 'shape') continue;
+  if (/^room-\d+$/.test(o.id)) {
+    const idx = Number(o.id.slice(5));
+    const x0 = mx(o.x), x1 = mx(o.x + o.w), z0 = mz(o.y), z1 = mz(o.y + o.h);
+    ROOMS.push({ idx, num: MAP_LABEL[idx] ?? idx + 1, circle: o.shapeType === 'polygon', x0, x1, z0, z1, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, halfW: (x1 - x0) / 2, halfD: (z1 - z0) / 2 });
+  } else {
+    const c = { id: o.id, x0: mx(o.x), x1: mx(o.x + o.w), z0: mz(o.y), z1: mz(o.y + o.h) };
+    if (o.id === 'dungeon-entrance-stairs') c.kind = 'stairs';
+    else if (/^door-/.test(o.id)) { c.kind = 'door'; c.type = o.meta?.doorType || 'open'; }
+    else if (/^hall-/.test(o.id)) c.kind = 'hall';
+    else continue;
+    CONNS.push(c);
+  }
+}
+ROOMS.sort((a, b) => a.num - b.num);
+const ROOM = Object.fromEntries(ROOMS.map((r) => [r.num, r]));
+const mapX0 = Math.min(...ROOMS.map((r) => r.x0), ...CONNS.map((c) => c.x0));
+const mapX1 = Math.max(...ROOMS.map((r) => r.x1), ...CONNS.map((c) => c.x1));
+const mapZ0 = Math.min(...ROOMS.map((r) => r.z0), ...CONNS.map((c) => c.z0));
+const mapZ1 = Math.max(...ROOMS.map((r) => r.z1), ...CONNS.map((c) => c.z1));
+const FOOT = { x0: Math.floor(mapX0 - 2), x1: Math.ceil(mapX1 + 2), z0: Math.floor(mapZ0 - 2), z1: Math.ceil(mapZ1 + 2), ch: 8 };
+
 // --------------------------------------------------------------- ground & slabs ---
 function buildBase() {
-  upQuad(B('ground'), -105, -88, 105, 88, -0.55);
-  // concrete raft under the whole footprint
-  B('concrete').box(FOOT.x0 - 0.5, -0.55, FOOT.z0 - 0.5, FOOT.x1 + 0.5, -0.02, FOOT.z1 + 0.5);
-  const F = (num, x0, z0, x1, z1, y = 0.006) => upQuad(B(`floor_${num}`), x0, z0, x1, z1, y);
-  // left wing
-  F(4, -52.8, -30.8, -35.2, 30.8);         // gallery
-  F(5, -34.8, -25.8, -21.7, -6.2);         // construction
-  F(6, -34.8, 6.2, -21.7, 25.8);           // maintenance
-  upQuad(B('corridor_floor'), -35.2, -5.8, -19.5, 5.8, 0.010);   // left passage
-  // right wing
-  F(7, 21.7, -28.8, 47.8, -5.2);           // staging hall
-  F(8, 21.7, -5.2, 54.8, 4.3);             // practice lane
-  F(9, 21.7, 4.7, 54.8, 19.8);             // armory
-  F(9, 21.7, 19.8, 35.8, 30.8);            // armory apron
-  F(10, 36.2, 20.2, 54.8, 23.2);           // warehouse north strip
-  F(10, 36.2, 23.2, 54.8, 30.8);           // warehouse
-  F(10, 48.2, -30.8, 54.8, -5.2);          // NE storage bay
-  // ring bay floor (annulus) and pit floor
-  ringUp(B('floor_2'), 0, 0, 7.25, 19.3, 0.008, 112);
-  discUp(B('floor_1'), 0, 0, 7.0, -0.9, 80);
-  // floor seams in the big rooms
-  const seams = (x0, z0, x1, z1, step = 4.6) => {
-    for (let x = x0 + step; x < x1 - 0.8; x += step) lineUp(B('hazard_dark'), x, z0 + 0.7, x, z1 - 0.7, 0.07, 0.019);
-    for (let z = z0 + step; z < z1 - 0.8; z += step) lineUp(B('hazard_dark'), x0 + 0.7, z, x1 - 0.7, z, 0.07, 0.019);
-  };
-  seams(-52.2, -30.2, -35.8, 30.2, 6.2);
-  seams(22.2, -28.3, 47.4, -5.6, 5.2);
-  seams(22.2, -4.8, 54.4, 4.0, 5.2);
-  seams(22.2, 5.2, 54.4, 19.4, 5.2);
+  upQuad(B('ground'), -260, -220, 280, 190, -0.55);
+  B('concrete').box(FOOT.x0 - 0.6, -0.55, FOOT.z0 - 0.6, FOOT.x1 + 0.6, -0.02, FOOT.z1 + 0.6);
+  for (const r of ROOMS) {
+    if (r.circle) discUp(B(`floor_${r.num}`), r.cx, r.cz, r.halfW + 0.06, 0.006, 96);
+    else upQuad(B(`floor_${r.num}`), r.x0, r.z0, r.x1, r.z1, 0.006);
+  }
+  for (const c of CONNS) if (c.kind !== 'stairs') upQuad(B('corridor_floor'), c.x0, c.z0, c.x1, c.z1, 0.010);
 }
 
-// --------------------------------------------------------------- perimeter hull ---
-function buildHull() {
-  const { x0, x1, z0, z1, ch } = FOOT;
-  const V = [[x0 + ch, z0], [x1 - ch, z0], [x1, z0 + ch], [x1, z1 - ch], [x1 - ch, z1], [x0 + ch, z1], [x0, z1 - ch], [x0, z0 + ch]];
-  const WT = 0.6, WH = 6.2;
-  for (let i = 0; i < V.length; i++) {
-    const a = V[i], b = V[(i + 1) % V.length];
-    const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), rot = Math.atan2(dz, dx);
-    const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
-    obox(B('wall'), mx, 0, mz, L + 0.3, WH, WT, rot);
-    obox(B('metal_dark'), mx, WH, mz, L + 0.42, 0.18, WT + 0.14, rot);
-    obox(B('trim_2'), mx, 0.18, mz, L, 0.26, WT + 0.1, rot);
-    obox(B('trim_2'), mx, WH - 0.42, mz, L, 0.14, WT + 0.1, rot);
-    const n = Math.max(1, Math.round(L / 8.5));
-    for (let k = 1; k < n; k++) {
-      const t = k / n;
-      const px = a[0] + dx * t, pz = a[1] + dz * t;
-      obox(B('panel'), px, 0, pz, 0.55, WH - 0.6, WT + 0.22, rot);
-      obox(B('hazard'), px, 0.34, pz, 0.62, 0.8, WT + 0.26, rot);
-    }
-  }
-}
-
-// ------------------------------------------------------------------- ring ---
-function buildRing() {
-  const haE = Math.asin(2.5 / RING_R);       // east / west openings, 5 m
-  const haD = Math.asin(3.0 / RING_R);       // north / south blast doors, 6 m
-  const E0 = -haE, E1 = haE;
-  const S0 = Math.PI / 2 - haD, S1 = Math.PI / 2 + haD;
-  const W0 = Math.PI - haE, W1 = Math.PI + haE;
-  const N0 = 1.5 * Math.PI - haD, N1 = 1.5 * Math.PI + haD;
-  const arcs = [[E1, S0], [S1, W0], [W1, N0], [N1, 2 * Math.PI + E0]];
-  const gaps = [
-    { a0: E0, a1: E1, kind: 'door' }, { a0: S0, a1: S1, kind: 'blast' },
-    { a0: W0, a1: W1, kind: 'door' }, { a0: N0, a1: N1, kind: 'blast' },
-  ];
-
-  // outer ring wall
-  for (const [a0, a1] of arcs) {
-    arcWall(B('wall'), 0, 0, RING_R, a0, a1, T, 0, H);
-    arcWall(B('metal_dark'), 0, 0, RING_R, a0, a1, T + 0.12, H, H + 0.16);
-    arcWall(B('trim_2'), 0, 0, RING_R, a0, a1, T + 0.16, 0.18, 0.42);
-    arcWall(B('pipe'), 0, 0, RING_R - T / 2 - 0.06, a0 + 0.015, a1 - 0.015, 0.12, 4.52, 4.68);
-    arcWall(B('pipe'), 0, 0, RING_R + T / 2 + 0.06, a0 + 0.015, a1 - 0.015, 0.12, 4.52, 4.68);
-    arcWall(B('trim_2'), 0, 0, RING_R - T / 2 - 0.05, a0 + 0.01, a1 - 0.01, 0.1, 5.95, 6.08);
-    arcFloorStrip(B('trim_2'), 0, 0, RING_R - 1.95, RING_R - 1.72, a0, a1, 0.024, 48);
-    const n = Math.max(1, Math.floor(((a1 - a0) * RING_R) / 3.7));
-    for (let k = 1; k < n; k++) {
-      const a = a0 + ((a1 - a0) * k) / n;
-      const ca = Math.cos(a), sa = Math.sin(a);
-      obox(B('panel'), RING_R * ca, 0.15, RING_R * sa, T + 0.18, H - 0.5, 0.24, a);
-      if (k % 2 === 0) {
-        obox(B('lamp'), (RING_R - T / 2 - 0.16) * ca, 3.9, (RING_R - T / 2 - 0.16) * sa, 0.12, 0.16, 0.34, a);
-        obox(B('lamp'), (RING_R + T / 2 + 0.16) * ca, 3.9, (RING_R + T / 2 + 0.16) * sa, 0.12, 0.16, 0.34, a);
-      }
-    }
-  }
-  // openings: posts, headers, hazard edges, red blast doors
-  for (const g of gaps) {
-    const { a0, a1, kind } = g;
-    for (const a of [a0, a1]) {
-      const ca = Math.cos(a), sa = Math.sin(a);
-      obox(B('metal_dark'), RING_R * ca, 0, RING_R * sa, T + 0.34, H, 0.42, a);
-      obox(B('hazard'), RING_R * ca, 0.35, RING_R * sa, T + 0.4, 0.7, 0.5, a);
-      obox(B(kind === 'blast' ? 'trim_3' : 'trim_2'), RING_R * ca, 1.08, RING_R * sa, T + 0.4, 0.12, 0.48, a);
-      obox(B(kind === 'blast' ? 'trim_3' : 'trim_2'), RING_R * ca, 5.62, RING_R * sa, T + 0.4, 0.12, 0.48, a);
-    }
-    arcWall(B('metal_dark'), 0, 0, RING_R, a0, a1, T + 0.26, 5.4, 5.9);
-    arcWall(B('hazard'), 0, 0, RING_R, a0 + 0.006, a1 - 0.006, T + 0.3, 5.46, 5.58);
-    arcWall(B(kind === 'blast' ? 'trim_3' : 'trim_2'), 0, 0, RING_R - T / 2 - 0.1, a0 + 0.02, a1 - 0.02, 0.1, 5.63, 5.77);
-    arcWall(B(kind === 'blast' ? 'trim_3' : 'trim_2'), 0, 0, RING_R + T / 2 + 0.1, a0 + 0.02, a1 - 0.02, 0.1, 5.63, 5.77);
-    arcFloorStrip(B('hazard'), 0, 0, RING_R - 0.34, RING_R + 0.34, a0, a1, 0.036, 14);
-    if (kind === 'blast') {
-      // raised red blast door, half open above the passage
-      arcWall(B('door_red'), 0, 0, RING_R, a0 + 0.012, a1 - 0.012, T + 0.3, 3.5, 5.42);
-      arcWall(B('hazard'), 0, 0, RING_R, a0 + 0.012, a1 - 0.012, T + 0.34, 3.5, 3.82);
-      arcWall(B('trim_3'), 0, 0, RING_R, a0 + 0.014, a1 - 0.014, T + 0.34, 5.36, 5.46);
-      for (const a of [a0 + 0.05, a1 - 0.05]) {
-        const ca = Math.cos(a), sa = Math.sin(a);
-        arcWall(B('mech_dark'), 0, 0, RING_R, a - 0.008, a + 0.008, T + 0.32, 3.5, 5.42);
-      }
-    }
-  }
-
-  // radial cover beams over the bays, at the bay divider angles
-  for (let k = 0; k < 8; k++) {
-    const a = rad(22.5 + 45 * k), ca = Math.cos(a), sa = Math.sin(a);
-    const mid = (7.6 + 19.2) / 2, len = 19.2 - 7.6;
-    obox(B('metal_dark'), mid * ca, 5.5, mid * sa, len, 0.28, 0.3, a);
-    obox(B('trim_2'), mid * ca, 5.58, mid * sa, len - 0.4, 0.06, 0.34, a);
-    for (const rr of [11.2, 15.6]) {
-      obox(B('metal_dark'), rr * ca, 5.3, rr * sa, 0.5, 0.22, 0.5, a);
-      obox(B('lamp'), rr * ca, 5.18, rr * sa, 0.32, 0.12, 0.32, a);
-    }
-  }
-
-  // inner parapet ring round THE PIT
-  const haP = Math.asin(2.2 / PIT_R);
-  const pS = Math.PI / 2 + haP, pN = 1.5 * Math.PI - haP;
-  const innerArcs = [[pS, pN], [pN + 2 * haP, 2 * Math.PI + Math.PI / 2 - haP]];
-  for (const [a0, a1] of innerArcs) {
-    arcWall(B('wall'), 0, 0, PIT_R, a0, a1, 0.5, -0.9, 1.05);
-    arcWall(B('trim_1'), 0, 0, PIT_R, a0, a1, 0.66, 1.05, 1.17);
-    arcWall(B('metal'), 0, 0, PIT_R, a0, a1, 0.1, 1.56, 1.64);
-    arcWall(B('hazard'), 0, 0, PIT_R - 0.28, a0 + 0.004, a1 - 0.004, 0.06, -0.62, -0.42);
-    const n = Math.floor(((a1 - a0) * PIT_R) / 1.9);
-    for (let k = 0; k <= n; k++) {
-      const a = a0 + ((a1 - a0) * k) / n;
-      obox(B('metal_dark'), PIT_R * Math.cos(a), 1.17, PIT_R * Math.sin(a), 0.1, 0.39, 0.1, a);
-    }
-  }
-  // stair flank walls and steps at the north and south pit openings
-  for (const s of [-1, 1]) {
-    for (const sx of [-1, 1]) {
-      const x = sx * 2.16;
-      B('wall').box(x - 0.2, -0.9, s < 0 ? -7.45 : 5.65, x + 0.2, 1.17, s < 0 ? -5.65 : 7.45);
-      B('trim_1').box(x - 0.26, 1.17, s < 0 ? -7.5 : 5.6, x + 0.26, 1.27, s < 0 ? -5.6 : 7.5);
-    }
-    for (let k = 0; k < 3; k++) {
-      const top = -(k + 1) * 0.225;
-      const z0 = s < 0 ? -7.15 + k * 0.48 : 6.19 - k * 0.48;
-      const z1 = z0 + 0.48;
-      B('metal_dark').box(-2.0, -0.9, z0, 2.0, top, z1);
-      B('hazard').box(-2.0, top, s < 0 ? z0 : z1 - 0.12, 2.0, top + 0.025, s < 0 ? z0 + 0.12 : z1);
-    }
-  }
-
-  // pit floor markings
-  ringUp(B('trim_1'), 0, 0, 5.65, 5.9, -0.892, 96);
-  ringUp(B('trim_1'), 0, 0, 3.62, 3.78, -0.892, 80);
-  ringUp(B('hazard_dark'), 0, 0, 6.42, 6.62, -0.892, 96);
-  // centre dais and hatch
-  solidCyl(B('metal_dark'), 0, 0, 2.05, -0.9, -0.64, 40);
-  solidCyl(B('trim_1'), 0, 0, 1.82, -0.64, -0.58, 40);
-  solidCyl(B('metal'), 0, 0, 1.55, -0.58, -0.52, 40);
-  solidCyl(B('metal_dark'), 0, 0, 1.0, -0.52, -0.4, 32);
-  solidCyl(B('trim_1'), 0, 0, 0.72, -0.4, -0.34, 28);
-  solidCyl(B('screen'), 0, 0, 0.3, -0.34, -0.28, 20);
-  // scoring pylons
-  for (const [dx, dz] of [[-4.9, -4.9], [4.9, -4.9], [4.9, 4.9], [-4.9, 4.9]]) {
-    solidCyl(B('metal_dark'), dx, dz, 0.5, -0.9, -0.6, 14);
-    solidCyl(B('metal'), dx, dz, 0.3, -0.6, 1.1, 10);
-    solidCyl(B('trim_1'), dx, dz, 0.35, 0.72, 0.94, 10);
-    solidCyl(B('metal_dark'), dx, dz, 0.42, 1.1, 1.28, 10);
-    obox(B('screen'), dx, 0.1, dz - 0.32, 0.38, 0.36, 0.07);
-  }
-
-  // belt transport ring round the pit
-  ringUp(B('metal_dark'), 0, 0, 9.3, 11.1, 0.032, 112);
-  ringUp(B('trim_2'), 0, 0, 9.3, 9.44, 0.038, 112);
-  ringUp(B('trim_2'), 0, 0, 10.96, 11.1, 0.038, 112);
-  for (let k = 0; k < 72; k++) {
-    const a = (k / 72) * Math.PI * 2;
-    obox(B('belt'), 10.2 * Math.cos(a), 0.033, 10.2 * Math.sin(a), 1.52, 0.012, 0.07, a);
-  }
-  for (let k = 0; k < 8; k++) {
-    const a = rad(22.5 + 45 * k);
-    obox(B('trim_2'), 10.2 * Math.cos(a), 0.048, 10.2 * Math.sin(a), 0.95, 0.012, 0.24, a);
-  }
-  // belt carts with parts
-  for (const [aDeg, part] of [[14, 'crate'], [104, 'leg'], [194, 'crate'], [284, 'leg']]) {
-    const a = rad(aDeg), cx = 10.55 * Math.cos(a), cz = 10.55 * Math.sin(a);
-    obox(B('metal_dark'), cx, 0.046, cz, 2.25, 0.2, 1.5, a);
-    obox(B('hazard'), cx, 0.246, cz, 2.27, 0.06, 1.52, a);
-    if (part === 'crate') {
-      obox(B('crate_metal'), cx, 0.31, cz, 1.45, 0.82, 1.05, a);
-      obox(B('metal_dark'), cx, 0.72, cz, 1.47, 0.1, 1.07, a);
+// ------------------------------------------------------------------- walls ---
+function rectHoles(room, axis, coord) {
+  const holes = [];
+  for (const c of CONNS) {
+    const eps = 0.06;
+    if (axis === 'x') {
+      if (c.z0 - eps > coord || c.z1 + eps < coord) continue;
+      const a = Math.max(c.x0, room.x0), b = Math.min(c.x1, room.x1);
+      if (b - a > 0.2) holes.push([a, b]);
     } else {
-      obox(B('mech_steel'), cx, 0.31, cz, 1.75, 0.5, 0.95, a);
-      obox(B('mech_dark'), cx, 0.81, cz, 1.15, 0.42, 0.7, a);
-      obox(B('trim_2'), cx, 1.23, cz, 0.6, 0.12, 0.45, a);
+      if (c.x0 - eps > coord || c.x1 + eps < coord) continue;
+      const a = Math.max(c.z0, room.z0), b = Math.min(c.z1, room.z1);
+      if (b - a > 0.2) holes.push([a, b]);
     }
   }
-
-  // eight bay divider walls (half height) at 22.5 + 45k degrees
-  for (let k = 0; k < 8; k++) {
-    const a = rad(22.5 + 45 * k), ca = Math.cos(a), sa = Math.sin(a);
-    obox(B('wall_dark'), 15.3 * ca, 0, 15.3 * sa, 7.5, 2.8, 0.4, a);
-    obox(B('metal'), 15.3 * ca, 2.8, 15.3 * sa, 7.6, 0.14, 0.5, a);
-    obox(B('trim_2'), 15.3 * ca, 2.86, 15.3 * sa, 7.2, 0.07, 0.56, a);
-    obox(B('hazard'), 11.72 * ca, 0, 11.72 * sa, 0.42, 2.45, 0.56, a);
-    obox(B('lamp'), 14.0 * ca - 0.26 * sa, 1.7, 14.0 * sa + 0.26 * ca, 0.5, 0.1, 0.08, a + Math.PI / 2);
-    obox(B('lamp'), 16.4 * ca + 0.26 * sa, 1.7, 16.4 * sa - 0.26 * ca, 0.5, 0.1, 0.08, a + Math.PI / 2);
-  }
-  // hazard lane edges down the north and south door bays
-  for (const s of [-1, 1]) {
-    for (const sx of [-1, 1]) {
-      upQuad(B('hazard'), sx * 3.0 - 0.13, Math.min(s * 7.4, s * 18.9), sx * 3.0 + 0.13, Math.max(s * 7.4, s * 18.9), 0.022);
-    }
-  }
+  return holes;
 }
-
-function buildPit() {
-  // champion and challenger face off across THE PIT
-  const c = [-3.3, 0.2], x = [3.3, -0.2];
-  mech(c[0], c[1], faceRot(c[0], c[1], 0, 0), 0.8, {
-    main: 'mech_steel', dark: 'mech_dark', accent: 'trim_1', bulk: 1.06, cannon: true, lance: true, crown: true, baseY: -0.9,
-  });
-  mech(x[0], x[1], faceRot(x[0], x[1], 0, 0), 0.78, {
-    main: 'mech_red', dark: 'mech_dark', accent: 'mech_hazard', bulk: 1.0, shield: true, hammer: true, baseY: -0.9,
-  });
-  placeNameplate('champion', -3.3, 2.3, 2.0, -0.875);
-  placeNameplate('challenger', 3.3, 2.3, 2.0, -0.875);
-}
-
-function buildBays() {
-  const P = (aDeg, r) => [r * Math.cos(rad(aDeg)), r * Math.sin(rad(aDeg))];
-  const bayMech = (aDeg, scale, opts, key, nameW = 2.25) => {
-    const [mx, mz] = P(aDeg, 13.0);
-    mech(mx, mz, faceRot(mx, mz, 0, 0), scale, opts);
-    const [nx, nz] = P(aDeg, 15.6);
-    placeNameplate(key, nx, nz, nameW);
-  };
-  bayMech(0, 0.86, { main: 'mech_light', dark: 'mech_dark', accent: 'mech_blue', bulk: 1.0, cannon: true, crown: true }, 'vanguard');
-  bayMech(45, 0.84, { main: 'mech_light', dark: 'mech_dark', accent: 'trim_1', bulk: 1.12, shield: true }, 'bulwark');
-  bayMech(135, 0.87, { main: 'mech_steel', dark: 'mech_dark', accent: 'mech_hazard', bulk: 1.14, cannon: true, shield: true, crown: true }, 'ironclad');
-  bayMech(225, 0.82, { main: 'mech_steel', dark: 'mech_dark', accent: 'mech_blue', bulk: 0.88, sensorPod: true, leftArm: true, rightArm: true }, 'specter');
-
-  // bay 315 (NE): TX-9 twin rail lance display
-  {
-    const [cx, cz] = P(315, 13.2), a = rad(315);
-    solidCyl(B('metal_dark'), cx, cz, 2.1, 0, 0.3, 28);
-    solidCyl(B('trim_2'), cx, cz, 1.9, 0.3, 0.37, 28);
-    ringUp(B('trim_2'), cx, cz, 2.5, 2.72, 0.022, 36);
-    const px = -Math.sin(a), pz = Math.cos(a);
-    for (const off of [-0.72, 0.72]) {
-      const lx = cx + off * px, lz = cz + off * pz;
-      obox(B('metal_dark'), lx, 1.18, lz, 5.6, 0.3, 0.5, a);
-      obox(B('mech_steel'), lx, 1.3, lz, 4.3, 0.16, 0.28, a);
-      obox(B('screen'), lx, 1.48, lz, 3.8, 0.07, 0.1, a);
-      obox(B('mech_hazard'), lx, 1.14, lz, 1.1, 0.42, 0.62, a);
-      for (const t of [-2.1, 2.1]) {
-        const sx = lx + t * Math.cos(a), sz = lz + t * Math.sin(a);
-        obox(B('metal_dark'), sx, 0.37, sz, 0.32, 0.86, 0.5, a);
-        obox(B('hazard'), sx, 1.0, sz, 0.36, 0.14, 0.56, a);
-      }
-    }
-    placeNameplate('tx9', ...P(315, 15.7), 2.4);
+function circleOpenings(room, r) {
+  const N = 1440, step = (2 * Math.PI) / N;
+  const flags = [];
+  for (let i = 0; i < N; i++) {
+    const a = -Math.PI + (i + 0.5) * step;
+    const px = room.cx + Math.cos(a) * r, pz = room.cz + Math.sin(a) * r;
+    flags.push(CONNS.some((c) => px >= c.x0 - 0.03 && px <= c.x1 + 0.03 && pz >= c.z0 - 0.03 && pz <= c.z1 + 0.03));
   }
-  // door bays: crates parked to the sides
-  crateStack(5.2, 13.6, 0.2, 1, 2, 2, 1.1);
-  crateStack(-5.3, 15.9, -0.1, 1, 2, 2, 1.05);
-  crateStack(5.1, -13.9, 0.1, 1, 2, 2, 1.1);
-  crateStack(-5.2, -16.1, -0.2, 1, 2, 2, 1.05);
-  // west bay: belt control console beside the west entrance
-  {
-    const x = -17.9, z = 2.95;
-    obox(B('metal_dark'), x, 0, z, 1.5, 1.05, 0.75, 0.25);
-    obox(B('trim_2'), x, 1.05, z, 1.56, 0.1, 0.8, 0.25);
-    obox(B('screen'), x, 1.16, z, 0.7, 0.06, 0.45, 0.25);
+  const start = flags.indexOf(false);
+  if (start < 0) return [{ a0: 0, a1: 2 * Math.PI }];
+  const runs = [];
+  let cur = null;
+  for (let k = 0; k < N; k++) {
+    const i = (start + k) % N;
+    if (!flags[i]) { if (cur) { runs.push(cur); cur = null; } continue; }
+    let a = -Math.PI + (i + 0.5) * step;
+    if (!cur) cur = { a0: a, a1: a };
+    else { while (a < cur.a0) a += 2 * Math.PI; cur.a1 = a; }
   }
+  if (cur) runs.push(cur);
+  return runs.map((o) => ({ a0: o.a0 - step * 0.5, a1: o.a1 + step * 0.5 }));
 }
-
-function buildArenaDoors() {
-  for (const s of [-1, 1]) {
-    const zA = 18.6, zB = 29.5;
-    const z0 = s > 0 ? zA : -zB, z1 = s > 0 ? zB : -zA;
-    upQuad(B('floor_3'), -4.5, s > 0 ? 19.5 : -29.5, 4.5, s > 0 ? 29.5 : -19.5, 0.006);
-    // side walls
-    for (const sx of [-1, 1]) {
-      const x = sx * 4.5;
-      B('wall_dark').box(x - T / 2, 0, z0, x + T / 2, 5.3, z1);
-      B('metal_dark').box(x - (T + 0.12) / 2, 5.3, z0, x + (T + 0.12) / 2, 5.46, z1);
-      B('trim_3').box(x - (T + 0.14) / 2, 0.18, z0, x + (T + 0.14) / 2, 0.42, z1);
-      B('trim_3').box(x - (T + 0.16) / 2, 1.25, z0 + 0.3, x + (T + 0.16) / 2, 1.4, z1 - 0.3);
-      for (let k = 1; k <= 3; k++) {
-        const zc = z0 + ((z1 - z0) * k) / 4;
-        B('panel').box(x - (T + 0.18) / 2, 1.6, zc - 0.14, x + (T + 0.18) / 2, 4.6, zc + 0.14);
-      }
-    }
-    // end blast wall
-    const ze = s > 0 ? 29.5 : -29.5;
-    B('wall_dark').box(-4.85, 0, ze - 0.3, 4.85, 5.5, ze + 0.3);
-    B('metal_dark').box(-4.95, 5.5, ze - 0.36, 4.95, 5.68, ze + 0.36);
-    const zi = ze - s * 0.34;
-    const dFace = s > 0 ? zi - 0.07 : zi;
-    B('door_red').box(-3.45, 0.12, dFace, 3.45, 4.5, dFace + 0.14);
-    B('hazard').box(-3.45, 0.12, dFace - 0.02, 3.45, 0.72, dFace + 0.16);
-    B('hazard').box(-3.45, 3.9, dFace - 0.02, 3.45, 4.5, dFace + 0.16);
-    for (const sx of [-1, 1]) {
-      B('metal_dark').box(sx * 3.62 - 0.22, 0, ze - 0.42, sx * 3.62 + 0.22, 4.8, ze + 0.42);
-      B('trim_3').box(sx * 3.62 - 0.1, 0.5, dFace - 0.03, sx * 3.62 + 0.1, 4.0, dFace + 0.17);
-    }
-    B('trim_3').box(-3.3, 4.56, dFace - 0.03, 3.3, 4.72, dFace + 0.17);
-    // overhead beams with red work lights
-    for (const zb of [21.6, 24.4, 27.2]) {
-      const zz = s * zb;
-      B('metal_dark').box(-4.3, 5.42, zz - 0.14, 4.3, 5.72, zz + 0.14);
-      B('trim_3').box(-4.3, 5.47, zz - 0.16, 4.3, 5.53, zz + 0.16);
-      for (const lx of [-2.2, 2.2]) {
-        obox(B('metal_dark'), lx, 5.2, zz, 0.55, 0.2, 0.55);
-        obox(B('lamp'), lx, 5.08, zz, 0.32, 0.12, 0.32);
-      }
-    }
-    // floor chevrons pointing at THE PIT
-    for (let k = 0; k < 3; k++) {
-      const zc = s * (20.9 + k * 1.7);
-      for (const sx of [-1, 1]) {
-        obox(B('hazard'), sx * 0.62, 0.03, zc, 1.5, 0.012, 0.26, sx * 0.62);
+function arcRuns(open) {
+  const os = open.slice().sort((p, q) => p.a0 - q.a0);
+  const out = [];
+  for (let i = 0; i < os.length; i++) {
+    const a0 = os[i].a1, a1 = i + 1 < os.length ? os[i + 1].a0 : os[0].a0 + 2 * Math.PI;
+    if (a1 - a0 > 0.02) out.push([a0, a1]);
+  }
+  return out;
+}
+function circleWalls(room, n) {
+  const r = room.halfW;
+  const open = circleOpenings(room, r);
+  for (const [a0, a1] of arcRuns(open)) {
+    arcWall(B('wall'), room.cx, room.cz, r, a0, a1, T, 0, H);
+    arcWall(B('metal_dark'), room.cx, room.cz, r, a0, a1, T + 0.12, H, H + 0.14);
+    arcWall(B(`trim_${n}`), room.cx, room.cz, r, a0, a1, T + 0.16, 0.18, 0.42);
+    arcWall(B('pipe'), room.cx, room.cz, r - T / 2 - 0.06, a0 + 0.01, a1 - 0.01, 0.12, 4.52, 4.68);
+    arcWall(B('pipe'), room.cx, room.cz, r + T / 2 + 0.06, a0 + 0.01, a1 - 0.01, 0.12, 4.52, 4.68);
+    const count = Math.max(1, Math.floor(((a1 - a0) * r) / 3.7));
+    for (let k = 1; k < count; k++) {
+      const a = a0 + ((a1 - a0) * k) / count;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      obox(B('panel'), room.cx + r * ca, 0.15, room.cz + r * sa, T + 0.18, H - 0.5, 0.24, a);
+      if (k % 2 === 0) {
+        obox(B('lamp'), room.cx + (r - T / 2 - 0.16) * ca, 3.9, room.cz + (r - T / 2 - 0.16) * sa, 0.12, 0.16, 0.34, a);
+        obox(B('lamp'), room.cx + (r + T / 2 + 0.16) * ca, 3.9, room.cz + (r + T / 2 + 0.16) * sa, 0.12, 0.16, 0.34, a);
       }
     }
   }
+  for (const o of open) {
+    for (const a of [o.a0, o.a1]) {
+      const ca = Math.cos(a), sa = Math.sin(a);
+      obox(B('metal_dark'), room.cx + r * ca, 0, room.cz + r * sa, T + 0.34, H, 0.42, a);
+      obox(B('hazard'), room.cx + r * ca, 0.35, room.cz + r * sa, T + 0.4, 0.7, 0.5, a);
+    }
+    arcWall(B('metal_dark'), room.cx, room.cz, r, o.a0, o.a1, T + 0.26, 5.4, 5.9);
+    arcWall(B('hazard'), room.cx, room.cz, r, o.a0 + 0.006, o.a1 - 0.006, T + 0.3, 5.46, 5.58);
+    arcWall(B(`trim_${n}`), room.cx, room.cz, r, o.a0 + 0.012, o.a1 - 0.012, T + 0.3, 5.62, 5.76);
+  }
+}
+function buildWalls() {
+  for (const r of ROOMS) {
+    if (r.circle) { circleWalls(r, r.num); continue; }
+    const top = rectHoles(r, 'x', r.z0), bottom = rectHoles(r, 'x', r.z1);
+    const left = rectHoles(r, 'z', r.x0), right = rectHoles(r, 'z', r.x1);
+    axisWall('x', r.z0, r.x0 - T / 2, r.x1 + T / 2, top, r.num);
+    axisWall('x', r.z1, r.x0 - T / 2, r.x1 + T / 2, bottom, r.num);
+    axisWall('z', r.x0, r.z0 - T / 2, r.z1 + T / 2, left, r.num);
+    axisWall('z', r.x1, r.z0 - T / 2, r.z1 + T / 2, right, r.num);
+  }
+  // short passage walls beside every door and hall, so each link is a doorway tunnel
+  for (const c of CONNS) {
+    if (c.kind === 'stairs') continue;
+    const alongX = (c.x1 - c.x0) >= (c.z1 - c.z0);
+    const accent = c.type === 'locked' ? 'trim_3' : 'trim_2';
+    const yTop = 5.3;
+    const jamb = (x0, z0, x1, z1) => {
+      B('wall_dark').box(x0, 0, z0, x1, yTop, z1);
+      B('metal_dark').box(x0 - 0.05, yTop, z0 - 0.05, x1 + 0.05, yTop + 0.16, z1 + 0.05);
+      B(accent).box(x0 - 0.04, 2.2, z0 - 0.04, x1 + 0.04, 2.32, z1 + 0.04);
+    };
+    if (alongX) { jamb(c.x0, c.z0 - T, c.x1, c.z0); jamb(c.x0, c.z1, c.x1, c.z1 + T); }
+    else { jamb(c.x0 - T, c.z0, c.x0, c.z1); jamb(c.x1, c.z0, c.x1 + T, c.z1); }
+  }
+}
+function buildStairs() {
+  const s = CONNS.find((c) => c.kind === 'stairs');
+  if (!s) return;
+  const steps = 5;
+  for (let i = 0; i < steps; i++) {
+    const z0 = s.z0 + ((s.z1 - s.z0) * i) / steps, z1 = s.z0 + ((s.z1 - s.z0) * (i + 1)) / steps;
+    const y = -((i + 1) * 0.55) / steps;
+    B('concrete').box(s.x0, y - 0.3, z0, s.x1, y, z1);
+    upQuad(B('hazard'), s.x0 + 0.5, z0 + 0.08, s.x1 - 0.5, z1 - 0.18, y + 0.012);
+  }
+  for (const x of [s.x0 - 0.2, s.x1 + 0.2]) {
+    B('wall_dark').box(x - 0.22, -0.55, s.z0, x + 0.22, 0.9, s.z1);
+    B('metal_dark').box(x - 0.27, 0.9, s.z0, x + 0.27, 1.04, s.z1);
+  }
 }
 
-// ------------------------------------------------------------- left wing ---
-function glassCase(z, opts, scale, key) {
-  const x = -47.6;
+// ------------------------------------------------------------------ props ---
+function displayCase(x, z, opts, scale, key) {
   solidCyl(B('metal_dark'), x, z, 2.5, 0, 0.32, 28);
   solidCyl(B('trim_4'), x, z, 2.3, 0.32, 0.4, 28);
   ringUp(B('trim_4'), x, z, 2.72, 2.95, 0.022, 36);
-  mech(x, z, -Math.PI / 2, scale, { ...opts, baseY: 0.4 });
-  // glass on three sides, open toward the aisle (east)
+  mech(x, z, -Math.PI / 2, scale, { ...opts, key, baseY: 0.4 });
   B('glass').box(x - 2.25, 0.4, z - 2.25, x - 2.12, 5.0, z + 2.25);
   B('glass').box(x - 2.12, 0.4, z - 2.25, x + 1.9, 5.0, z - 2.12);
   B('glass').box(x - 2.12, 0.4, z + 2.12, x + 1.9, 5.0, z + 2.25);
@@ -1006,272 +831,315 @@ function glassCase(z, opts, scale, key) {
   B('metal_dark').box(x - 2.25, 5.0, z + 2.12, x + 2.25, 5.15, z + 2.25);
   B('metal_dark').box(x - 2.25, 5.0, z - 2.12, x - 2.12, 5.15, z + 2.12);
   B('lamp').box(x - 1.9, 4.92, z - 0.12, x + 1.9, 5.0, z + 0.12);
-  if (key) placeNameplate(key, -44.6, z, 2.4);
+  if (key) placeNameplate(key, x + 3.1, z + 1.5, 2.5);
+}
+
+// ------------------------------------------------------------- the ten areas ---
+function buildPit() {
+  const r = ROOM[1], cx = r.cx, cz = r.cz, hw = r.halfW, hd = r.halfD;
+  ringUp(B('trim_1'), cx, cz, 10.0, 10.6, 0.028, 84);
+  ringUp(B('hazard'), cx, cz, 8.6, 8.85, 0.03, 84);
+  const c = [cx - 6.4, cz + 0.4], x = [cx + 6.4, cz - 0.4];
+  mech(c[0], c[1], faceRot(c[0], c[1], cx, cz), 0.82, {
+    key: 'champion', main: 'mech_steel', dark: 'mech_dark', accent: 'trim_1', bulk: 1.06, cannon: true, lance: true, crown: true,
+  });
+  mech(x[0], x[1], faceRot(x[0], x[1], cx, cz), 0.8, {
+    key: 'challenger', main: 'mech_red', dark: 'mech_dark', accent: 'mech_hazard', bulk: 1.0, shield: true, hammer: true,
+  });
+  placeNameplate('champion', c[0], c[1] + 3.2, 2.6);
+  placeNameplate('challenger', x[0], x[1] + 3.2, 2.6);
+  crateStack(cx - hw + 3.2, cz - hd + 3.4, 0.2, 2, 2, 2, 1.3);
+  crateStack(cx + hw - 3.2, cz - hd + 3.4, -0.2, 2, 2, 2, 1.3);
+  crateStack(cx + hw - 3.4, cz + hd - 3.6, 0.1, 1, 2, 2, 1.25);
+  hoverDrone(cx, cz - hd + 6.5, 4.4, 0, 'trim_1');
+  floorSign(1, cx, cz + hd - 5.6, signs);
+  for (const z of [-13.5, -4.5, 4.5, 13.5]) trussX(cx - hw + 0.8, cx + hw - 0.8, cz + z, 1, [0.25, 0.75]);
+}
+
+function buildBays() {
+  const r = ROOM[2], cx = r.cx, cz = r.cz, R = r.halfW;
+  ringUp(B('metal_dark'), cx, cz, 7.0, 10.6, 0.05, 108);
+  ringUp(B('belt'), cx, cz, 7.5, 10.1, 0.09, 108);
+  ringUp(B('hazard'), cx, cz, 7.2, 7.45, 0.10, 108);
+  ringUp(B('hazard'), cx, cz, 10.15, 10.4, 0.10, 108);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    obox(B('metal_dark'), cx + 8.8 * Math.cos(a), 0.10, cz + 8.8 * Math.sin(a), 0.5, 0.1, 2.4, a);
+  }
+  const A = (deg) => (deg * Math.PI) / 180;
+  const P = (aDeg, rr) => [cx + rr * Math.cos(A(aDeg)), cz + rr * Math.sin(A(aDeg))];
+  const bay = (aDeg, opts, key, scale = 0.86) => {
+    const br = 15.6;
+    const [px, pz] = P(aDeg, br);
+    solidCyl(B('metal_dark'), px, pz, 3.0, 0, 0.24, 24);
+    solidCyl(B('metal'), px, pz, 2.8, 0.24, 0.3, 24);
+    ringUp(B('trim_2'), px, pz, 3.2, 3.45, 0.022, 36);
+    if (opts) {
+      mech(px, pz, faceRot(px, pz, cx, cz), scale, { key, ...opts });
+      const [nx, nz] = P(aDeg, br - 4.1);
+      placeNameplate(key, nx, nz, 2.6);
+    }
+  };
+  bay(0, { main: 'mech_light', dark: 'mech_dark', accent: 'mech_blue', bulk: 1.0, cannon: true, crown: true }, 'vanguard', 0.86);
+  bay(45, { main: 'mech_light', dark: 'mech_dark', accent: 'trim_1', bulk: 1.12, shield: true }, 'bulwark', 0.84);
+  bay(90, null);
+  bay(135, { main: 'mech_steel', dark: 'mech_dark', accent: 'mech_hazard', bulk: 1.14, cannon: true, shield: true, crown: true }, 'ironclad', 0.86);
+  bay(180, null);
+  bay(225, { main: 'mech_steel', dark: 'mech_dark', accent: 'mech_blue', bulk: 0.88, sensorPod: true, leftArm: true, rightArm: true }, 'specter', 0.82);
+  bay(270, null);
+  {
+    const [dx, dz] = P(315, 15.8), a = A(315);
+    solidCyl(B('metal_dark'), dx, dz, 2.5, 0, 0.3, 28);
+    solidCyl(B('trim_2'), dx, dz, 2.3, 0.3, 0.37, 28);
+    ringUp(B('trim_2'), dx, dz, 2.9, 3.1, 0.022, 36);
+    const px = -Math.sin(a), pz = Math.cos(a);
+    for (const off of [-0.8, 0.8]) {
+      const lx = dx + off * px, lz = dz + off * pz;
+      obox(B('metal_dark'), lx, 1.18, lz, 6.2, 0.3, 0.5, a);
+      obox(B('mech_steel'), lx, 1.3, lz, 4.8, 0.16, 0.28, a);
+      obox(B('screen'), lx, 1.48, lz, 4.2, 0.07, 0.1, a);
+      obox(B('mech_hazard'), lx, 1.14, lz, 1.2, 0.42, 0.62, a);
+      for (const t of [-2.4, 2.4]) {
+        obox(B('metal_dark'), lx + t * Math.cos(a), 0.37, lz + t * Math.sin(a), 0.32, 0.86, 0.5, a);
+        obox(B('hazard'), lx + t * Math.cos(a), 1.0, lz + t * Math.sin(a), 0.36, 0.14, 0.56, a);
+      }
+    }
+    const [nx, nz] = P(315, 11.3);
+    placeNameplate('tx9', nx, nz, 2.8);
+  }
+  {
+    const bx = cx - R + 3.4, bz = cz + 0.9;
+    obox(B('metal_dark'), bx, 0, bz, 1.8, 1.15, 0.9, 0.25);
+    obox(B('trim_2'), bx, 1.15, bz, 1.86, 0.1, 0.95, 0.25);
+    obox(B('screen'), bx, 1.26, bz, 0.8, 0.06, 0.5, 0.25);
+  }
+  crateStack(cx - R + 4.2, cz - 6.2, 0.1, 1, 2, 2, 1.2);
+  crateStack(cx + R - 4.2, cz + 6.4, -0.15, 1, 2, 2, 1.2);
+  floorSign(2, cx, cz + 17.2, signs);
+  for (const dz of [-13, 0, 13]) trussX(cx - R + 2.2, cx + R - 2.2, cz + dz, 2, [0.25, 0.75]);
+  for (const dx of [-12, 12]) trussZ(cz - R + 2.2, cz + R - 2.2, cx + dx, 2, [0.25, 0.75]);
+}
+
+function buildArenaDoors() {
+  const r = ROOM[3], cx = r.cx, cz = r.cz, hw = r.halfW, hd = r.halfD;
+  for (const sx of [-1, 1]) {
+    const x = sx < 0 ? r.x0 : r.x1;
+    const fx = sx < 0 ? x - 0.3 : x - 0.02;
+    B('door_red').box(fx, 3.5, cz - 2.3, fx + 0.24, 5.32, cz + 2.3);
+    B('hazard').box(fx - 0.02, 3.5, cz - 2.3, fx + 0.26, 4.02, cz - 1.95);
+    B('hazard').box(fx - 0.02, 3.5, cz + 1.95, fx + 0.26, 4.02, cz + 2.3);
+    B('hazard').box(fx - 0.02, 4.8, cz - 2.3, fx + 0.26, 5.05, cz + 2.3);
+    for (const sz of [-1, 1]) obox(B('lamp'), x, 5.0, cz + sz * 3.0, 0.3, 0.22, 0.3);
+  }
+  for (let k = 0; k < 5; k++) {
+    const xc = cx + 9 - k * 3.6;
+    for (const sz of [-1, 1]) obox(B('hazard'), xc, 0.03, cz + sz * 1.15, 1.8, 0.012, 0.3, 0);
+  }
+  lineUp(B('trim_3'), cx - hw + 3.0, cz - 1.9, cx + hw - 3.0, cz - 1.9, 0.12, 0.024);
+  lineUp(B('trim_3'), cx - hw + 3.0, cz + 1.9, cx + hw - 3.0, cz + 1.9, 0.12, 0.024);
+  crateStack(cx + 14, cz - 9.5, 0.2, 1, 2, 2, 1.25);
+  crateStack(cx + 16.5, cz + 9.6, -0.2, 1, 2, 2, 1.25);
+  crateStack(cx - 15, cz + 9.8, 0.1, 1, 1, 2, 1.15);
+  floorSign(3, cx - 5.5, cz - 9.4, signs);
+  for (const x of [cx - 12, cx, cx + 12]) trussZ(cz - hd + 0.8, cz + hd - 0.8, x, 3, [0.3, 0.7]);
 }
 
 function buildGallery() {
-  // six display cases along the west side of the hall
-  glassCase(-23.2, { main: 'mech_light', dark: 'mech_dark', accent: 'mech_blue', bulk: 1.0, cannon: true, crown: true }, 0.68, 'vanguard');
-  glassCase(-13.9, { main: 'mech_steel', dark: 'mech_dark', accent: 'mech_blue', bulk: 0.88, sensorPod: true, leftArm: true, rightArm: true }, 0.68, 'specter');
-  glassCase(-4.6, { main: 'mech_light', dark: 'mech_dark', accent: 'trim_1', bulk: 1.12, shield: true }, 0.64, 'bulwark');
-  glassCase(4.6, { main: 'mech_steel', dark: 'mech_dark', accent: 'mech_hazard', bulk: 1.14, cannon: true, shield: true, crown: true }, 0.66, 'ironclad');
-  glassCase(13.9, { main: 'mech_frame', dark: 'mech_dark', accent: 'trim_5', bulk: 0.95, sensorPod: true, leftArm: true, rightArm: true }, 0.68, null);
-  glassCase(23.2, { main: 'mech_frame', dark: 'mech_dark', accent: 'trim_10', arms: false, head: false }, 0.7, null);
-  // storage shelves and crates along the far-left wall
-  shelfUnit(-51.9, -12.0, Math.PI / 2, 7.0, 1.35, 4.4, 3, 'crate');
-  shelfUnit(-51.9, 13.0, Math.PI / 2, 7.0, 1.35, 4.4, 3, 'crate_metal');
-  crateStack(-51.4, -28.6, 0.1, 2, 1, 2, 1.1);
-  crateStack(-51.4, 28.4, -0.1, 2, 1, 2, 1.1);
-  // two info kiosks on the aisle side of the hall
-  for (const z of [-16.5, 16.5]) {
-    solidCyl(B('metal_dark'), -36.6, z, 0.45, 0, 0.35, 14);
-    solidCyl(B('metal'), -36.6, z, 0.24, 0.35, 1.35, 10);
-    obox(B('screen'), -36.6, 1.2, z, 0.08, 0.42, 0.72, Math.PI / 2);
-    obox(B('trim_4'), -36.6, 1.62, z, 0.3, 0.1, 0.8, Math.PI / 2);
+  const r = ROOM[4], cx = r.cx, cz = r.cz, hw = r.halfW, hd = r.halfD;
+  const gx = cx - hw + 4.4;
+  const zs = [-8.1, -2.7, 2.7, 8.1];
+  displayCase(gx, cz + zs[0], { key: 'vanguard', main: 'mech_light', dark: 'mech_dark', accent: 'mech_blue', bulk: 1.0, cannon: true, crown: true }, 0.68, 'vanguard');
+  displayCase(gx, cz + zs[1], { key: 'specter', main: 'mech_steel', dark: 'mech_dark', accent: 'mech_blue', bulk: 0.88, sensorPod: true, leftArm: true, rightArm: true }, 0.68, 'specter');
+  displayCase(gx, cz + zs[2], { key: 'bulwark', main: 'mech_light', dark: 'mech_dark', accent: 'trim_1', bulk: 1.12, shield: true }, 0.64, 'bulwark');
+  displayCase(gx, cz + zs[3], { key: 'ironclad', main: 'mech_steel', dark: 'mech_dark', accent: 'mech_hazard', bulk: 1.14, cannon: true, shield: true, crown: true }, 0.66, 'ironclad');
+  shelfUnit(cx - 6.5, cz - hd + 1.4, 0, 7.0, 1.4, 4.4, 3, 'crate');
+  shelfUnit(cx + 2.5, cz - hd + 1.4, 0, 7.0, 1.4, 4.4, 3, 'crate_metal');
+  crateStack(cx + hw - 3.0, cz + hd - 3.2, 0.1, 2, 1, 2, 1.2);
+  for (const z of [cz - 5.4, cz + 5.4]) {
+    const kx = cx + hw - 3.2;
+    solidCyl(B('metal_dark'), kx, z, 0.45, 0, 0.35, 14);
+    solidCyl(B('metal'), kx, z, 0.24, 0.35, 1.35, 10);
+    obox(B('screen'), kx, 1.2, z, 0.08, 0.42, 0.72, Math.PI / 2);
+    obox(B('trim_4'), kx, 1.62, z, 0.3, 0.1, 0.8, Math.PI / 2);
   }
-  // trusses over the hall
-  for (let z = -27; z <= 27.5; z += 7.75) trussX(-52.7, -35.3, z, 4, [0.3, 0.7]);
+  floorSign(4, cx + 3.0, cz, signs);
+  for (const x of [cx - 8, cx, cx + 8]) trussZ(cz - hd + 0.8, cz + hd - 0.8, x, 4, [0.3, 0.7]);
 }
 
 function buildConstruction() {
-  const base = (x, z, r, key, col) => {
-    solidCyl(B('metal_dark'), x, z, r, 0, 0.28, 24);
-    solidCyl(B('metal'), x, z, r - 0.1, 0.28, 0.34, 24);
-    ringUp(B(`trim_${col}`), x, z, r - 0.52, r - 0.34, 0.348, 36);
-    if (key) placeNameplate(key, x, z + r + 0.65, 2.25);
+  const r = ROOM[5], cx = r.cx, cz = r.cz, hw = r.halfW, hd = r.halfD;
+  const base = (x, z, rad, key, col) => {
+    solidCyl(B('metal_dark'), x, z, rad, 0, 0.28, 24);
+    solidCyl(B('metal'), x, z, rad - 0.12, 0.28, 0.34, 24);
+    ringUp(B(`trim_${col}`), x, z, rad - 0.6, rad - 0.4, 0.348, 36);
+    if (key) placeNameplate(key, x, z + rad + 0.8, 2.6);
   };
-  // CHIMERA under a gantry
-  const gx = -30.0, gz = -20.6;
-  gantry(gx, gz, 7.2, 7.2, 4.9, 'hazard');
-  base(gx, gz, 2.0, 'chimera', 5);
-  mech(gx, gz, faceRot(gx, gz, -28, -9), 0.88, {
-    main: 'mech_dark', dark: 'mech_frame', accent: 'trim_5', bulk: 1.05, cannon: true, head: false, sensorPod: true, baseY: 0.36,
+  const gx = cx - hw + 9.8, gz = cz - 5.6;
+  gantry(gx, gz, 9.0, 9.0, 4.9, 'hazard');
+  base(gx, gz, 2.4, 'chimera', 5);
+  mech(gx, gz, faceRot(gx, gz, cx - hw + 14, cz + 4), 0.88, {
+    key: 'chimera', main: 'mech_dark', dark: 'mech_frame', accent: 'trim_5', bulk: 1.05, cannon: true, head: false, sensorPod: true, baseY: 0.36,
   });
-  // COLOSSUS FRAME
-  base(-24.9, -18.9, 2.3, 'colossus', 5);
-  mech(-24.9, -18.9, faceRot(-24.9, -18.9, -28, -9), 0.84, {
-    main: 'mech_frame', dark: 'mech_dark', accent: 'trim_6', bulk: 1.14, shield: true, crown: true, baseY: 0.36,
+  const col = [cx - 3.5, cz - 2.4], ph = [cx + 8.0, cz - 4.0];
+  base(col[0], col[1], 2.7, 'colossus', 5);
+  mech(col[0], col[1], faceRot(col[0], col[1], cx - 8, cz + 5), 0.84, {
+    key: 'colossus', main: 'mech_frame', dark: 'mech_dark', accent: 'trim_6', bulk: 1.14, shield: true, crown: true, baseY: 0.36,
   });
-  // PHANTOM STEALTH UNIT
-  base(-30.2, -12.4, 1.9, 'phantom', 5);
-  mech(-30.2, -12.4, faceRot(-30.2, -12.4, -28, -9), 0.82, {
-    main: 'mech_dark', dark: 'mech_dark', accent: 'trim_5', bulk: 0.86, lance: true, arms: false, sensorPod: true, baseY: 0.36,
+  base(ph[0], ph[1], 2.3, 'phantom', 5);
+  mech(ph[0], ph[1], faceRot(ph[0], ph[1], cx - 8, cz + 5), 0.82, {
+    key: 'phantom', main: 'mech_dark', dark: 'mech_dark', accent: 'trim_5', bulk: 0.86, lance: true, arms: false, sensorPod: true, baseY: 0.36,
   });
-  // parts, benches and crates
-  shelfUnit(-34.0, -10.2, Math.PI / 2, 5.8, 1.2, 3.8, 3, 'crate_metal');
-  crateStack(-23.4, -24.8, 0.0, 2, 1, 2, 1.05);
-  crateStack(-23.3, -11.0, 0.25, 1, 2, 2, 1.0);
-  obox(B('metal_dark'), -24.4, 0, -14.6, 1.7, 1.05, 0.95, 0.35);
-  obox(B('trim_5'), -24.4, 1.05, -14.6, 1.75, 0.1, 1.0, 0.35);
-  obox(B('screen'), -24.28, 1.15, -14.42, 0.55, 0.06, 0.42, 0.35);
-  obox(B('crate_dark'), -33.7, 0, -14.6, 1.2, 1.1, 1.2, 0.2);
-  obox(B('spark'), gx + 1.5, 1.5, gz + 1.4, 0.28, 0.28, 0.28);
-  obox(B('spark'), gx + 1.8, 1.1, gz + 1.2, 0.2, 0.2, 0.2);
-  for (const z of [-22.5, -18.5, -14.5, -10.5]) trussX(-34.8, -21.7, z, 5, [0.25, 0.75]);
+  shelfUnit(cx - 15.5, cz + hd - 1.5, 0, 8.0, 1.4, 3.8, 3, 'crate_metal');
+  shelfUnit(cx - 2.5, cz + hd - 1.5, 0, 7.0, 1.4, 3.8, 3, 'crate');
+  crateStack(cx + 13.5, cz + hd - 3.2, 0.2, 2, 1, 2, 1.25);
+  crateStack(cx - hw + 8.0, cz + hd - 3.4, 0.1, 1, 2, 2, 1.15);
+  obox(B('metal_dark'), cx - 10.4, 0, cz + 6.8, 2.0, 1.05, 1.1, 0.25);
+  obox(B('trim_5'), cx - 10.4, 1.05, cz + 6.8, 2.06, 0.1, 1.15, 0.25);
+  obox(B('screen'), cx - 10.3, 1.15, cz + 6.9, 0.6, 0.06, 0.45, 0.25);
+  obox(B('spark'), gx + 1.9, 1.7, gz + 1.7, 0.3, 0.3, 0.3);
+  obox(B('spark'), gx + 2.3, 1.2, gz + 1.4, 0.22, 0.22, 0.22);
+  floorSign(5, cx + 9.5, cz + 10.2, signs);
+  for (const z of [-14.5, -5.0, 4.5, 14.0]) trussX(cx - hw + 1.0, cx + hw - 1.0, cz + z, 5, [0.25, 0.75]);
 }
 
 function buildMaintenance() {
-  const gx = -29.8, gz = 16.2;
-  gantry(gx, gz, 7.2, 7.2, 4.9, 'hazard');
-  mech(gx, gz, faceRot(gx, gz, -27, 9), 0.88, {
-    main: 'mech_steel', dark: 'mech_dark', accent: 'trim_6', bulk: 1.06, cannon: true, damaged: true,
+  const r = ROOM[6], cx = r.cx, cz = r.cz, hw = r.halfW, hd = r.halfD;
+  const gx = cx - 3.0, gz = cz - 11.0;
+  gantry(gx, gz, 9.0, 9.0, 4.9, 'hazard');
+  mech(gx, gz, faceRot(gx, gz, cx + 8, cz), 0.88, {
+    key: 'hammermill', main: 'mech_steel', dark: 'mech_dark', accent: 'trim_6', bulk: 1.06, cannon: true, damaged: true,
   });
-  placeNameplate('hammermill', gx, gz + 3.9, 2.2);
-  // stripped hull on a cradle
-  solidCyl(B('metal_dark'), -30.4, 22.6, 1.9, 0, 0.28, 22);
-  solidCyl(B('trim_6'), -30.4, 22.6, 1.74, 0.28, 0.35, 22);
-  mech(-30.4, 22.6, 0.5, 0.78, { main: 'mech_frame', dark: 'mech_dark', accent: 'trim_10', arms: false, head: false, baseY: 0.28 });
-  placeNameplate('stripped', -30.4, 24.35, 2.0);
-  // solvent drums, crates, shelf, tool cart, sparks
-  for (const [ox, oz] of [[0, 0], [1.15, 0.25], [0.4, 1.2]]) {
-    solidCyl(B('metal_dark'), -23.8 + ox, 18.0 + oz, 0.46, 0, 1.3, 16);
-    solidCyl(B('trim_6'), -23.8 + ox, 18.0 + oz, 0.48, 0.55, 0.67, 16);
-    solidCyl(B('metal'), -23.8 + ox, 18.0 + oz, 0.4, 1.3, 1.37, 16);
+  placeNameplate('hammermill', gx, gz + 4.4, 2.6);
+  const sx = cx + 6.2, sz = cz - 4.4;
+  solidCyl(B('metal_dark'), sx, sz, 2.2, 0, 0.28, 24);
+  solidCyl(B('trim_6'), sx, sz, 2.02, 0.28, 0.35, 24);
+  mech(sx, sz, 0.5, 0.78, { key: 'stripped', main: 'mech_frame', dark: 'mech_dark', accent: 'trim_10', arms: false, head: false, baseY: 0.28 });
+  placeNameplate('stripped', sx, sz + 2.9, 2.3);
+  for (const [ox, oz] of [[0, 0], [1.25, 0.25], [0.45, 1.25]]) {
+    const dx = cx - hw + 3.2 + ox, dz = cz - hd + 5.2 + oz;
+    solidCyl(B('metal_dark'), dx, dz, 0.5, 0, 1.3, 16);
+    solidCyl(B('trim_6'), dx, dz, 0.52, 0.55, 0.67, 16);
+    solidCyl(B('metal'), dx, dz, 0.42, 1.3, 1.37, 16);
   }
-  crateStack(-23.3, 13.2, 0.15, 1, 2, 2, 1.05);
-  crateStack(-23.4, 22.8, -0.2, 2, 2, 2, 1.05);
-  shelfUnit(-34.0, 23.3, Math.PI / 2, 3.4, 1.2, 3.6, 2, 'crate_metal');
-  obox(B('metal_dark'), -24.6, 0, 11.2, 1.6, 1.05, 0.9, 0.4);
-  obox(B('trim_6'), -24.6, 1.05, 11.2, 1.65, 0.1, 0.95, 0.4);
-  obox(B('spark'), gx + 1.5, 1.55, gz + 1.3, 0.28, 0.28, 0.28);
-  obox(B('spark'), gx + 1.8, 1.15, gz + 1.1, 0.2, 0.2, 0.2);
-  for (const z of [10.5, 14.5, 18.5, 22.5]) trussX(-34.8, -21.7, z, 6, [0.25, 0.75]);
+  shelfUnit(cx - hw + 1.5, cz + 2.0, Math.PI / 2, 7.5, 1.4, 4.3, 3, 'crate_metal');
+  crateStack(cx + hw - 2.8, cz + hd - 3.4, 0.15, 1, 2, 2, 1.2);
+  crateStack(cx - hw + 3.4, cz + hd - 3.6, -0.2, 2, 1, 2, 1.2);
+  obox(B('metal_dark'), cx + hw - 2.6, 0, cz + 3.6, 1.7, 1.05, 1.0, 0.3);
+  obox(B('trim_6'), cx + hw - 2.6, 1.05, cz + 3.6, 1.75, 0.1, 1.05, 0.3);
+  obox(B('screen'), cx + hw - 2.5, 1.15, cz + 3.7, 0.55, 0.06, 0.42, 0.3);
+  obox(B('spark'), gx + 1.9, 1.75, gz + 1.6, 0.3, 0.3, 0.3);
+  obox(B('spark'), gx + 2.3, 1.25, gz + 1.3, 0.22, 0.22, 0.22);
+  floorSign(6, cx + 2.8, cz + 15.5, signs);
+  for (const z of [-14.5, -5.0, 4.5, 14.0]) trussX(cx - hw + 1.0, cx + hw - 1.0, cz + z, 6, [0.25, 0.75]);
 }
 
-function buildLeftPassage() {
-  for (const sx of [-1, 1]) {
-    upQuad(B('trim_2'), -34.9, sx * 2.85 - 0.08, -19.7, sx * 2.85 + 0.08, 0.016);
-  }
-  crateStack(-33.6, -4.7, 0.1, 1, 1, 2, 0.95);
-  crateStack(-33.3, 4.6, -0.15, 1, 1, 1, 1.0);
-  for (const x of [-31, -27, -23]) trussZ(-5.8, 5.8, x, 2, [0.25, 0.75]);
-}
-
-// ------------------------------------------------------------ right wing ---
 function buildStaging() {
-  crane(27.5, -22.6, 1.25, 9.5, 'hazard');
-  crane(35.0, -23.2, 1.48, 9.5, 'hazard');
-  crane(42.5, -22.2, 1.92, 9.5, 'hazard');
-  // staged frames waiting for the practice lane
-  mech(31.2, -10.6, 0.05, 0.86, { main: 'mech_steel', dark: 'mech_dark', accent: 'mech_hazard', bulk: 1.02, cannon: true });
-  mech(41.4, -10.6, -0.05, 0.84, { main: 'mech_light', dark: 'mech_dark', accent: 'mech_blue', bulk: 1.0, shield: true });
-  // containers and crates along the north wall
-  obox(B('crate_metal'), 32.4, 0, -27.6, 5.2, 2.4, 2.2, 0);
-  obox(B('hazard'), 32.4, 2.4, -27.6, 5.24, 0.14, 2.26, 0);
-  obox(B('crate_metal'), 39.6, 0, -27.6, 5.2, 2.4, 2.2, 0);
-  obox(B('hazard'), 39.6, 2.4, -27.6, 5.24, 0.14, 2.26, 0);
-  crateStack(23.6, -8.2, 0.2, 1, 2, 2, 1.15);
-  crateStack(46.2, -8.6, -0.25, 2, 2, 2, 1.15);
-  crateStack(23.5, -17.0, 0.1, 1, 2, 2, 1.05);
-  obox(B('metal_dark'), 45.8, 0, -16.2, 2.2, 0.55, 1.3, 0.1);
-  obox(B('hazard'), 45.8, 0.55, -16.2, 2.24, 0.14, 1.34, 0.1);
-  obox(B('crate_metal'), 45.8, 0.69, -16.2, 1.5, 0.85, 0.95, 0.1);
-  for (const z of [-26.2, -20.2, -14.2, -8.2]) trussX(21.7, 47.8, z, 7, [0.25, 0.75]);
+  const r = ROOM[7], cx = r.cx, cz = r.cz, hw = r.halfW, hd = r.halfD;
+  crane(cx - 10.5, cz - hd + 5.0, 1.25, 10.5, 'hazard');
+  crane(cx, cz - hd + 4.2, 1.48, 10.5, 'hazard');
+  crane(cx + 10.5, cz - hd + 5.2, 1.92, 10.5, 'hazard');
+  mech(cx - 7.5, cz + 3.6, 0.05, 0.86, { key: 'staged_heavy', main: 'mech_steel', dark: 'mech_dark', accent: 'mech_hazard', bulk: 1.02, cannon: true });
+  mech(cx + 6.0, cz + 3.4, -0.05, 0.84, { key: 'staged_light', main: 'mech_light', dark: 'mech_dark', accent: 'mech_blue', bulk: 1.0, shield: true });
+  obox(B('crate_metal'), cx + hw - 4.0, 0, cz - hd + 3.0, 5.6, 2.6, 2.6, 0);
+  obox(B('hazard'), cx + hw - 4.0, 2.6, cz - hd + 3.0, 5.64, 0.15, 2.64, 0);
+  crateStack(cx - hw + 3.6, cz - hd + 3.2, 0.2, 1, 2, 2, 1.3);
+  crateStack(cx + hw - 3.2, cz + hd - 3.4, -0.25, 2, 2, 2, 1.3);
+  crateStack(cx - hw + 3.4, cz + hd - 3.6, 0.1, 1, 2, 2, 1.2);
+  obox(B('metal_dark'), cx - hw + 5.0, 0, cz + 0.4, 2.4, 0.6, 1.4, 0.1);
+  obox(B('hazard'), cx - hw + 5.0, 0.6, cz + 0.4, 2.44, 0.14, 1.44, 0.1);
+  obox(B('crate_metal'), cx - hw + 5.0, 0.74, cz + 0.4, 1.6, 0.9, 1.0, 0.1);
+  floorSign(7, cx, cz + hd - 4.6, signs);
+  for (const z of [-11.5, -4.0, 3.5, 11.0]) trussX(cx - hw + 1.0, cx + hw - 1.0, cz + z, 7, [0.25, 0.75]);
 }
 
 function buildPracticeLane() {
-  const lanes = [-2.8, 0, 2.8];
+  const r = ROOM[8], cx = r.cx, cz = r.cz, hw = r.halfW, hd = r.halfD;
+  const lanes = [-7.2, 0, 7.2];
   for (const dz of lanes) {
-    for (const e of [-1.08, 1.08]) lineUp(B('hazard'), 23.4, dz + e, 52.6, dz + e, 0.12, 0.022);
-    for (const x of [27.5, 35.5, 43.5]) {
-      obox(B('trim_8'), x, 0.02, dz, 0.16, 0.012, 2.0, 0);
-    }
+    for (const e of [-1.55, 1.55]) lineUp(B('hazard'), cx - hw + 3.4, cz + dz + e, cx + hw - 3.0, cz + dz + e, 0.12, 0.022);
+    for (const x of [cx - 14, cx - 4, cx + 6, cx + 14]) obox(B('trim_8'), x, 0.02, cz + dz, 0.18, 0.012, 2.6, 0);
   }
-  lineUp(B('trim_8'), 22.8, -4.2, 22.8, 4.2, 0.1, 0.02);
-  targetDummy(51.7, -2.8, Math.PI / 2, 'trim_8');
-  targetDummy(51.7, 0, Math.PI / 2, 'trim_8');
-  targetDummy(51.7, 2.8, Math.PI / 2, 'trim_8');
-  const tx = 42.4, tz = 0;
-  mech(tx, tz, -Math.PI / 2, 0.8, { main: 'mech_frame', dark: 'mech_dark', accent: 'trim_8', bulk: 0.95, sensorPod: true, leftArm: true, rightArm: true });
-  placeNameplate('training', tx, tz + 2.25, 2.0);
-  crateStack(22.6, -3.8, 0.15, 1, 1, 1, 0.95);
-  crateStack(53.6, -3.7, 0.1, 1, 2, 2, 1.1);
-  crateStack(53.6, 3.4, -0.15, 1, 1, 2, 1.05);
-  for (const x of [24.5, 32, 39.5, 47]) trussZ(-4.8, 4.2, x, 8, [0.28, 0.72]);
+  lineUp(B('trim_8'), cx - hw + 3.2, cz - 9.6, cx - hw + 3.2, cz + 9.6, 0.12, 0.024);
+  for (const dz of lanes) targetDummy(cx - hw + 5.6, cz + dz, Math.PI / 2, 'trim_8');
+  const tx = cx - 5.6, tz = cz;
+  mech(tx, tz, Math.PI / 2, 0.8, { key: 'training', main: 'mech_frame', dark: 'mech_dark', accent: 'trim_8', bulk: 0.95, sensorPod: true, leftArm: true, rightArm: true });
+  placeNameplate('training', tx, tz + 2.9, 2.4);
+  crateStack(cx + hw - 3.0, cz - hd + 3.2, 0.15, 1, 2, 2, 1.15);
+  crateStack(cx + hw - 3.2, cz + hd - 3.4, -0.15, 1, 1, 2, 1.15);
+  crateStack(cx - 12.0, cz - hd + 2.8, 0.1, 1, 2, 2, 1.1);
+  floorSign(8, cx + 8.5, cz + hd - 4.2, signs);
+  for (const x of [cx - hw + 4.0, cx - 7.0, cx + 3.0, cx + hw - 4.0]) trussZ(cz - hd + 0.9, cz + hd - 0.9, x, 8, [0.28, 0.72]);
 }
 
 function buildArmory() {
-  // weapon racks along the south side of the main hall
-  weaponRack(25.6, 18.5, 0, 'trim_9');
-  weaponRack(29.8, 18.5, 0, 'trim_9');
-  weaponRack(34.0, 18.5, 0, 'trim_9');
-  // workbenches north-west of the hall
-  for (const [bx, bz] of [[28.8, 12.8], [33.6, 12.8]]) {
-    B('metal_dark').box(bx - 2.1, 0, bz - 0.65, bx + 2.1, 1.0, bz + 0.65);
-    B('metal').box(bx - 2.2, 1.0, bz - 0.72, bx + 2.2, 1.1, bz + 0.72);
-    obox(B('screen'), bx - 1.2, 1.12, bz, 0.8, 0.07, 0.5);
-    obox(B('crate_dark'), bx + 0.7, 1.12, bz, 0.9, 0.2, 0.45);
-    obox(B('trim_9'), bx + 1.8, 1.12, bz - 0.1, 0.35, 0.28, 0.6);
+  const r = ROOM[9], cx = r.cx, cz = r.cz, hw = r.halfW, hd = r.halfD;
+  for (const x of [cx - 13.5, cx - 7.5, cx - 1.5, cx + 4.5]) weaponRack(x, cz - hd + 2.4, 0, 'trim_9');
+  for (const bx of [cx - 13.0, cx - 6.0, cx + 1.0]) {
+    const bz = cz + 3.2;
+    B('metal_dark').box(bx - 2.3, 0, bz - 0.75, bx + 2.3, 1.0, bz + 0.75);
+    B('metal').box(bx - 2.4, 1.0, bz - 0.82, bx + 2.4, 1.1, bz + 0.82);
+    obox(B('screen'), bx - 1.3, 1.12, bz, 0.85, 0.07, 0.55);
+    obox(B('crate_dark'), bx + 0.7, 1.12, bz, 0.95, 0.2, 0.5);
+    obox(B('trim_9'), bx + 1.9, 1.12, bz - 0.1, 0.36, 0.3, 0.65);
   }
-  // shelves and lockers along the side walls
-  shelfUnit(22.75, 10.2, Math.PI / 2, 5.0, 1.25, 4.2, 3, 'crate_metal');
-  shelfUnit(22.75, 16.0, Math.PI / 2, 5.0, 1.25, 4.2, 3, 'crate_metal');
-  shelfUnit(53.75, 9.2, -Math.PI / 2, 5.0, 1.3, 4.3, 3, 'crate_metal');
-  shelfUnit(53.75, 15.4, -Math.PI / 2, 5.0, 1.3, 4.3, 3, 'crate_metal');
-  // caged vault lot on the east side
-  const vgx = 47.4, vgz = 13.6, hw = 2.1, ch = 3.5;
-  crateStack(vgx, vgz, 0.05, 2, 2, 2, 1.25);
-  for (const [px, pz] of [[vgx - hw, vgz - hw], [vgx + hw, vgz - hw], [vgx + hw, vgz + hw], [vgx - hw, vgz + hw]]) {
-    B('metal_dark').box(px - 0.1, 0, pz - 0.1, px + 0.1, ch, pz + 0.1);
-    B('hazard').box(px - 0.12, ch, pz - 0.12, px + 0.12, ch + 0.14, pz + 0.12);
+  shelfUnit(cx - hw + 1.6, cz - 4.2, Math.PI / 2, 6.0, 1.35, 4.2, 3, 'crate_metal');
+  shelfUnit(cx - hw + 1.6, cz + 5.2, Math.PI / 2, 6.0, 1.35, 4.2, 3, 'crate_metal');
+  shelfUnit(cx + hw - 1.7, cz + 4.6, -Math.PI / 2, 6.0, 1.4, 4.3, 3, 'crate_metal');
+  const vgx = cx + hw - 6.4, vgz = cz - 5.6, ch = 3.6, hwv = 2.5;
+  crateStack(vgx, vgz, 0.05, 2, 2, 2, 1.3);
+  for (const [px, pz] of [[vgx - hwv, vgz - hwv], [vgx + hwv, vgz - hwv], [vgx + hwv, vgz + hwv], [vgx - hwv, vgz + hwv]]) {
+    B('metal_dark').box(px - 0.11, 0, pz - 0.11, px + 0.11, ch, pz + 0.11);
+    B('hazard').box(px - 0.13, ch, pz - 0.11, px + 0.13, ch + 0.14, pz + 0.13);
   }
   for (const y of [0.55, 1.3, 2.05, 2.8, ch - 0.05]) {
-    B('metal').box(vgx - hw, y, vgz - hw - 0.05, vgx + hw, y + 0.08, vgz - hw + 0.05);
-    B('metal').box(vgx - hw, y, vgz + hw - 0.05, vgx + hw, y + 0.08, vgz + hw + 0.05);
-    B('metal').box(vgx - hw - 0.05, y, vgz - hw, vgx - hw + 0.05, y + 0.08, vgz + hw);
-    B('metal').box(vgx + hw - 0.05, y, vgz - hw, vgx + hw + 0.05, y + 0.08, vgz + hw);
+    B('metal').box(vgx - hwv, y, vgz - hwv - 0.05, vgx + hwv, y + 0.08, vgz - hwv + 0.05);
+    B('metal').box(vgx - hwv, y, vgz + hwv - 0.05, vgx + hwv, y + 0.08, vgz + hwv + 0.05);
+    B('metal').box(vgx - hwv - 0.05, y, vgz - hwv, vgx - hwv + 0.05, y + 0.08, vgz + hwv);
+    B('metal').box(vgx + hwv - 0.05, y, vgz - hwv, vgx + hwv + 0.05, y + 0.08, vgz + hwv);
   }
   for (let k = 1; k < 5; k++) {
-    const z = vgz - hw + (2 * hw * k) / 5;
-    B('metal_dark').box(vgx - hw - 0.04, 0, z - 0.035, vgx - hw + 0.04, ch, z + 0.035);
-    B('metal_dark').box(vgx + hw - 0.04, 0, z - 0.035, vgx + hw + 0.04, ch, z + 0.035);
+    const z = vgz - hwv + (2 * hwv * k) / 5;
+    B('metal_dark').box(vgx - hwv - 0.04, 0, z - 0.035, vgx - hwv + 0.04, ch, z + 0.035);
+    B('metal_dark').box(vgx + hwv - 0.04, 0, z - 0.035, vgx + hwv + 0.04, ch, z + 0.035);
   }
-  for (let k = 1; k < 4; k++) {
-    const x = vgx - hw + (2 * hw * k) / 4;
-    B('metal_dark').box(x - 0.04, ch - 0.04, vgz - hw, x + 0.04, ch + 0.04, vgz + hw);
-  }
-  const hx0 = vgx - hw - 0.35, hx1 = vgx + hw + 0.35, hz0 = vgz - hw - 0.35, hz1 = vgz + hw + 0.35;
-  upQuad(B('hazard'), hx0, hz0, hx1, hz0 + 0.14, 0.029);
-  upQuad(B('hazard'), hx0, hz1 - 0.14, hx1, hz1, 0.029);
-  upQuad(B('hazard'), hx0, hz0 + 0.14, hx0 + 0.14, hz1 - 0.14, 0.029);
-  upQuad(B('hazard'), hx1 - 0.14, hz0 + 0.14, hx1, hz1 - 0.14, 0.029);
-  obox(B('metal_dark'), vgx + 0.2, 1.35, vgz - hw - 0.12, 0.32, 0.42, 0.12);
-  obox(B('screen'), vgx + 0.2, 1.42, vgz - hw - 0.19, 0.22, 0.24, 0.04);
-  // security bollards at the vault aisle
-  for (const [px, pz] of [[43.3, 10.6], [43.3, 16.6]]) {
-    solidCyl(B('metal_dark'), px, pz, 0.38, 0, 0.3, 14);
-    solidCyl(B('trim_9'), px, pz, 0.22, 0.3, 1.55, 12);
-    solidCyl(B('metal_dark'), px, pz, 0.28, 1.55, 1.72, 12);
-  }
-  // loader arm and crates
-  warehouseLoader(38.6, 16.2, -0.55);
-  crateStack(25.0, 25.6, 0.2, 2, 2, 2, 1.3);
-  crateStack(30.6, 24.0, -0.15, 2, 2, 2, 1.25);
-  crateStack(28.2, 28.6, 0.1, 1, 2, 2, 1.2);
-  obox(B('metal_dark'), 33.8, 0, 26.4, 2.2, 0.55, 1.3, 0.08);
-  obox(B('hazard'), 33.8, 0.55, 26.4, 2.24, 0.14, 1.34, 0.08);
-  obox(B('crate_metal'), 33.8, 0.69, 26.4, 1.5, 0.85, 0.95, 0.08);
-  // wall monitors over the vault aisle
-  for (const px of [44.6, 46.8]) obox(B('screen'), px, 4.2, 10.28, 1.4, 0.75, 0.08);
-  for (const z of [8.0, 12.0, 16.0]) trussX(21.7, 54.8, z, 9, [0.25, 0.5, 0.75]);
+  floorSign(9, cx + 6.5, cz - hd + 4.4, signs);
+  for (const x of [cx - hw + 5.0, cx - 2.0, cx + 5.0, cx + hw - 5.0]) trussZ(cz - hd + 0.9, cz + hd - 0.9, x, 9, [0.3, 0.7]);
 }
 
 function buildWarehouse() {
-  shelfUnit(45.2, 21.55, 0, 9.0, 1.5, 4.8, 4, 'crate');
-  shelfUnit(37.2, 25.6, Math.PI / 2, 10.0, 1.5, 4.8, 4, 'crate');
-  crateStack(40.3, 27.6, 0.1, 2, 2, 2, 1.35);
-  crateStack(44.2, 24.8, -0.15, 2, 1, 2, 1.25);
-  crateStack(47.6, 23.4, 0.2, 1, 2, 2, 1.2);
-  // caged crate lot
-  const cgx = 43.4, cgz = 29.0, chw = 1.8, cch = 4.0;
-  crateStack(cgx, cgz - 0.2, 0.05, 2, 2, 2, 1.3);
-  for (const [px, pz] of [[cgx - chw, cgz - chw], [cgx + chw, cgz - chw], [cgx + chw, cgz + chw], [cgx - chw, cgz + chw]]) {
-    B('metal_dark').box(px - 0.1, 0, pz - 0.1, px + 0.1, cch, pz + 0.1);
-    B('hazard').box(px - 0.12, cch, pz - 0.12, px + 0.12, cch + 0.14, pz + 0.12);
-  }
-  for (const y of [0.55, 1.4, 2.25, 3.1, cch - 0.05]) {
-    B('metal').box(cgx - chw, y, cgz - chw - 0.05, cgx + chw, y + 0.08, cgz - chw + 0.05);
-    B('metal').box(cgx - chw, y, cgz + chw - 0.05, cgx + chw, y + 0.08, cgz + chw + 0.05);
-    B('metal').box(cgx - chw - 0.05, y, cgz - chw, cgx - chw + 0.05, y + 0.08, cgz + chw);
-    B('metal').box(cgx + chw - 0.05, y, cgz - chw, cgx + chw + 0.05, y + 0.08, cgz + chw);
-  }
-  for (let k = 1; k < 4; k++) {
-    const z = cgz - chw + (2 * chw * k) / 4;
-    B('metal_dark').box(cgx - chw - 0.04, 0, z - 0.035, cgx - chw + 0.04, cch, z + 0.035);
-    B('metal_dark').box(cgx + chw - 0.04, 0, z - 0.035, cgx + chw + 0.04, cch, z + 0.035);
-  }
-  warehouseLoader(48.6, 26.3, 0.6);
-  trussX(36.2, 53.4, 24.2, 10, [0.25, 0.75]);
-  trussX(36.2, 49.4, 28.2, 10, [0.25, 0.75]);
-  // NE storage bay (top-right corner)
-  shelfUnit(53.6, -14.0, -Math.PI / 2, 8.0, 1.5, 4.6, 3, 'crate');
-  shelfUnit(53.6, -24.5, -Math.PI / 2, 6.0, 1.5, 4.6, 3, 'crate');
-  shelfUnit(48.2, -9.0, Math.PI / 2, 5.0, 1.35, 4.4, 3, 'crate_metal');
-  crateStack(50.4, -19.4, 0.1, 2, 2, 2, 1.3);
-  crateStack(50.6, -27.4, -0.1, 1, 2, 2, 1.2);
-  crateStack(51.6, -5.9, 0.2, 1, 1, 2, 1.1);
-  for (const z of [-22.5, -15.5, -8.5]) trussX(48.2, 54.4, z, 10, [0.35, 0.7]);
+  const r = ROOM[10], cx = r.cx, cz = r.cz, hw = r.halfW, hd = r.halfD;
+  shelfUnit(cx - hw + 1.7, cz - 8.0, Math.PI / 2, 9.5, 1.5, 4.6, 3, 'crate');
+  shelfUnit(cx - hw + 1.7, cz + 9.5, Math.PI / 2, 8.0, 1.5, 4.6, 3, 'crate');
+  shelfUnit(cx + hw - 1.8, cz - 5.5, -Math.PI / 2, 8.5, 1.5, 4.6, 3, 'crate');
+  shelfUnit(cx + hw - 1.8, cz + 10.5, -Math.PI / 2, 6.5, 1.5, 4.6, 3, 'crate_metal');
+  crateStack(cx - 4.2, cz - 6.5, 0.1, 2, 2, 2, 1.6);
+  crateStack(cx + 5.4, cz - 12.0, -0.1, 2, 2, 2, 1.5);
+  crateStack(cx + 3.8, cz + 3.0, 0.2, 2, 2, 2, 1.4);
+  crateStack(cx - 6.8, cz + 9.0, 0.15, 1, 2, 2, 1.4);
+  warehouseLoader(cx + 7.4, cz - 2.0, 0.6);
+  floorSign(10, cx, cz + 14.2, signs);
+  for (const z of [-14.0, -5.0, 4.0, 13.0]) trussX(cx - hw + 1.0, cx + hw - 1.0, cz + z, 10, [0.25, 0.75]);
 }
 
 // --------------------------------------------------------------- exterior ---
 function buildExterior() {
   const rocks = [
-    [-64, -40, 7.0, 3.8, 4.8, 0.3], [-70, -34, 4.2, 2.3, 3.4, -0.2], [-62, -46, 3.4, 2.0, 2.8, 0.7],
-    [66, -40, 7.2, 4.0, 4.6, -0.25], [72, -33, 3.6, 2.1, 3.0, 0.5], [61, -45, 3.2, 1.8, 2.6, 0.1],
-    [-64, 42, 6.8, 3.6, 4.4, 0.2], [-71, 36, 3.8, 2.2, 3.0, -0.5], [-60, 47, 3.4, 1.9, 2.8, 0.8],
-    [65, 42, 7.0, 3.9, 4.7, -0.15], [72, 36, 3.8, 2.2, 3.1, 0.4], [61, 48, 3.2, 1.8, 2.6, -0.4],
-    [-22, -42, 6.2, 3.3, 4.0, 0.2], [-16, -43, 3.4, 2.0, 2.8, -0.5], [18, -42, 6.4, 3.4, 4.2, 0.35],
-    [25, -43, 3.2, 1.8, 2.7, -0.2], [-24, 43, 6.0, 3.2, 3.9, -0.25], [-17, 44, 3.4, 2.0, 2.8, 0.5],
-    [22, 43, 6.1, 3.3, 4.0, 0.2], [28, 44, 3.3, 1.9, 2.7, -0.5], [0, 45, 5.4, 2.8, 3.6, 0.1],
-    [-6, 46, 2.9, 1.7, 2.4, -0.4], [6, 46, 3.0, 1.8, 2.5, 0.6],
+    [FOOT.x0 - 9, FOOT.z0 + 4, 8.2, 4.4, 5.6, 0.3], [FOOT.x0 - 4, FOOT.z0 - 9, 5.0, 2.7, 3.9, -0.2], [FOOT.x0 - 12, FOOT.z0 - 6, 4.2, 2.4, 3.4, 0.7],
+    [FOOT.x1 + 8, FOOT.z0 + 6, 8.6, 4.6, 5.6, -0.25], [FOOT.x1 + 2, FOOT.z0 - 8, 4.6, 2.6, 3.6, 0.5], [FOOT.x1 + 11, FOOT.z0 - 5, 4.0, 2.2, 3.2, 0.1],
+    [FOOT.x0 - 8, FOOT.z1 + 8, 8.0, 4.3, 5.2, 0.2], [FOOT.x0 - 3, FOOT.z1 + 13, 4.8, 2.7, 3.7, -0.5], [FOOT.x0 - 12, FOOT.z1 + 2, 4.2, 2.3, 3.3, 0.8],
+    [FOOT.x1 + 8, FOOT.z1 + 8, 8.4, 4.5, 5.4, -0.15], [FOOT.x1 + 2, FOOT.z1 + 12, 4.8, 2.6, 3.8, 0.4], [FOOT.x1 + 12, FOOT.z1 + 3, 4.0, 2.2, 3.2, -0.4],
+    [-40, FOOT.z0 - 10, 7.0, 3.8, 4.6, 0.2], [-30, FOOT.z0 - 11, 4.0, 2.3, 3.2, -0.5], [35, FOOT.z0 - 10, 7.2, 3.9, 4.8, 0.35],
+    [45, FOOT.z0 - 11, 3.8, 2.2, 3.1, -0.2], [-45, FOOT.z1 + 10, 6.8, 3.6, 4.4, -0.25], [-35, FOOT.z1 + 11, 4.0, 2.3, 3.2, 0.5],
+    [40, FOOT.z1 + 10, 6.9, 3.7, 4.5, 0.2], [50, FOOT.z1 + 11, 3.8, 2.2, 3.1, -0.5], [0, FOOT.z1 + 12, 6.0, 3.2, 4.0, 0.1],
+    [-8, FOOT.z1 + 13, 3.4, 2.0, 2.8, -0.4], [8, FOOT.z1 + 13, 3.5, 2.0, 2.9, 0.6],
   ];
   for (const [x, z, w, h, d, rot] of rocks) obox(B('rock'), x, -0.55, z, w, h, d, rot);
-  for (const [x, z] of [[-62, -39], [64, -39], [-62, 39], [64, 39]]) {
+  for (const [x, z] of [[FOOT.x0 - 5, FOOT.z0 - 5], [FOOT.x1 + 5, FOOT.z0 - 5], [FOOT.x0 - 5, FOOT.z1 + 5], [FOOT.x1 + 5, FOOT.z1 + 5]]) {
     B('metal_dark').box(x - 0.45, -0.55, z - 0.45, x + 0.45, 0.2, z + 0.45);
     B('metal_dark').box(x - 0.18, 0.2, z - 0.18, x + 0.18, 9.4, z + 0.23);
-    const yaw = x < 0 ? 0.55 : -0.55;
+    const yaw = x < (FOOT.x0 + FOOT.x1) / 2 ? 0.55 : -0.55;
     obox(B('metal_dark'), x, 9.35, z, 1.5, 0.3, 0.85, yaw);
-    obox(B('lamp'), x + (x < 0 ? -0.4 : 0.4), 9.18, z, 0.85, 0.12, 0.5, yaw);
+    obox(B('lamp'), x + (x < (FOOT.x0 + FOOT.x1) / 2 ? -0.4 : 0.4), 9.18, z, 0.85, 0.12, 0.5, yaw);
   }
 }
 
@@ -1292,20 +1160,19 @@ for (const [key, e] of Object.entries(GLOW)) emisItems.push({ key: `glow_${key}`
 const EMIS_ATLAS = await buildEmissiveAtlas(emisItems, ATLAS_FILES.emissive);
 
 buildBase();
-buildHull();
-buildRing();
+buildWalls();
+buildStairs();
+buildExterior();
 buildPit();
 buildBays();
 buildArenaDoors();
 buildGallery();
 buildConstruction();
 buildMaintenance();
-buildLeftPassage();
 buildStaging();
 buildPracticeLane();
 buildArmory();
 buildWarehouse();
-buildExterior();
 
 floorSign(1, 0, 4.5, signs, -0.875);
 floorSign(2, -15.4, 0, signs);

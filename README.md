@@ -50,15 +50,24 @@ This plan is the same layout as:
 
 All lore, maps, sessions and 3D work must follow this layout.
 
+The 3D level in `worldsmith/mecha-depot/3d-ring/` is built from the WorldSmith generated map "IRONHOLD MECHA DEPOT - Ring Floorplan (WorldSmith Generated)" (item 54):
+
+- Map file: `worldsmith/mecha-depot/maps/54_procgenMap_ironhold-mecha-depot-ring-floorplan-worldsmith-generated.map.json`
+- Map image: `worldsmith/mecha-depot/images/54_procgenMap_ironhold-mecha-depot-ring-floorplan-worldsmith-generated.png`
+- Raw API JSON: `worldsmith/mecha-depot/raw/54_procgenMap_ironhold-mecha-depot-ring-floorplan-worldsmith-generated.json`
+- Text export: `worldsmith/mecha-depot/md/54_procgenMap_ironhold-mecha-depot-ring-floorplan-worldsmith-generated.md`
+
+The map was made with the WorldSmith map generator (algorithm `worldsmith-dungeon-v1`, seed 1837835159, 10 rooms). `build-ring3d.mjs` reads the raw JSON and builds the level from it: the 10 rooms (`room-0`..`room-9`, the round room is room 2), the doors `door-1`..`door-8`, `hall-1` and the entrance stairs. Grid scale is 5.0 m per cell; the map room labels 1..10 are the same numbers as the key above.
+
 ## 3D level: the ring layout
 
-The 3D level follows the ring floorplan above: THE PIT at the centre, eight bays and the belt transport ring around it, the construction and maintenance work areas and the gallery on the left, the staging hall with three cranes, the practice lane, the armory workshop and vault and the warehouse on the right, and two opposing red arena blast doors at the top and bottom.
+The 3D level is built from the WorldSmith generated map (item 54, see above). The map has 10 rooms and one entrance stair: room 1 is THE PIT (hub) with the stair at its south side; room 2 is the round bay hall with the belt transport and bays; room 3 is the arena door area; room 4 the gallery; rooms 5 and 6 the construction and maintenance work areas; room 7 the staging hall with three cranes; room 8 the practice lane; room 9 the armory workshop and vault; room 10 the warehouse. Walls, door openings, floors, stairs and props are placed from the map shapes.
 
-- Model: `worldsmith/mecha-depot/3d-ring/ironhold-mecha-depot-ring.glb` — metres, Y-up, 54k triangles, footprint 108 m by 62 m, 4 materials from 71 source materials (about 5.5 MB). Textures, normal maps and roughness maps sit in base, normal, roughness and emissive atlases. The GLB embeds the base, normal and roughness atlases as JPEG and the flat emissive atlas as PNG.
+- Model: `worldsmith/mecha-depot/3d-ring/ironhold-mecha-depot-ring.glb` — metres, Y-up, 50,352 triangles, footprint 234 m by 104 m, 4 materials from 70 source materials (about 5.4 MB). Textures, normal maps and roughness maps sit in base, normal, roughness and emissive atlases. The GLB embeds the base, normal and roughness atlases as JPEG and the flat emissive atlas as PNG.
 - Renders: `worldsmith/mecha-depot/3d-ring/renders/` — 1600x1000 stills (`topdown`, `overview`, `overview2`, and nine eye-level views); `manifest.json` lists them.
-- Collision data: `worldsmith/mecha-depot/3d-ring/ring-collision.json` — collision shapes in the walking band, 20 mechs with size, and door-header clearance (tallest mech 5.0 m under the 5.3 m headers).
-- Viewer: `ring-3d.html`. It has 12 camera preset buttons, a load bar, a surface texture switch and 3 lights per area. Run `npm run serve`, then open `http://127.0.0.1:4180/ring-3d.html` (`?cam=eye-pit` picks a camera).
-- Signs and nameplates in `assets/ring/` carry the numbers and names from the floorplan key.
+- Collision data: `worldsmith/mecha-depot/3d-ring/ring-collision.json` — 231 boxes, 992 oriented boxes, 45 cylinders and 3 round-wall arcs in the walking band, 18 mechs with size, and door-header clearance (tallest mech 5.0 m, turning width 4.8 m, under the 5.3 m headers).
+- Viewer: `ring-3d.html`. It has 12 camera preset buttons, a load bar, a surface texture switch and 30 lights (3 per area, 10 areas). Run `npm run serve`, then open `http://127.0.0.1:4180/ring-3d.html` (`?cam=eye-pit` picks a camera).
+- Signs and nameplates in `assets/ring/` carry the numbers and names from the plan key.
 
 Rebuild, validate and render with one command: `npm run ring:all`. The render step starts the local server itself. The same steps with bun:
 
@@ -99,9 +108,9 @@ Status: the images are attached to both the live WorldSmith entries and the matc
 | Path | What it is |
 | --- | --- |
 | `worldsmith/mecha-depot/layout/` | Layout of record: top-down floorplan and key art |
-| `worldsmith/mecha-depot/md/` | WorldSmith docs as Markdown (items 1-53) |
+| `worldsmith/mecha-depot/md/` | WorldSmith docs as Markdown (items 1-54) |
 | `worldsmith/mecha-depot/raw/` | WorldSmith docs as raw API JSON |
-| `worldsmith/mecha-depot/maps/` | Map files |
+| `worldsmith/mecha-depot/maps/` | Map files (item 54 is the source of the ring 3D level; item 52 is superseded) |
 | `worldsmith/mecha-depot/images/` | Images saved in WorldSmith |
 | `worldsmith/mecha-depot/index.json`, `manifest.json` | Export index: item ids, types, file names |
 | `worldsmith/mecha-depot/3d-ring/` | Ring 3D level (layout of record): GLB and renders |

@@ -583,12 +583,23 @@
    "chars": 807,
    "created": "2026-12-20T20:23:22.229Z",
    "updated": "2026-12-20T20:23:19.442Z"
+  },
+  {
+   "n": 54,
+   "type": "procgenMap",
+   "name": "IRONHOLD MECHA DEPOT - Ring Floorplan (WorldSmith Generated)",
+   "id": "6b2b10dcb1086f459281a858",
+   "md": "md/54_procgenMap_ironhold-mecha-depot-ring-floorplan-worldsmith-generated.md",
+   "raw": "raw/54_procgenMap_ironhold-mecha-depot-ring-floorplan-worldsmith-generated.json",
+   "chars": 4727,
+   "created": "2026-12-23T00:07:56.673Z",
+   "updated": "2026-12-23T00:26:41.022Z"
   }
  ],
- "count": 53,
+ "count": 54,
  "types": {
   "world": 7,
-  "procgenMap": 4,
+  "procgenMap": 5,
   "npc": 7,
   "monster": 8,
   "magicItem": 2,

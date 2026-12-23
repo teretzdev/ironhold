@@ -60,56 +60,54 @@ document.body.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x070c12);
-scene.fog = new THREE.Fog(0x070c12, 190, 380);
+scene.fog = new THREE.Fog(0x070c12, 300, 620);
 
 const hemi = new THREE.HemisphereLight(0xbfd9ea, 0x2a2118, 1.05);
 scene.add(hemi);
 
 const key = new THREE.DirectionalLight(0xfff0d8, 2.35);
-key.position.set(55, 95, 48);
+key.position.set(90, 150, 80);
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
-key.shadow.camera.left = -80;
-key.shadow.camera.right = 80;
-key.shadow.camera.top = 68;
-key.shadow.camera.bottom = -68;
+key.shadow.camera.left = -150;
+key.shadow.camera.right = 150;
+key.shadow.camera.top = 130;
+key.shadow.camera.bottom = -130;
 key.shadow.camera.near = 1;
-key.shadow.camera.far = 300;
+key.shadow.camera.far = 520;
 key.shadow.bias = -0.0006;
 key.shadow.normalBias = 0.04;
 scene.add(key);
 
 const fill = new THREE.DirectionalLight(0x7fd8ff, 0.9);
-fill.position.set(-70, 50, -55);
+fill.position.set(-120, 80, -95);
 scene.add(fill);
 
 const rim = new THREE.DirectionalLight(0xffb066, 0.55);
-rim.position.set(15, 30, -90);
+rim.position.set(25, 40, -150);
 scene.add(rim);
 
 // one main lamp per area + two softer fill lamps placed off-centre in each area
 const ZONE_LIGHTS = [
-  { p: [0, 4.4, 0], c: 0xff9f1c, i: 190 },       // THE PIT
-  { p: [-44, 4.6, 0], c: 0x38bdf8, i: 130 },     // Gallery
-  { p: [-28.4, 4.6, -16], c: 0x34d399, i: 100 }, // Construction
-  { p: [-28.4, 4.6, 16], c: 0xfde047, i: 110 },  // Maintenance
-  { p: [35, 4.8, -17], c: 0xc084fc, i: 120 },    // Staging & cranes
-  { p: [37, 4.4, 0], c: 0xa3e635, i: 85 },       // Practice lane
-  { p: [38, 4.4, 12], c: 0xfb7185, i: 100 },     // Armory
-  { p: [45, 4.4, 25], c: 0xcbd5e1, i: 90 },      // Warehouse
-  { p: [-13, 3.6, -11], c: 0x2dd4bf, i: 75 },    // Bays and belt
-  { p: [13, 3.6, 11], c: 0x2dd4bf, i: 75 },
-  { p: [0, 4.0, -24], c: 0xf43f5e, i: 90 },      // Arena doors
-  { p: [0, 4.0, 24], c: 0xf43f5e, i: 90 },
+  { p: [0, 5.0, 0], c: 0xff9f1c, i: 380 },         // 1 THE PIT
+  { p: [2.5, 5.0, -47.5], c: 0x2dd4bf, i: 380 },   // 2 BAY RING & BELT
+  { p: [47.5, 5.0, 0], c: 0xf43f5e, i: 320 },      // 3 ARENA DOORS
+  { p: [-40, 5.0, 2.5], c: 0x38bdf8, i: 280 },     // 4 GALLERY & MECH DISPLAY
+  { p: [52.5, 5.0, -50], c: 0x34d399, i: 360 },    // 5 CONSTRUCTION WORK AREA
+  { p: [-40, 5.0, -47.5], c: 0xfde047, i: 340 },   // 6 MAINTENANCE WORK AREA
+  { p: [95, 5.0, 2.5], c: 0xc084fc, i: 340 },      // 7 STAGING HALL & CRANES
+  { p: [-82.5, 5.0, 0], c: 0xa3e635, i: 320 },     // 8 PRACTICE LANE
+  { p: [102.5, 5.0, -47.5], c: 0xfb7185, i: 300 }, // 9 ARMORY WORKSHOP & VAULT
+  { p: [-82.5, 5.0, -47.5], c: 0xcbd5e1, i: 320 }, // 10 WAREHOUSE
 ];
-const ZONE_FILL_OFFSETS = [[-6.5, -6.0, 40], [6.5, 6.0, 40]];
+const ZONE_FILL_OFFSETS = [[-12.5, -11.0, 70], [12.5, 11.0, 70]];
 for (const l of ZONE_LIGHTS) {
-  const main = new THREE.PointLight(l.c, l.i, 44, 2);
+  const main = new THREE.PointLight(l.c, l.i, 95, 2);
   main.position.set(...l.p);
   scene.add(main);
   const soft = new THREE.Color(l.c).lerp(new THREE.Color(0xffffff), 0.35);
   for (const [ox, oz, inten] of ZONE_FILL_OFFSETS) {
-    const fl = new THREE.PointLight(soft, inten, 28, 2);
+    const fl = new THREE.PointLight(soft, inten, 70, 2);
     fl.position.set(l.p[0] + ox, Math.min(l.p[1] - 0.4, 4.4), l.p[2] + oz);
     scene.add(fl);
   }
@@ -118,88 +116,88 @@ for (const l of ZONE_LIGHTS) {
 const CAMS = {
   topdown: () => {
     const aspect = W() / H();
-    const halfH = 35.5, halfW = halfH * aspect;
-    const cam = new THREE.OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, 400);
-    cam.position.set(1, 160, 0);
+    const halfH = 78, halfW = halfH * aspect;
+    const cam = new THREE.OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, 600);
+    cam.position.set(10, 220, -20);
     cam.up.set(0, 0, -1);
-    cam.lookAt(1, 0, 0);
+    cam.lookAt(10, 0, -20);
     return cam;
   },
   overview: () => {
-    const cam = new THREE.PerspectiveCamera(38, W() / H(), 0.5, 800);
-    cam.position.set(76, 78, 98);
+    const cam = new THREE.PerspectiveCamera(38, W() / H(), 0.5, 1500);
+    cam.position.set(135, 115, 150);
     cam.up.set(0, 1, 0);
-    cam.lookAt(1, 0, 0);
+    cam.lookAt(10, 0, -20);
     return cam;
   },
   overview2: () => {
-    const cam = new THREE.PerspectiveCamera(38, W() / H(), 0.5, 800);
-    cam.position.set(-80, 72, 98);
+    const cam = new THREE.PerspectiveCamera(38, W() / H(), 0.5, 1500);
+    cam.position.set(-120, 110, 150);
     cam.up.set(0, 1, 0);
-    cam.lookAt(-2, 0, 0);
+    cam.lookAt(10, 0, -20);
     return cam;
   },
   'eye-pit': () => {
-    const cam = new THREE.PerspectiveCamera(72, W() / H(), 0.1, 300);
-    cam.position.set(0, 0.95, 5.4);
+    const cam = new THREE.PerspectiveCamera(72, W() / H(), 0.1, 400);
+    cam.position.set(0, 1.2, 16.5);
     cam.up.set(0, 1, 0);
-    cam.lookAt(0, 0.5, -12);
+    cam.lookAt(0, 1.8, -14);
     return cam;
   },
   'eye-ring': () => {
-    const cam = new THREE.PerspectiveCamera(72, W() / H(), 0.1, 300);
-    cam.position.set(-18.0, 2.3, 2.3);
+    const cam = new THREE.PerspectiveCamera(72, W() / H(), 0.1, 400);
+    cam.position.set(-3.0, 3.0, -28.0);
     cam.up.set(0, 1, 0);
-    cam.lookAt(0, 0.2, -2.2);
+    cam.lookAt(2.5, 1.8, -50.0);
     return cam;
   },
   'eye-gallery': () => {
-    const cam = new THREE.PerspectiveCamera(68, W() / H(), 0.1, 300);
-    cam.position.set(-38.2, 2.2, 16.5);
+    const cam = new THREE.PerspectiveCamera(68, W() / H(), 0.1, 400);
+    cam.position.set(-32.0, 2.2, 7.0);
     cam.up.set(0, 1, 0);
-    cam.lookAt(-45.8, 2.5, -8.0);
+    cam.lookAt(-52.0, 2.2, -1.0);
     return cam;
   },
   'eye-construction': () => {
-    const cam = new THREE.PerspectiveCamera(70, W() / H(), 0.1, 300);
-    cam.position.set(-25.6, 2.2, -8.2);
+    const cam = new THREE.PerspectiveCamera(70, W() / H(), 0.1, 400);
+    cam.position.set(38.5, 2.4, -37.5);
     cam.up.set(0, 1, 0);
-    cam.lookAt(-29.4, 2.0, -21.5);
+    cam.lookAt(61.0, 2.0, -58.0);
     return cam;
   },
   'eye-maintenance': () => {
-    const cam = new THREE.PerspectiveCamera(70, W() / H(), 0.1, 300);
-    cam.position.set(-27.2, 2.2, 8.4);
+    const cam = new THREE.PerspectiveCamera(70, W() / H(), 0.1, 400);
+    cam.position.set(-35.5, 2.2, -30.0);
     cam.up.set(0, 1, 0);
-    cam.lookAt(-29.6, 2.2, 20.5);
+    cam.lookAt(-42.0, 2.2, -62.0);
     return cam;
   },
   'eye-staging': () => {
-    const cam = new THREE.PerspectiveCamera(70, W() / H(), 0.1, 300);
-    cam.position.set(24.4, 2.2, -8.2);
+    const cam = new THREE.PerspectiveCamera(70, W() / H(), 0.1, 400);
+    cam.position.set(80.5, 2.2, 9.0);
     cam.up.set(0, 1, 0);
-    cam.lookAt(36.5, 3.0, -22.0);
+    cam.lookAt(105.0, 2.8, -9.0);
     return cam;
   },
   'eye-practice': () => {
-    const cam = new THREE.PerspectiveCamera(62, W() / H(), 0.1, 300);
-    cam.position.set(22.6, 2.2, 0.2);
+    const cam = new THREE.PerspectiveCamera(62, W() / H(), 0.1, 400);
+    cam.position.set(-62.5, 2.2, 2.5);
     cam.up.set(0, 1, 0);
-    cam.lookAt(50, 2.0, 0);
+    cam.lookAt(-101.0, 2.0, -1.0);
     return cam;
   },
   'eye-armory': () => {
-    const cam = new THREE.PerspectiveCamera(70, W() / H(), 0.1, 300);
-    cam.position.set(23.2, 2.2, 6.2);
+    const cam = new THREE.PerspectiveCamera(70, W() / H(), 0.1, 400);
+    cam.position.set(83.5, 2.2, -41.5);
     cam.up.set(0, 1, 0);
-    cam.lookAt(44, 2.0, 13.5);
+    cam.lookAt(118.0, 2.0, -50.0);
     return cam;
   },
   'eye-warehouse': () => {
-    const cam = new THREE.PerspectiveCamera(72, W() / H(), 0.1, 300);
-    cam.position.set(39.4, 2.2, 24.6);
+    const cam = new THREE.PerspectiveCamera(72, W() / H(), 0.1, 400);
+    cam.position.set(-78.0, 2.2, -29.5);
     cam.up.set(0, 1, 0);
-    cam.lookAt(48.5, 2.0, 26.8);
+    cam.lookAt(-89.0, 2.0, -66.0);
     return cam;
   },
 };

@@ -584,5 +584,16 @@
   "status": 200,
   "bytes": 688,
   "s3_uri": "https://s3.us-west-004.backblazeb2.com/WorldSmith/ai-maps/6ae873ccb14e42e43fbe1ea9/b5eaf82d-aa3a-47cc-b3ec-b60d6e3390c4.json"
+ },
+ {
+  "n": 54,
+  "item_type": "procgenMap",
+  "item_id": "6b2b10dcb1086f459281a858",
+  "name": "IRONHOLD MECHA DEPOT - Ring Floorplan (WorldSmith Generated)",
+  "date_created": "2026-12-23T00:07:56.673Z",
+  "last_updated": "2026-12-23T00:26:41.022Z",
+  "file": "54_procgenMap_ironhold-mecha-depot-ring-floorplan-worldsmith-generated",
+  "status": 200,
+  "bytes": 17783
  }
 ]
