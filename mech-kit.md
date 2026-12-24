@@ -13,7 +13,8 @@ stay free of three.js and Node imports.
   box above the object list narrows it by part name, note or set. Assemblies,
   battles, part sets and build tools sit under their own headings in the other
   columns. Each section shows only its heading until mouse over (or keyboard
-  focus).
+  focus). The search box next to `☰ Menu` searches every part (name, note, set,
+  body part, skill) and every menu view, and opens the chosen result.
 - View hashes still work: `#g:<groupId>` for a body part, `#p:<partId>` for one
   part, and the old keys (`#range`, `#refit`, `#config`, set keys, ...).
 

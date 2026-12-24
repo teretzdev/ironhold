@@ -14,6 +14,8 @@
   #bar button:hover { border-color: #7fb6ca; color: #fff; }
   #bar #menuBtn { font-size: 13px; padding: 9px 14px; letter-spacing: .04em; }
   #bar #menuBtn.open { background: #ff9f1c; border-color: #ff9f1c; color: #081016; }
+  #bar #menuSearch { width: min(230px, 38vw); box-sizing: border-box; font: 500 12px/1.2 "Segoe UI", Arial, sans-serif; color: #d7e8f0; background: rgba(10, 18, 24, .9); border: 1px solid #2a3d4d; border-radius: 6px; padding: 8px 10px; }
+  #bar #menuSearch:focus { outline: none; border-color: #7fb6ca; }
   #viewNow { color: #7fb6ca; font: 500 11px/1 ui-monospace, Consolas, monospace; text-shadow: 0 1px 4px #000; pointer-events: none; }
   #mega { position: fixed; left: 18px; right: 18px; bottom: 58px; z-index: 6; display: none; grid-template-columns: minmax(230px, 1.4fr) repeat(4, minmax(140px, 1fr)); gap: 10px 14px; align-items: start; color: #cfe3ee; font: 500 11px/1.45 "Segoe UI", Arial, sans-serif; }
   #mega.open { display: grid; }
@@ -46,6 +48,17 @@
   #mega .objects .none { grid-column: 1 / -1; color: #7fb6ca; padding: 4px 2px; }
   @media (max-width: 980px) { #mega.open { grid-template-columns: repeat(2, minmax(0, 1fr)); } #mega .objects { grid-template-columns: 1fr; } #mega .col:nth-child(even) .fly { left: auto; right: 0; } #mega .col:last-child .fly { left: 0; right: auto; } }
   @media (min-width: 981px) { #mega .fly { max-height: calc(100vh - 112px); } }
+  #searchPanel { position: fixed; left: 18px; right: 18px; bottom: 58px; z-index: 7; display: none; max-height: calc(100vh - 140px); overflow: auto; background: rgba(8, 15, 21, .97); border: 1px solid #2a3d4d; border-radius: 10px; padding: 10px 12px 12px; box-shadow: 0 -10px 30px rgba(0, 0, 0, .5); color: #cfe3ee; font: 500 11px/1.45 "Segoe UI", Arial, sans-serif; }
+  #searchPanel.open { display: block; }
+  #searchPanel h4 { margin: 8px 0 6px; color: #ffb347; font: 700 11px/1.2 "Segoe UI", Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+  #searchPanel h4:first-child { margin-top: 0; }
+  #searchPanel .hits { display: flex; flex-wrap: wrap; gap: 5px; }
+  #searchPanel .hits.partHits { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  #searchPanel .hits button { font: 600 12px/1.25 "Segoe UI", Arial, sans-serif; color: #d7e8f0; background: rgba(16, 28, 38, .9); border: 1px solid #2a3d4d; border-radius: 6px; padding: 6px 9px; cursor: pointer; text-align: left; }
+  #searchPanel .hits button:hover { border-color: #7fb6ca; color: #fff; }
+  #searchPanel .hits.partHits button { display: flex; flex-direction: column; gap: 1px; }
+  #searchPanel small { color: #7fb6ca; font: 500 10px/1.2 ui-monospace, Consolas, monospace; }
+  #searchPanel .none { color: #7fb6ca; padding: 2px 0; }
   #labels { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
   .lbl { position: absolute; left: 0; top: 0; max-width: 340px; white-space: normal; text-align: center; font: 700 11px/1.2 "Segoe UI", Arial, sans-serif; letter-spacing: .04em; color: #eaf4f8; background: rgba(8, 15, 21, .78); border: 1px solid #2a3d4d; border-radius: 4px; padding: 3px 6px; }
   .lbl small { display: block; margin-top: 3px; color: #7fb6ca; font: 500 10px/1.1 ui-monospace, Consolas, monospace; }
@@ -158,6 +171,7 @@
 <div id="refit"></div>
 <div id="bar"></div>
 <div id="mega" role="region" aria-label="Kit menu"></div>
+<div id="searchPanel" role="region" aria-label="Search results"></div>
 <script type="importmap">
 { "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }
 </script>
@@ -4160,6 +4174,8 @@ function updateRefit(dt) {
 // ---- one menu label opens the mega menu: body part -> objects, sets and views ----
 const bar = document.getElementById('bar');
 const mega = document.getElementById('mega');
+const searchPanel = document.getElementById('searchPanel');
+const SEARCH_VIEWS = [];
 let pickMenuPart = null;
 function setActive(key) {
   mega.dataset.active = key || '';
@@ -4174,6 +4190,7 @@ function setActive(key) {
 }
 function setMenu(open) {
   const btn = document.getElementById('menuBtn');
+  if (open) searchPanel.classList.remove('open');
   mega.classList.toggle('open', open);
   btn.classList.toggle('open', open);
   btn.setAttribute('aria-expanded', String(open));
@@ -4190,6 +4207,7 @@ function menuButton(parent, label, key, fn) {
   b.type = 'button'; b.textContent = label; b.dataset.key = key;
   b.addEventListener('click', () => menuGo(key, fn));
   parent.appendChild(b);
+  if (!key.startsWith('p:') && !key.startsWith('g:')) SEARCH_VIEWS.push({ key, label, button: b });
   return b;
 }
 function menuSection(col, title) {
@@ -4217,13 +4235,22 @@ function menuColumn() {
   b.setAttribute('aria-controls', 'mega'); b.setAttribute('aria-expanded', 'false');
   b.addEventListener('click', () => setMenu(!mega.classList.contains('open')));
   bar.appendChild(b);
+  const search = document.createElement('input');
+  search.id = 'menuSearch'; search.type = 'search'; search.autocomplete = 'off';
+  search.placeholder = 'Search parts and views…';
+  search.setAttribute('aria-label', 'Search parts and views');
+  bar.appendChild(search);
   const vn = document.createElement('span');
   vn.id = 'viewNow';
   bar.appendChild(vn);
   document.addEventListener('pointerdown', (e) => {
     if (mega.classList.contains('open') && !mega.contains(e.target) && !bar.contains(e.target)) setMenu(false);
   });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && mega.classList.contains('open')) setMenu(false); });
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (searchPanel.classList.contains('open')) clearSearch();
+    else if (mega.classList.contains('open')) setMenu(false);
+  });
 }
 // column 1: pick a body part, then pick one of its objects or the whole group
 {
@@ -4362,6 +4389,67 @@ function menuColumn() {
   menuButton(items, 'Dismount mode', 'dismount', showDismount);
   menuButton(items, 'Transit', 'transit', showTransit);
   sec.appendChild(items);
+}
+
+// ---- global search: all parts and menu views from the bottom bar box ----
+function clearSearch() {
+  const s = document.getElementById('menuSearch');
+  if (s) s.value = '';
+  searchPanel.classList.remove('open');
+  searchPanel.innerHTML = '';
+}
+const searchBox = document.getElementById('menuSearch');
+{
+  const groupLabel = Object.fromEntries(KIT_GROUPS.map((g) => [g.id, g.label]));
+  const setLabel = (c) => (SETS[c.set || 'core'] ? SETS[c.set || 'core'].label : 'Core');
+  const renderSearch = () => {
+    const q = searchBox.value.trim().toLowerCase();
+    if (!q) { clearSearch(); return; }
+    setMenu(false);
+    const parts = Object.entries(KIT)
+      .filter(([, c]) => `${c.name} ${c.note || ''} ${setLabel(c)} ${groupLabel[c.group] || ''} ${c.skill ? c.skill.name : ''}`.toLowerCase().includes(q))
+      .sort((a, b) => a[1].name.localeCompare(b[1].name));
+    const views = [
+      ...KIT_GROUPS.map((g) => ({ label: `All ${g.label.toLowerCase()} (${Object.keys(KIT).filter((id) => KIT[id].group === g.id).length})`, group: g.id })),
+      ...SEARCH_VIEWS,
+    ].filter((v) => v.label.toLowerCase().includes(q));
+    const head = (title) => { const h = document.createElement('h4'); h.textContent = title; searchPanel.appendChild(h); };
+    const none = (box, text) => { const n = document.createElement('div'); n.className = 'none'; n.textContent = text; box.appendChild(n); };
+    searchPanel.innerHTML = '';
+    const limit = 40;
+    head(`Parts (${parts.length}${parts.length > limit ? `, first ${limit}` : ''})`);
+    const ph = document.createElement('div'); ph.className = 'hits partHits';
+    if (!parts.length) none(ph, 'No parts match.');
+    for (const [id, c] of parts.slice(0, limit)) {
+      const btn = document.createElement('button'); btn.type = 'button';
+      const nm = document.createElement('span'); nm.textContent = `${c.rarity === 'legendary' ? '★ ' : ''}${c.name}`;
+      const sm = document.createElement('small'); sm.textContent = `${groupLabel[c.group] || c.group} · ${setLabel(c)}`;
+      btn.append(nm, sm);
+      btn.addEventListener('click', () => { clearSearch(); pickMenuPart(c.group); menuGo(`p:${id}`, () => showGallery(c.group, null, id)); });
+      ph.appendChild(btn);
+    }
+    searchPanel.appendChild(ph);
+    head(`Views (${views.length})`);
+    const vh = document.createElement('div'); vh.className = 'hits';
+    if (!views.length) none(vh, 'No views match.');
+    for (const v of views) {
+      const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = v.label;
+      if (v.group) btn.addEventListener('click', () => { clearSearch(); menuGo(`g:${v.group}`, () => { pickMenuPart(v.group); showGallery(v.group); }); });
+      else btn.addEventListener('click', () => { clearSearch(); v.button.click(); });
+      vh.appendChild(btn);
+    }
+    searchPanel.appendChild(vh);
+    searchPanel.classList.add('open');
+  };
+  searchBox.addEventListener('input', renderSearch);
+  searchBox.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const first = searchPanel.querySelector('.hits button');
+    if (first) first.click();
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (searchPanel.classList.contains('open') && !searchPanel.contains(e.target) && e.target !== searchBox) clearSearch();
+  });
 }
 
 // keep the floating panels clear of the bottom bar
