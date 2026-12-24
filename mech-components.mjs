@@ -14,6 +14,8 @@
    - pair parts are built for the right side (+x); the assembler adds the
      mirrored left side. Single side parts take `side` (-1 shields, +1 weapons). */
 
+import { PART_MUZZLES, PART_SOCKETS } from './mech-muzzles.mjs';
+export { PART_MUZZLES, PART_SOCKETS };
 import { bipedLegs } from './mech-part-helpers.mjs';
 import { HEAVY_PARTS } from './mech-parts-heavy.mjs';
 import { ST_PARTS as SPIDERS_TANKS_PARTS } from './mech-parts-spiders-tanks.mjs';
@@ -22,6 +24,10 @@ import { GLAD_PARTS } from './mech-parts-gladiator.mjs';
 import { HERO_PARTS } from './mech-parts-heroes.mjs';
 import { SIMIAN_PARTS } from './mech-parts-simian.mjs';
 import { RUNNER_PARTS } from './mech-parts-runners.mjs';
+import { SANDPIPER_PARTS } from './mech-parts-sandpiper.mjs';
+import { HEXAPOD_PARTS } from './mech-parts-hexapod.mjs';
+import { SPEEDWALKER_PARTS } from './mech-parts-speedwalkers.mjs';
+import { LEGENDARY_PARTS } from './mech-parts-legendary.mjs';
 
 export const MAT_COLORS = {
   mech_light: '#b7c2cc', mech_steel: '#717d89', mech_frame: '#49535e', mech_dark: '#252c33',
@@ -32,6 +38,10 @@ export const MAT_COLORS = {
 // materials that glow (shown as emissive in the kit page)
 export const EMISSIVE_MATS = { screen: '#2ac7ff', spark: '#bfeaff' };
 export const GLASS_MATS = new Set(['glass']);
+// attack kinds a legendary skill can use (melee, gun, rocket, flame, beam, nova, barrier)
+export const SKILL_KINDS = new Set(['melee', 'gun', 'rocket', 'flame', 'beam', 'nova', 'barrier']);
+// muzzle keys a skill can fire from
+export const SKILL_SLOTS = new Set(['hand', 'shoulder', 'arms', 'legs', 'shoulders', 'back', 'torso', 'shield', 'extra']);
 
 export const KIT_GROUPS = [
   { id: 'legs', label: 'Legs' },
@@ -46,12 +56,15 @@ export const KIT_GROUPS = [
 ];
 
 class PartBuilder {
-  constructor(side = 1) { this.side = side; this.boxes = []; this.cyls = []; this.muzzles = []; this._spin = null; this._bone = null; }
+  constructor(side = 1) { this.side = side; this.boxes = []; this.cyls = []; this.muzzles = []; this.sockets = []; this._spin = null; this._bone = null; }
   box(mat, x, y, z, w, h, d, yaw = 0) {
     this.boxes.push({ mat, x: x * this.side, y, z, w, h, d, yaw: yaw * this.side, spin: this._spin, bone: this._bone });
   }
-  // explicit fire/swing point in build coordinates (x is mirrored by side, like box)
-  muzzle(x, y, z) { this.muzzles.push({ x: x * this.side, y, z }); }
+  // explicit fire/swing point in build coordinates (x is mirrored by side, like box).
+  // delay (seconds) staggers multi-muzzle weapons; the range reads it per point.
+  muzzle(x, y, z, delay = 0) { this.muzzles.push({ x: x * this.side, y, z, delay }); }
+  // named anchor point (grip, shield mount, exhaust, foot, ...) in build coordinates
+  socket(name, x, y, z) { this.sockets.push({ name, x: x * this.side, y, z }); }
   cyl(mat, x, z, r, y0, y1, segs = 16) {
     this.cyls.push({ mat, x: x * this.side, z, r, y0, y1, segs, bone: this._bone });
   }
@@ -285,7 +298,6 @@ export const KIT = {
       p.box('mech_hazard', 1.75, -1.5, 0.55, 1.0, 0.35, 0.25);
       p.cyl('metal', 1.75, -0.5, 0.12, -1.2, 0.2, 10);
       p.box('mech_dark', 1.75, -2.05, 0.1, 0.8, 0.5, 0.9);
-      p.muzzle(1.75, -0.2414285714285714, 0.675);
     },
   },
   arm_claw: {
@@ -440,7 +452,6 @@ export const KIT = {
       for (const dx of [-0.14, 0.14]) for (const dy of [-0.14, 0.14]) p.box('metal', 1.7 + dx, -1.15 + dy, 1.6, 0.12, 0.12, 1.5);
       p.box('mech_hazard', 1.7, -1.5, 1.15, 0.66, 0.12, 0.18);
       p.box('mech_dark', 1.7, -1.62, 0.55, 0.5, 0.45, 0.5);
-      p.muzzle(1.7, -1.09, 2.35);
     },
   },
   hw_hammer: {
@@ -1007,10 +1018,26 @@ for (let lvl = 1; lvl <= 5; lvl++) {
   LM_PARTS[`lm_flyer_0${lvl}`] = { group: 'extra', name: `Flying unit 0${lvl}`, note: LM_FLYER_NOTES[lvl - 1], pair: false, build: (p) => lmFlyer(p, lvl) };
 }
 for (const [id, comp] of Object.entries(LM_PARTS)) KIT[id] = { ...comp, set: LM };
-for (const [setId, parts] of [['heavy', HEAVY_PARTS], ['spidersTanks', SPIDERS_TANKS_PARTS], ['humanoid', HUMANOID_PARTS], ['gladiator', GLAD_PARTS], ['hero', HERO_PARTS], ['simian', SIMIAN_PARTS]])
+for (const [setId, parts] of [['heavy', HEAVY_PARTS], ['spidersTanks', SPIDERS_TANKS_PARTS], ['humanoid', HUMANOID_PARTS], ['gladiator', GLAD_PARTS], ['hero', HERO_PARTS], ['simian', SIMIAN_PARTS], ['legendary', LEGENDARY_PARTS], ['sandpiper', SANDPIPER_PARTS], ['hexapod', HEXAPOD_PARTS], ['speedwalkers', SPEEDWALKER_PARTS]])
   for (const [id, comp] of Object.entries(parts)) KIT[id] = { ...comp, set: setId };
 
 export const KIT_SAMPLES = [
+  {
+    name: 'Hex Tank', legs: 'hex_legs', torso: 'hex_tank_body',
+  },
+  {
+    name: 'Hex Carrier', legs: 'hex_legs', torso: 'hex_carrier_body',
+  },
+  {
+    name: 'Dart', legs: 'dart_legs', torso: 'dart_canopy', back: 'dart_thruster',
+  },
+  {
+    name: 'Kestrel', legs: 'dart_legs', torso: 'kestrel_canopy', back: 'dart_thruster',
+  },
+  {
+    name: 'SandPiper',
+    legs: 'sandpiper_legs', torso: 'sandpiper_pod', back: 'sandpiper_pack', shoulderWeapon: 'sandpiper_rail',
+  },
   {
     name: 'Simian',
     legs: 'sim_legs', torso: 'sim_torso', shoulders: 'sim_shoulders', arms: 'sim_arms',
@@ -1185,8 +1212,135 @@ export const MECH_CLASSES = [
       back: 'hero_ripper_back',
     },
   },
+  {
+    id: 'sandpiper', name: 'SandPiper', role: 'Experimental',
+    note: 'Fast two-legged pod walker. Press B to deploy: legs slow down, the pod extends, aim turns quick and the scope zooms in',
+    hatch: { x: 0, z: -0.2, w: 0.58, d: 0.82, deck: 2.26, front: 1.98 },
+    board: 'lift',
+    walk: { speed: 2.6, turn: 1.6, stride: 1.2, lift: 1.1, drop: 1.0, bob: 1.1, roll: 1.1 },
+    transform: {
+      deployTime: 1.15, deployedSpeed: 0.36, deployedTurn: 0.42,
+      compactAim: 1.6, deployedAim: 14, zoomFov: 24, focusFov: 7.5,
+    },
+    spec: {
+      legs: 'sandpiper_legs', torso: 'sandpiper_pod', back: 'sandpiper_pack', shoulderWeapon: 'sandpiper_rail',
+    },
+  },
+  {
+    id: 'hex_tank', name: 'Hex Tank', role: 'Six-leg tank',
+    note: 'Six Moveen-powered walking legs carry a low tank hull with a turret cannon and glass driver canopy',
+    hatch: { x: 0.3, z: -0.45, w: 0.6, d: 0.8, deck: 2.2, front: 2.06 },
+    board: 'lift',
+    walk: { speed: 0.95, turn: 0.95, stride: 1.0, lift: 0.9, drop: 0.95, bob: 0.9, roll: 0.8 },
+    spec: { legs: 'hex_legs', torso: 'hex_tank_body' },
+  },
+  {
+    id: 'hex_carrier', name: 'Hex Carrier', role: 'Six-leg carrier',
+    note: 'Six Moveen-powered walking legs carry a flat carrier hull with a glass wrap cab, twin cab guns and cargo bay',
+    hatch: { x: 0, z: 0.45, w: 0.62, d: 0.78, deck: 1.65, front: 2.0 },
+    board: 'lift',
+    walk: { speed: 1.1, turn: 1.1, stride: 1.02, lift: 0.95, drop: 0.9, bob: 0.95, roll: 0.9 },
+    spec: { legs: 'hex_legs', torso: 'hex_carrier_body' },
+  },
+  {
+    id: 'dart', name: 'Dart', role: 'Speed walker',
+    note: 'Long-legged sprint walker with a bubble glass canopy, dorsal fin and nose blaster',
+    hatch: { x: 0, z: 0.25, w: 0.55, d: 0.72, deck: 1.68, front: 1.7 },
+    board: 'lift',
+    walk: { speed: 1.9, turn: 1.6, stride: 1.22, lift: 1.05, drop: 0.85, bob: 1.15, roll: 1.2 },
+    spec: { legs: 'dart_legs', torso: 'dart_canopy', back: 'dart_thruster' },
+  },
+  {
+    id: 'kestrel', name: 'Kestrel', role: 'Speed interceptor',
+    note: 'Fast wide-body walker with a twin-seat glass canopy, swept wing pods, twin tail fins and twin nose blasters',
+    hatch: { x: 0, z: 0.4, w: 0.64, d: 0.82, deck: 1.8, front: 1.78 },
+    board: 'lift',
+    walk: { speed: 1.7, turn: 1.4, stride: 1.25, lift: 1.0, drop: 0.9, bob: 1.15, roll: 1.25 },
+    spec: { legs: 'dart_legs', torso: 'kestrel_canopy', back: 'dart_thruster' },
+  },
 ];
 const CLASS_BY_ID = Object.fromEntries(MECH_CLASSES.map((c) => [c.id, c]));
+
+// Legendary armory: demo frames for the training range. Each spec equips legendary
+// parts, so the mech fires the attached skills instead of CLASS_RANGE weapons.
+export const LEGENDARY_CLASSES = [
+  {
+    id: 'lg_ronin', name: 'Kurogane Ronin', role: 'Legendary duelist', note: 'Katana and arm blades: Slice n Dice and Blade Dance',
+    walk: { ...CLASS_BY_ID.duelist.walk },
+    spec: { legs: 'lr_legs_charge', torso: 'body_centurion', shoulders: 'hero_duelist_shoulders', arms: 'lr_arm_katana', handWeapon: 'lr_katana' },
+  },
+  {
+    id: 'lg_templar', name: 'Aegis Templar', role: 'Legendary guardian', note: 'Forcefield generator, Aegis shield and Twin Fang glaive',
+    walk: { ...CLASS_BY_ID.guardian.walk },
+    spec: { legs: 'hu_walker_02', torso: 'hero_guardian_torso', shoulders: 'hero_guardian_shoulders', back: 'lr_back_forcefield', shield: 'lr_shield_aegis', handWeapon: 'lr_glaive' },
+  },
+  {
+    id: 'lg_titan', name: 'Omega Titan', role: 'Legendary siege', note: 'Stomper legs, void hammer, titan ward and Annihilator Ray',
+    walk: { ...CLASS_BY_ID.colossus.walk },
+    spec: { legs: 'lr_legs_stomp', torso: 'lr_torso_titan', shoulders: 'hero_colossus_shoulders', back: 'lr_back_reactor', handWeapon: 'lr_void_hammer', shoulderWeapon: 'lr_sw_annihilator' },
+  },
+  {
+    id: 'lg_artillery', name: 'Hydra Artillery', role: 'Legendary fire support', note: 'Swarm launcher, Hydra shoulders, seeker rack and Hornet rack',
+    walk: { ...CLASS_BY_ID.support.walk },
+    spec: { legs: 'hv_legs_02', torso: 'hero_support_torso', shoulders: 'lr_shoulder_launchers', back: 'lr_back_swarm', handWeapon: 'lr_missile_launcher', shoulderWeapon: 'lr_sw_seeker' },
+  },
+  {
+    id: 'lg_gunner', name: 'Storm Gunner', role: 'Legendary gunner', note: 'Twin rotary, storm shoulders, cyclone cannon, rail arm and drone',
+    walk: { ...CLASS_BY_ID.scout.walk },
+    spec: { legs: 'lm_walker_02', torso: 'hero_scout_torso', shoulders: 'lr_shoulder_storm', arms: 'lr_arm_rail', handWeapon: 'lr_twin_rotary', shoulderWeapon: 'lr_sw_cyclone', extras: ['lr_extra_drone'] },
+  },
+  {
+    id: 'lg_pyre', name: 'Pyre Warden', role: 'Legendary flamer', note: 'Inferno projector, skyfire jets, furnace cockpit and ram shield',
+    walk: { ...CLASS_BY_ID.brawler.walk },
+    spec: { legs: 'hu_walker_02', torso: 'lr_torso_berserk', shoulders: 'hero_support_shoulders', back: 'lr_back_wings', handWeapon: 'lr_inferno', shield: 'lr_shield_ram' },
+  },
+  {
+    id: 'lg_warden', name: 'Halo Warden', role: 'Legendary bulwark', note: 'Oracle cockpit, ion shoulders, forcefield, Aegis shield, halo and chain scythe',
+    walk: { ...CLASS_BY_ID.juggernaut.walk },
+    spec: { legs: 'legs_heavy', torso: 'lr_torso_oracle', shoulders: 'lr_shoulder_lances', back: 'lr_back_forcefield', shield: 'lr_shield_aegis', handWeapon: 'lr_chain_scythe', extras: ['lr_extra_halo'] },
+  },
+  {
+    id: 'lg_halberdier', name: 'Storm Halberdier', role: 'Legendary shock troop', note: 'Gale halberd, pile arms and mirror shield',
+    walk: { ...CLASS_BY_ID.brawler.walk },
+    spec: { legs: 'legs_assault', torso: 'hero_brawler_torso', shoulders: 'hero_brawler_shoulders', arms: 'lr_arm_pile', handWeapon: 'lr_halberd', shield: 'lr_shield_mirror' },
+  },
+  {
+    id: 'lg_nova', name: 'Nova Herald', role: 'Legendary plasma gunner', note: 'Nova plasma cannon with support shoulders',
+    walk: { ...CLASS_BY_ID.support.walk },
+    spec: { legs: 'legs_assault', torso: 'hero_support_torso', shoulders: 'hero_support_shoulders', handWeapon: 'lr_plasma_cannon' },
+  },
+  {
+    id: 'lg_thunder', name: 'Thunder Bolt', role: 'Legendary sniper', note: 'Thunder railgun with scout shoulders',
+    walk: { ...CLASS_BY_ID.scout.walk },
+    spec: { legs: 'lm_walker_02', torso: 'hero_scout_torso', shoulders: 'hero_scout_shoulders', handWeapon: 'lr_railgun' },
+  },
+];
+
+// Skills granted by the parts in a spec, in slot order. Pure data, no baking.
+export function specSkills(spec) {
+  const out = [];
+  const add = (slot, id) => {
+    const comp = id && KIT[id];
+    if (comp && comp.skill) out.push({ slot, partId: id, partName: comp.name, rarity: comp.rarity || null, ...comp.skill });
+  };
+  for (const key of ['legs', 'torso', 'shoulders', 'arms', 'back', 'shoulderWeapon', 'handWeapon', 'shield']) add(key, spec[key]);
+  for (const id of spec.extras || []) add('extra', id);
+  return out;
+}
+
+// Range config built from the equipped skills: every skill fires in turn.
+export function skillRangeConfig(spec) {
+  const skills = specSkills(spec);
+  if (!skills.length) return null;
+  const meleeOnly = skills.every((s) => s.kind === 'melee');
+  return {
+    prop: meleeOnly ? 'dummy' : 'target',
+    kinds: skills.map((s) => s.kind),
+    label: skills.map((s) => s.name).join(' + '),
+    interval: skills.reduce((a, s) => a + (s.interval || 1), 0) / skills.length,
+    skills,
+  };
+}
 
 // ready-made mech specs for the level builders (ring and hub levels).
 // main roles use the mech classes; special frames reuse kit parts or samples.
@@ -1213,36 +1367,55 @@ export const MECH_ROSTER = {
   firestorm: classSpec('support'),
   training: kitSample('Iron Ronin'),
   simian: kitSample('Simian'),
+  sandpiper: classSpec('sandpiper'),
+  hexTank: classSpec('hex_tank'),
+  hexCarrier: classSpec('hex_carrier'),
+  dart: classSpec('dart'),
+  kestrel: classSpec('kestrel'),
 };
 
 // ---------------------------------------------------------------- baking ---
-// one component -> { boxes, cyls } in its own frame (pair parts give both sides)
-export function bakeComponent(comp) {
+// one component -> { boxes, cyls, muzzles, sockets } in its own frame (pair parts give both sides)
+export function bakeComponent(comp, id = null) {
   const sides = comp.pair ? [1, -1] : [comp.side ?? 1];
-  const boxes = [], cyls = [], muzzles = [];
+  const boxes = [], cyls = [], muzzles = [], sockets = [];
   for (const side of sides) {
     const p = new PartBuilder(side);
     comp.build(p);
     boxes.push(...p.boxes); cyls.push(...p.cyls);
-    if (p.muzzles && p.muzzles.length) muzzles.push(...p.muzzles);
+    muzzles.push(...p.muzzles);
+    sockets.push(...p.sockets);
   }
-  return { boxes, cyls, muzzles };
+  // frozen explicit points from mech-muzzles.mjs when the build did not call p.muzzle/p.socket
+  if (!muzzles.length && id && PART_MUZZLES[id]) {
+    for (const m of PART_MUZZLES[id]) muzzles.push({ x: m.x, y: m.y, z: m.z, delay: m.delay || 0 });
+  }
+  if (!sockets.length && id && PART_SOCKETS[id]) {
+    for (const [name, list] of Object.entries(PART_SOCKETS[id])) for (const s of list) sockets.push({ name, x: s.x, y: s.y, z: s.z });
+  }
+  return { boxes, cyls, muzzles, sockets };
 }
 
 // full mech from a spec: { legs, torso, shoulders, arms, back, shoulderWeapon, handWeapon, shield, extras[] }
 export function assembleMech(spec) {
   const boxes = [], cyls = [], parts = [];
-  const mechMuzzles = {};
+  const mechMuzzles = {}, mechSockets = {}, skills = [];
   const add = (key, id, lift = 0) => {
     const comp = KIT[id];
     if (!comp) throw new Error(`unknown kit part: ${id}`);
-    const baked = bakeComponent(comp);
+    const baked = bakeComponent(comp, id);
     for (const b of baked.boxes) boxes.push({ ...b, y: b.y + lift, part: id, spin: b.spin ? { ...b.spin, y: b.spin.y + lift } : null });
     for (const c of baked.cyls) cyls.push({ ...c, y0: c.y0 + lift, y1: c.y1 + lift, part: id });
-    if (baked.muzzles && baked.muzzles.length) {
-      const ms = baked.muzzles.map((m) => ({ x: m.x, y: m.y + lift, z: m.z }));
+    if (baked.muzzles.length) {
+      const ms = baked.muzzles.map((m) => ({ x: m.x, y: m.y + lift, z: m.z, delay: m.delay || 0 }));
       mechMuzzles[id] = (mechMuzzles[id] || []).concat(ms);
     }
+    if (baked.sockets.length) {
+      const ss = baked.sockets.map((s) => ({ name: s.name, x: s.x, y: s.y + lift, z: s.z }));
+      mechSockets[id] = (mechSockets[id] || []).concat(ss);
+    }
+    // equipped parts that grant a special attack add their skill here (slot is the range muzzle key)
+    if (comp.skill) skills.push({ slot: key, partId: id, partName: comp.name, rarity: comp.rarity || null, ...comp.skill });
     parts.push({ slot: key, id, name: comp.name, group: comp.group });
   };
   const legs = spec.legs ? KIT[spec.legs] : null;
@@ -1269,24 +1442,113 @@ export function assembleMech(spec) {
     const rr = Math.hypot(c.x, c.z) + c.r;
     if (rr > radius) radius = rr;
   }
-  return { boxes, cyls, parts, height: r2(height), radius: r2(radius), mountY, muzzles: mechMuzzles };
+  return { boxes, cyls, parts, height: r2(height), radius: r2(radius), mountY, muzzles: mechMuzzles, sockets: mechSockets, skills };
 }
 
 // Light runners: mech classes and range attack settings.
 export const RUNNER_CLASSES = [
-  { id: 'skitter', name: 'Skitter', role: 'Runner', note: 'Vulture pod, reverse-bent legs', walk: { speed: 1.35, turn: 1.3, stride: 0.9, lift: 1.1, drop: 0.9, bob: 1.2, roll: 1.25 }, spec: { legs: 'legs_runner_rev', torso: 'runner_pod_torso', shoulders: 'runner_pod_shoulders', back: 'runner_pod_back' } },
-  { id: 'springhare', name: 'Springhare', role: 'Runner', note: 'Vulture pod, extra-joint spring legs', walk: { speed: 1.3, turn: 1.2, stride: 0.95, lift: 1.15, drop: 0.85, bob: 1.15, roll: 1.2 }, spec: { legs: 'legs_runner_extra', torso: 'runner_pod_torso', shoulders: 'runner_pod_shoulders', back: 'runner_pod_back' } },
-  { id: 'scissorstep', name: 'Scissorstep', role: 'Runner', note: 'Vulture pod, double-joint scissor legs', walk: { speed: 1.24, turn: 1.15, stride: 1.0, lift: 1.05, drop: 0.9, bob: 1.1, roll: 1.15 }, spec: { legs: 'legs_runner_both', torso: 'runner_pod_torso', shoulders: 'runner_pod_shoulders', back: 'runner_pod_back' } },
-  { id: 'pistonjack', name: 'Pistonjack', role: 'Runner', note: 'Vulture pod, extra-joint piston legs', walk: { speed: 1.2, turn: 1.1, stride: 1.0, lift: 1.0, drop: 0.95, bob: 1.05, roll: 1.1 }, spec: { legs: 'legs_runner_extra', torso: 'runner_pod_torso', shoulders: 'runner_pod_shoulders', back: 'runner_pod_back' } },
-  { id: 'needlefoot', name: 'Needlefoot', role: 'Runner', note: 'Vulture pod, reverse-bent needle legs', walk: { speed: 1.4, turn: 1.35, stride: 0.85, lift: 1.15, drop: 0.85, bob: 1.25, roll: 1.3 }, spec: { legs: 'legs_runner_rev', torso: 'runner_pod_torso', shoulders: 'runner_pod_shoulders', back: 'runner_pod_back' } },
-  { id: 'blinkstep', name: 'Blinkstep', role: 'Runner', note: 'Vulture pod, double-joint hopper legs', walk: { speed: 1.32, turn: 1.25, stride: 0.9, lift: 1.1, drop: 0.9, bob: 1.2, roll: 1.25 }, spec: { legs: 'legs_runner_both', torso: 'runner_pod_torso', shoulders: 'runner_pod_shoulders', back: 'runner_pod_back' } },
+  { id: 'skitter', name: 'Skitter', role: 'Runner', note: 'Light Vulture pod, reverse-bent legs', walk: { speed: 1.35, turn: 1.3, stride: 0.9, lift: 1.1, drop: 0.9, bob: 1.2, roll: 1.25 }, spec: { legs: 'legs_runner_rev', torso: 'runner_pod_torso_light', shoulders: 'runner_pod_shoulders_light', back: 'runner_pod_back_light' } },
+  { id: 'springhare', name: 'Springhare', role: 'Runner', note: 'Medium Vulture pod, extra-joint spring legs', walk: { speed: 1.3, turn: 1.2, stride: 0.95, lift: 1.15, drop: 0.85, bob: 1.15, roll: 1.2 }, spec: { legs: 'legs_runner_extra', torso: 'runner_pod_torso', shoulders: 'runner_pod_shoulders', back: 'runner_pod_back' } },
+  { id: 'scissorstep', name: 'Scissorstep', role: 'Runner', note: 'Heavy Vulture pod, double-joint scissor legs', walk: { speed: 1.24, turn: 1.15, stride: 1.0, lift: 1.05, drop: 0.9, bob: 1.1, roll: 1.15 }, spec: { legs: 'legs_runner_both', torso: 'runner_pod_torso_heavy', shoulders: 'runner_pod_shoulders_heavy', back: 'runner_pod_back_heavy' } },
+  { id: 'pistonjack', name: 'Pistonjack', role: 'Runner', note: 'Medium torso, asymmetric shoulder pods, extra-joint piston legs', walk: { speed: 1.2, turn: 1.1, stride: 1.0, lift: 1.0, drop: 0.95, bob: 1.05, roll: 1.1 }, spec: { legs: 'legs_runner_extra', torso: 'runner_pod_torso', shoulders: 'runner_pod_shoulders_asym', back: 'runner_pod_back' } },
+  { id: 'needlefoot', name: 'Needlefoot', role: 'Runner', note: 'Light torso, asymmetric shoulder pods, reverse-bent needle legs', walk: { speed: 1.4, turn: 1.35, stride: 0.85, lift: 1.15, drop: 0.85, bob: 1.25, roll: 1.3 }, spec: { legs: 'legs_runner_rev', torso: 'runner_pod_torso_light', shoulders: 'runner_pod_shoulders_asym', back: 'runner_pod_back_light' } },
+  { id: 'blinkstep', name: 'Blinkstep', role: 'Runner', note: 'Heavy torso, medium shoulder pod, double-joint hopper legs', walk: { speed: 1.32, turn: 1.25, stride: 0.9, lift: 1.1, drop: 0.9, bob: 1.2, roll: 1.25 }, spec: { legs: 'legs_runner_both', torso: 'runner_pod_torso_heavy', shoulders: 'runner_pod_shoulders', back: 'runner_pod_back_heavy' } },
 ];
 
+// Runner range tuning: fast/light, hard/slow, double-hit and long-reach kicks.
 export const RUNNER_RANGE = {
-  skitter: { prop: 'dummy', kinds: ['melee'], label: 'Leg kick', interval: 0.8, dmg: 18, lunge: 0.75, strikes: 1, slash: '#ffe6a8' },
-  springhare: { prop: 'dummy', kinds: ['melee'], label: 'Spring kick', interval: 0.85, dmg: 20, lunge: 0.8, strikes: 1, slash: '#ffd27a' },
-  scissorstep: { prop: 'dummy', kinds: ['melee'], label: 'Scissor kick', interval: 0.9, dmg: 22, lunge: 0.85, strikes: 2, slash: '#ffc46b' },
-  pistonjack: { prop: 'dummy', kinds: ['melee'], label: 'Piston kick', interval: 0.85, dmg: 21, lunge: 0.7, strikes: 1, slash: '#ff9f1c' },
-  needlefoot: { prop: 'dummy', kinds: ['melee'], label: 'Needle kick', interval: 0.75, dmg: 16, lunge: 0.9, strikes: 1, slash: '#a8e6ff' },
-  blinkstep: { prop: 'dummy', kinds: ['melee'], label: 'Double-joint kick', interval: 0.8, dmg: 19, lunge: 0.95, strikes: 2, slash: '#c9a8ff' },
+  skitter: { prop: 'dummy', kinds: ['melee'], label: 'Leg kick', interval: 0.7, dmg: 16, lunge: 0.75, strikes: 1, slash: '#ffe6a8' },
+  springhare: { prop: 'dummy', kinds: ['melee'], label: 'Spring kick', interval: 0.95, dmg: 24, lunge: 0.8, strikes: 1, slash: '#ffd27a' },
+  scissorstep: { prop: 'dummy', kinds: ['melee'], label: 'Scissor kick', interval: 1.0, dmg: 15, lunge: 0.85, strikes: 2, slash: '#ffc46b' },
+  pistonjack: { prop: 'dummy', kinds: ['melee'], label: 'Piston kick', interval: 0.9, dmg: 28, lunge: 0.7, strikes: 1, slash: '#ff9f1c' },
+  needlefoot: { prop: 'dummy', kinds: ['melee'], label: 'Needle kick', interval: 0.62, dmg: 12, lunge: 0.9, strikes: 1, slash: '#a8e6ff' },
+  blinkstep: { prop: 'dummy', kinds: ['melee'], label: 'Double-joint kick', interval: 0.85, dmg: 12, lunge: 0.95, strikes: 2, slash: '#c9a8ff' },
 };
+
+// Training range attack settings for the 8 base classes (single source of truth).
+export const CLASS_RANGE = {
+  scout:      { prop: 'target', kinds: ['gun'], label: 'Gatling gun', interval: 0.7, rounds: 5, dmg: 7 },
+  brawler:    { prop: 'dummy', kinds: ['melee'], label: 'Gladius sword', interval: 0.95, dmg: 22, lunge: 0.62, strikes: 1, slash: '#ffe6a8' },
+  guardian:   { prop: 'dummy', kinds: ['melee'], label: 'Shock prod', interval: 1.2, dmg: 24, lunge: 0.5, strikes: 1, slash: '#9fe9ff', arc: true },
+  support:    { prop: 'target', kinds: ['rocket', 'flame'], label: 'Rocket pod + flamer', interval: 1.3, rockets: 2, flame: 1.7 },
+  juggernaut: { prop: 'target', kinds: ['rocket', 'gun'], label: 'Rocket pod + twin flak', interval: 1.35, rockets: 3, rounds: 4, dmg: 8 },
+  colossus:   { prop: 'target', kinds: ['rocket', 'flame'], label: 'Heavy rockets + flamer', interval: 1.55, rockets: 2, flame: 2.1 },
+  duelist:    { prop: 'dummy', kinds: ['melee'], label: 'Chain blade + arm blade', interval: 0.9, dmg: 12, lunge: 0.95, strikes: 2, slash: '#ffd27a' },
+  ripper:     { prop: 'dummy', kinds: ['melee'], label: 'Pincer claws', interval: 1.05, dmg: 28, lunge: 0.55, strikes: 1, slash: '#ffc46b', both: true },
+  sandpiper:  { prop: 'target', kinds: ['gun'], label: 'Focus rail', interval: 1.15, rounds: 1, dmg: 38, slot: 'shoulder' },
+  hex_tank:   { prop: 'target', kinds: ['gun'], label: 'Turret cannon', interval: 1.15, rounds: 3, dmg: 12, slot: 'torso' },
+  hex_carrier:{ prop: 'target', kinds: ['gun'], label: 'Twin cab guns', interval: 0.8, rounds: 4, dmg: 7, slot: 'torso' },
+  dart:       { prop: 'target', kinds: ['gun'], label: 'Nose blaster', interval: 0.58, rounds: 3, dmg: 6, slot: 'torso' },
+  kestrel:    { prop: 'target', kinds: ['gun'], label: 'Twin nose blasters', interval: 0.68, rounds: 4, dmg: 6, slot: 'torso' },
+};
+
+// Check every kit part: valid materials, finite numbers, sane sizes, a muzzle, and
+// every class/runner slot points at a real part. Returns { ok, errors }.
+export function validateKit() {
+  const errors = [];
+  const knownMats = new Set([...Object.keys(MAT_COLORS), ...GLASS_MATS]);
+  const knownGroups = new Set(KIT_GROUPS.map((g) => g.id));
+  const fin = (n) => typeof n === 'number' && Number.isFinite(n);
+  const seenMats = new Set();
+  for (const [id, comp] of Object.entries(KIT)) {
+    if (!comp || typeof comp.build !== 'function') { errors.push(`${id}: missing build function`); continue; }
+    if (!knownGroups.has(comp.group)) errors.push(`${id}: unknown group ${comp.group}`);
+    let baked;
+    try { baked = bakeComponent(comp, id); } catch (e) { errors.push(`${id}: build threw: ${e.message}`); continue; }
+    for (const b of baked.boxes) {
+      if (!knownMats.has(b.mat)) errors.push(`${id}: unknown material ${b.mat}`);
+      seenMats.add(b.mat);
+      if (![b.x, b.y, b.z, b.w, b.h, b.d, b.yaw].every(fin)) errors.push(`${id}: non-finite box value`);
+      if (!(b.w > 0 && b.h > 0 && b.d > 0)) errors.push(`${id}: box size must be positive`);
+    }
+    for (const c of baked.cyls) {
+      if (!knownMats.has(c.mat)) errors.push(`${id}: unknown material ${c.mat}`);
+      seenMats.add(c.mat);
+      if (![c.x, c.z, c.r, c.y0, c.y1].every(fin)) errors.push(`${id}: non-finite cylinder value`);
+      if (!(c.r > 0) || !(c.y1 > c.y0)) errors.push(`${id}: bad cylinder size/range`);
+    }
+    if (!baked.boxes.length && !baked.cyls.length) errors.push(`${id}: empty geometry`);
+    if (!baked.muzzles.length) errors.push(`${id}: missing muzzle point`);
+    for (const m of baked.muzzles) if (![m.x, m.y, m.z].every(fin)) errors.push(`${id}: non-finite muzzle`);
+    if (comp.rarity === 'legendary' && !comp.skill) errors.push(`${id}: legendary part without a skill`);
+    if (comp.skill) {
+      const s = comp.skill;
+      if (!s.id || !s.name || !s.desc) errors.push(`${id}: skill needs id, name and desc`);
+      if (!SKILL_KINDS.has(s.kind)) errors.push(`${id}: unknown skill kind ${s.kind}`);
+      for (const k of ['dmg', 'strikes', 'rounds', 'rockets', 'flame', 'interval', 'lunge']) if (s[k] !== undefined && !fin(s[k])) errors.push(`${id}: non-finite skill ${k}`);
+      if (!SKILL_SLOTS.has(s.slot)) errors.push(`${id}: unknown skill slot ${s.slot}`);
+    }
+  }
+  const checkSpec = (kind, cls) => {
+    if (!cls || !cls.spec) { errors.push(`${kind} ${cls?.id}: missing spec`); return; }
+    if (kind !== 'legendary' && !CLASS_RANGE[cls.id] && !RUNNER_RANGE[cls.id]) errors.push(`${kind} ${cls.id}: missing range config`);
+    for (const [slot, id] of Object.entries(cls.spec)) {
+      if (slot === 'extras') { for (const e of id) if (!KIT[e]) errors.push(`${kind} ${cls.id}: unknown extra ${e}`); continue; }
+      if (!KIT[id]) errors.push(`${kind} ${cls.id}: unknown ${slot} part ${id}`);
+    }
+  };
+  for (const c of MECH_CLASSES) checkSpec('class', c);
+  for (const c of RUNNER_CLASSES) checkSpec('runner', c);
+  for (const c of LEGENDARY_CLASSES) {
+    checkSpec('legendary', c);
+    if (!specSkills(c.spec).length) errors.push(`legendary ${c.id}: no skills`);
+    if (!skillRangeConfig(c.spec)) errors.push(`legendary ${c.id}: no range config`);
+  }
+  return { ok: errors.length === 0, errors, parts: Object.keys(KIT).length, materials: seenMats.size };
+}
+
+// Check every runner class uses real kit parts and a unique pod silhouette.
+export function validateRunnerKit() {
+  const errors = [];
+  const seen = new Map();
+  for (const cls of RUNNER_CLASSES) {
+    for (const slot of ['legs', 'torso', 'shoulders', 'back']) {
+      const id = cls.spec[slot];
+      if (!id || !KIT[id]) errors.push(`${cls.id}: unknown ${slot} part ${id}`);
+    }
+    const key = ['torso', 'shoulders', 'back'].map((s) => cls.spec[s]).join('|');
+    if (seen.has(key)) errors.push(`${cls.id}: same pod silhouette as ${seen.get(key)}`);
+    seen.set(key, cls.id);
+  }
+  return { ok: errors.length === 0, errors };
+}
