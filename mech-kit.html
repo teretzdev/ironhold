@@ -3210,35 +3210,1147 @@ function updateBattle(dt) {
   });
 }
 
-const bar = document.getElementById('bar');
-function setActive(key) {
-  for (const b of bar.children) b.classList.toggle('active', b.dataset.key === key);
+// ---- configurator: pick parts from the kit and build a mech live ----
+const CONFIG_SLOTS = [
+  { key: 'legs', group: 'legs', label: 'Legs', required: true },
+  { key: 'torso', group: 'torso', label: 'Torso / cockpit' },
+  { key: 'shoulders', group: 'shoulders', label: 'Shoulders' },
+  { key: 'arms', group: 'arms', label: 'Arms' },
+  { key: 'back', group: 'back', label: 'Backpack' },
+  { key: 'shoulderWeapon', group: 'shoulderWeapon', label: 'Shoulder weapon' },
+  { key: 'handWeapon', group: 'handWeapon', label: 'Hand weapon' },
+  { key: 'shield', group: 'shield', label: 'Shield' },
+  { key: 'extra', group: 'extra', label: 'Extra' },
+];
+const CONFIG_PRESETS = [
+  ...MECH_CLASSES.map((c) => ({ name: `Class · ${c.name}`, spec: c.spec })),
+  ...RUNNER_CLASSES.map((c) => ({ name: `Runner · ${c.name}`, spec: c.spec })),
+  ...KIT_SAMPLES.map((s) => ({ name: `Sample · ${s.name}`, spec: s })),
+];
+const CONFIG = { spec: {}, name: 'Custom', built: null, pending: null };
+
+function configParts(group) {
+  return Object.entries(KIT).filter(([, c]) => c.group === group);
 }
-function makeButton(label, key, fn) {
+function configOption(id, c) {
+  return `<option value="${id}">${c.rarity === 'legendary' ? '★ ' : ''}${c.name}${c.skill ? ` · ${c.skill.name}` : ''}${c.mass ? ` · ${c.mass}` : ''}</option>`;
+}
+function configPanel() {
+  const el = document.getElementById('config');
+  let html = '<h3>Mech configurator</h3>';
+  html += '<label for="configPreset">Preset</label><select id="configPreset"><option value="">Custom…</option>';
+  CONFIG_PRESETS.forEach((p, i) => { html += `<option value="${i}">${p.name}</option>`; });
+  html += '</select>';
+  for (const s of CONFIG_SLOTS) {
+    const list = configParts(s.group);
+    if (!list.length) continue;
+    html += `<label for="cf_${s.key}">${s.label}</label><select id="cf_${s.key}">`;
+    html += `<option value="">${s.required ? '— pick —' : '— none —'}</option>`;
+    for (const [id, c] of list) html += configOption(id, c);
+    html += '</select>';
+  }
+  html += '<div class="row"><button type="button" id="configCopy">Copy spec</button><button type="button" id="configJson">Download JSON</button><button type="button" id="configPng">Save PNG</button></div>';
+  html += '<div class="meta" id="configMeta"></div>';
+  el.innerHTML = html;
+  document.getElementById('configPreset').addEventListener('change', (e) => {
+    const p = CONFIG_PRESETS[Number(e.target.value)];
+    if (!e.target.value || !p) return;
+    configLoad(p.spec, p.name);
+  });
+  for (const s of CONFIG_SLOTS) {
+    const sel = document.getElementById(`cf_${s.key}`);
+    if (!sel) continue;
+    sel.addEventListener('change', () => {
+      CONFIG.name = 'Custom';
+      const preset = document.getElementById('configPreset');
+      if (preset) preset.value = '';
+      configApply(s.key, sel.value || null);
+    });
+  }
+  const copyBtn = document.getElementById('configCopy');
+  copyBtn.addEventListener('click', () => {
+    const txt = JSON.stringify(CONFIG.built, null, 2);
+    const done = (ok) => { copyBtn.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(() => { copyBtn.textContent = 'Copy spec'; }, 1400); };
+    const fallback = () => {
+      const ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove(); done(ok);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => done(true), fallback);
+    else fallback();
+  });
+  document.getElementById('configJson').addEventListener('click', () => configDownload(JSON.stringify(CONFIG.built, null, 2), 'mech-spec.json', 'application/json'));
+  document.getElementById('configPng').addEventListener('click', () => configDownload(configPngUrl(), 'mech.png', null, true));
+}
+function configPngUrl() {
+  renderer.render(scene, camera);
+  return renderer.domElement.toDataURL('image/png');
+}
+function configDownload(text, file, mime, dataUrl = false) {
+  const a = document.createElement('a');
+  a.href = dataUrl ? text : URL.createObjectURL(new Blob([text], { type: mime }));
+  a.download = file;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  if (!dataUrl) setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function configSync() {
+  for (const s of CONFIG_SLOTS) {
+    const sel = document.getElementById(`cf_${s.key}`);
+    if (!sel) continue;
+    const v = s.key === 'extra' ? (CONFIG.spec.extras && CONFIG.spec.extras[0]) || '' : CONFIG.spec[s.key] || '';
+    sel.value = [...sel.options].some((o) => o.value === v) ? v : '';
+  }
+  const p = CONFIG_PRESETS.findIndex((x) => x.name === CONFIG.name);
+  document.getElementById('configPreset').value = p >= 0 ? String(p) : '';
+}
+function configLoad(spec, name) {
+  CONFIG.spec = JSON.parse(JSON.stringify(spec));
+  CONFIG.name = name || 'Custom';
+  CONFIG.pending = null;
+  configBuild();
+}
+function configRefresh() {
+  const mech = assembleMech(CONFIG.built || {});
+  const masses = [];
+  for (const p of mech.parts) {
+    const c = KIT[p.id];
+    if (c && c.mass) masses.push(`${c.mass} ${c.group}`);
+  }
+  const r = mech.radius, h = mech.height;
+  const meta = document.getElementById('configMeta');
+  const skillLine = mech.skills.length ? `<br>★ Skills: ${mech.skills.map((s) => `${s.name} (${s.partName})`).join(' · ')}` : '';
+  if (meta) meta.innerHTML = `${CONFIG.name}<small>${mech.parts.length} parts · ${h.toFixed(2)} m tall · r ${r.toFixed(2)} m${masses.length ? '<br>' + masses.join(' · ') : ''}${skillLine}</small>`;
+  document.getElementById('status').innerHTML = `Mech configurator<br>${h.toFixed(2)} m · r ${r.toFixed(2)} m · ${mech.parts.length} parts`;
+  document.getElementById('legend').style.display = 'none';
+  setActive('config');
+}
+// build the bay scene with the configurator mech; the robot buddy works here too
+function configBuild() {
+  const spec = {};
+  for (const s of CONFIG_SLOTS) {
+    if (s.key === 'extra') continue;
+    const id = CONFIG.spec[s.key];
+    if (id && KIT[id]) spec[s.key] = id;
+  }
+  if (CONFIG.spec.extras) {
+    const ex = CONFIG.spec.extras.filter((id) => KIT[id]);
+    if (ex.length) spec.extras = ex;
+  }
+  CONFIG.built = spec;
+  CONFIG.pending = null;
+  refitSetup(spec, 'config');
+  const el = document.getElementById('config');
+  el.style.display = 'block';
+  document.body.classList.add('panel-view');
+  configSync();
+  configRefresh();
+}
+// a select changed: the robot buddy fetches the new part and swaps it in
+function configSwap(key, id, group) {
+  if (!refit || refit.mode !== 'config') return;
+  if (id) {
+    const ids = refitGroupIds(group);
+    if (refit.group !== group || !refit.shelfItems.has(id)) refitSetShelf(group, Math.max(0, Math.floor(ids.indexOf(id) / REFIT.perPage)));
+    if (!refit.shelfItems.has(id)) { configSync(); return; }
+  }
+  startRefit(key, id || null);
+  if (refit.job) document.getElementById('status').innerHTML = `Mech configurator<br>robot buddy is refitting ${id ? KIT[id].name : 'the mech'}`;
+  else configSync();
+}
+function configApply(key, id) {
+  if (!refit || refit.mode !== 'config') return;
+  const slot = CONFIG_SLOTS.find((s) => s.key === key);
+  if (!slot) return;
+  const want = id || null;
+  const cur = key === 'extra' ? ((refit.spec.extras && refit.spec.extras[0]) || null) : (refit.spec[key] || null);
+  if (want === cur) { configSync(); return; }
+  if (refit.job) { CONFIG.pending = { key, id: want }; return; }
+  configSwap(key, want, slot.group);
+}
+function showConfigurator() {
+  const el = document.getElementById('config');
+  if (!el.dataset.ready) { configPanel(); el.dataset.ready = '1'; }
+  if (!CONFIG.built) configLoad(CONFIG_PRESETS[0].spec, CONFIG_PRESETS[0].name);
+  else configBuild();
+}
+
+// ---- part catalog: every kit part grouped by slot and mass tier ----
+function showCatalog() {
+  clearWorld();
+  let html = '';
+  for (const g of KIT_GROUPS) {
+    const parts = Object.entries(KIT).filter(([, c]) => c.group === g.id);
+    if (!parts.length) continue;
+    html += `<h3>${g.label} · ${parts.length}</h3>`;
+    const byMass = new Map();
+    for (const [id, c] of parts) {
+      const m = c.mass || 'standard';
+      if (!byMass.has(m)) byMass.set(m, []);
+      byMass.get(m).push([id, c]);
+    }
+    for (const m of ['light', 'medium', 'heavy', 'standard']) {
+      const list = byMass.get(m);
+      if (!list) continue;
+      for (const [id, c] of list) {
+        const skill = c.skill ? `<br><em>Skill: ${c.skill.name} — ${c.skill.desc}</em>` : '';
+        html += `<div class="p"><b>${c.rarity === 'legendary' ? '★ ' : ''}${c.name}</b> <i>${id}${c.rarity === 'legendary' ? ' · legendary' : ''}${c.mass ? ` · ${c.mass} mass` : ''}</i><br>${c.note || ''}${skill}</div>`;
+      }
+    }
+  }
+  const box = document.getElementById('catalog');
+  box.innerHTML = html;
+  document.body.classList.add('panel-view');
+  box.style.display = 'block';
+  document.getElementById('status').innerHTML = `${Object.keys(KIT).length} kit parts<br>catalog grouped by slot and mass`;
+  document.getElementById('legend').style.display = 'none';
+  setActive('catalog');
+}
+
+// ---- refit bay: storage racks and a robot buddy that cuts off, moves and replaces mech parts ----
+// Two racks on the walls hold 12 bays per page, filled with the parts of one
+// kit group. A tracked robot buddy with two arms works the bay: it drives to
+// the rack, takes the new part in its left hand, drives to the mech, cuts the
+// old part off with its right arm's saw, parks the old part in the empty rack
+// bay, then carries the new part to the mount and welds it on. Appendages are
+// swapped at will by clicking a shelf part (install it) or a mech part (cut
+// it off).
+const REFIT_SLOTS = [
+  { key: 'legs', group: 'legs', label: 'Legs' },
+  { key: 'torso', group: 'torso', label: 'Torso / cockpit' },
+  { key: 'shoulders', group: 'shoulders', label: 'Shoulders' },
+  { key: 'arms', group: 'arms', label: 'Arms' },
+  { key: 'back', group: 'back', label: 'Backpack' },
+  { key: 'shoulderWeapon', group: 'shoulderWeapon', label: 'Shoulder weapon' },
+  { key: 'handWeapon', group: 'handWeapon', label: 'Hand weapon' },
+  { key: 'shield', group: 'shield', label: 'Shield' },
+  { key: 'extra', group: 'extra', label: 'Extra' },
+];
+const REFIT_GROUP_TO_SLOT = Object.fromEntries(REFIT_SLOTS.map((s) => [s.group, s.key]));
+const REFIT_DEFAULT_SPEC = {
+  legs: 'hu_walker_02', torso: 'hero_guardian_torso', shoulders: 'hero_guardian_shoulders',
+  arms: 'lr_arm_pile', back: 'lr_back_forcefield', shoulderWeapon: 'lr_sw_cyclone',
+  handWeapon: 'lr_glaive', shield: 'lr_shield_aegis', extras: ['lr_extra_drone'],
+};
+const REFIT_SANDPIPER_SPEC = {
+  legs: 'sandpiper_legs', torso: 'sandpiper_pod', shoulderWeapon: 'sandpiper_rail', back: 'sandpiper_pack',
+};
+const REFIT = {
+  rackX: 6.9, bayZ: 1.5, levels: [1.15, 3.35, 5.55], floors: [0.2, 2.4, 4.6],
+  fit: { x: 2.2, y: 1.9, z: 2.3 }, perPage: 12,
+};
+// buddy sizes and speeds
+const BUDDY = {
+  speed: 4.0, turn: 5.0, liftSpeed: 2.4, handSpeed: 4.6,
+  l1: 1.45, l2: 1.45, maxLift: 3.6, shoulderY: 1.42, home: { x: 3.4, z: 6.3 },
+};
+let refit = null;
+const refitSparkGeo = new THREE.SphereGeometry(0.11, 6, 4);
+const refitUp = new THREE.Vector3(0, 1, 0);
+const _rvA = new THREE.Vector3(), _rvB = new THREE.Vector3(), _rvC = new THREE.Vector3();
+const _bv1 = new THREE.Vector3(), _bv2 = new THREE.Vector3(), _bv3 = new THREE.Vector3();
+
+function refitLift(spec, key) {
+  if (key === 'legs') return 0;
+  return KIT[spec.legs]?.mountY ?? 3.3;
+}
+function refitSlotId(spec, key) {
+  return key === 'extra' ? (spec.extras && spec.extras[0]) || null : spec[key] || null;
+}
+function refitSetSlot(spec, key, id) {
+  if (key === 'extra') {
+    if (id) spec.extras = [id]; else delete spec.extras;
+  } else if (id) spec[key] = id;
+  else delete spec[key];
+}
+function removeLabel(item) {
+  const i = labelItems.indexOf(item);
+  if (i >= 0) labelItems.splice(i, 1);
+  if (item && item.el) item.el.remove();
+}
+// bake one part into a centered group: mesh centre sits at group origin
+function refitPartViz(id, lift = 0) {
+  const baked = bakeComponent(KIT[id], id);
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (const b of baked.boxes) {
+    x0 = Math.min(x0, b.x - b.w / 2); x1 = Math.max(x1, b.x + b.w / 2);
+    y0 = Math.min(y0, b.y); y1 = Math.max(y1, b.y + b.h);
+    z0 = Math.min(z0, b.z - b.d / 2); z1 = Math.max(z1, b.z + b.d / 2);
+  }
+  for (const c of baked.cyls) {
+    x0 = Math.min(x0, c.x - c.r); x1 = Math.max(x1, c.x + c.r);
+    y0 = Math.min(y0, c.y0); y1 = Math.max(y1, c.y1);
+    z0 = Math.min(z0, c.z - c.r); z1 = Math.max(z1, c.z + c.r);
+  }
+  const group = new THREE.Group();
+  addBaked(baked, 0, lift, 0, group);
+  const center = new THREE.Vector3((x0 + x1) / 2, lift + (y0 + y1) / 2, (z0 + z1) / 2);
+  return { id, group, center, size: new THREE.Vector3(x1 - x0, y1 - y0, z1 - z0) };
+}
+function refitBays() {
+  const out = [];
+  for (const rx of [-REFIT.rackX, REFIT.rackX]) {
+    for (let lv = 0; lv < 3; lv++) {
+      for (const z of [-REFIT.bayZ, REFIT.bayZ]) {
+        out.push({ index: out.length, x: rx, y: REFIT.levels[lv], z, floor: REFIT.floors[lv], side: rx < 0 ? -1 : 1 });
+      }
+    }
+  }
+  return out;
+}
+function refitGroupIds(group) {
+  return Object.keys(KIT).filter((id) => KIT[id].group === group);
+}
+function refitBayScale(size) {
+  const f = REFIT.fit;
+  return Math.min(1, f.x / Math.max(size.x, 1e-3), f.y / Math.max(size.y, 1e-3), f.z / Math.max(size.z, 1e-3));
+}
+
+// ---- garage: shell, mech bay and component cabinets ----
+function buildRefitRoom() {
+  // back wall with a closed roller door behind the mech bay
+  addBox(world, 'mech_dark', 0, 0, -4.95, 21.4, 9.8, 0.3);
+  addBox(world, 'mech_frame', 0, 9.5, -4.95, 21.6, 0.3, 0.5);
+  addBox(world, 'mech_hazard', 0, 1.0, -4.78, 21.0, 0.22, 0.06);
+  addBox(world, 'metal', 0, 0.05, -4.78, 6.6, 6.4, 0.12);
+  for (let i = 1; i < 8; i++) addBox(world, 'metal_dark', 0, i * 0.8 - 0.04, -4.7, 6.6, 0.08, 0.06);
+  for (const s of [-1, 1]) addBox(world, 'mech_frame', s * 3.35, 0.05, -4.72, 0.24, 6.5, 0.22);
+  addBox(world, 'mech_frame', 0, 6.45, -4.72, 6.94, 0.3, 0.24);
+  addBox(world, 'mech_hazard', 0, 0.05, -4.66, 6.6, 0.3, 0.1);
+  // two wall lamps over the bay
+  for (const s of [-1, 1]) {
+    addBox(world, 'mech_dark', s * 4.6, 7.7, -4.86, 1.5, 0.3, 0.24);
+    addBox(world, 'screen', s * 4.6, 7.66, -4.72, 1.3, 0.18, 0.06);
+  }
+  // side walls
+  for (const s of [-1, 1]) {
+    addBox(world, 'mech_dark', s * 10.75, 0, 1.1, 0.3, 9.8, 12.4);
+    addBox(world, 'mech_hazard', s * 10.58, 1.0, 1.1, 0.06, 0.22, 12.2);
+    addBox(world, 'mech_frame', s * 10.6, 9.5, 1.1, 0.5, 0.3, 12.6);
+  }
+  // painted bay outline on the floor
+  for (const s of [-1, 1]) {
+    addBox(world, 'mech_hazard', s * 4.5, 0.01, 0.4, 0.16, 0.02, 7.6);
+    addBox(world, 'mech_hazard', 0, 0.01, 0.4 + s * 3.8, 9.16, 0.02, 0.16);
+  }
+  // mech bay: round service pad with a hazard ring and corner blocks
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.4, 0.05, 40), matFor('mech_dark'));
+  pad.position.set(0, 0.025, 0); pad.receiveShadow = true; world.add(pad);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(3.36, 0.06, 6, 40), matFor('mech_hazard'));
+  ring.rotation.x = Math.PI / 2; ring.position.y = 0.06; world.add(ring);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) addBox(world, 'mech_dark', sx * 4.0, 0, 0.4 + sz * 3.3, 0.5, 0.16, 0.5);
+  // component cabinets: Cabinet A left, Cabinet B right (3 shelves x 2 bays each)
+  for (const rx of [-REFIT.rackX, REFIT.rackX]) {
+    const dir = Math.sign(rx);
+    const inner = rx - dir * 1.45;
+    const outer = rx + dir * 1.45;
+    addBox(world, 'mech_dark', rx, 0, 0, 3.1, 0.22, 6.9);
+    addBox(world, 'mech_dark', outer, 0.2, 0, 0.16, 6.9, 6.9);
+    addBox(world, 'mech_frame', rx, 0.2, -3.42, 3.0, 6.9, 0.16);
+    addBox(world, 'mech_frame', rx, 0.2, 3.42, 3.0, 6.9, 0.16);
+    addBox(world, 'mech_dark', rx, 0.2, 0, 2.6, 6.8, 0.12);
+    addBox(world, 'mech_steel', rx, 7.1, 0, 3.16, 0.28, 7.0);
+    addBox(world, 'mech_hazard', inner + dir * 0.05, 7.16, 0, 0.08, 0.16, 7.0);
+    for (const fl of REFIT.floors) {
+      addBox(world, 'mech_steel', rx, fl - 0.14, 0, 2.7, 0.14, 6.5);
+      addBox(world, 'mech_hazard', inner, fl - 0.16, 0, 0.1, 0.18, 6.6);
+    }
+    for (let lv = 0; lv < 3; lv++) for (const z of [-REFIT.bayZ, REFIT.bayZ]) {
+      addBox(world, 'metal_dark', inner, REFIT.floors[lv] + 0.05, z, 0.04, 0.16, 0.62);
+    }
+  }
+  // salvage pallets in front of the bay corners
+  for (const s of [-1, 1]) {
+    addBox(world, 'mech_frame', s * 5.4, 0, 4.6, 1.7, 0.12, 1.7);
+    addBox(world, 'mech_hazard', s * 5.4, 0.12, 4.6, 1.74, 0.03, 1.74);
+  }
+}
+
+// ---- robot buddy: tracked base, lifting column, body, head and two IK arms ----
+function makeBuddy() {
+  const root = new THREE.Group(); world.add(root);
+  // tracked base
+  addBox(root, 'mech_dark', 0, 0.12, 0, 1.0, 0.42, 1.3);
+  for (const s of [-1, 1]) {
+    addBox(root, 'mech_frame', s * 0.62, 0.05, 0, 0.26, 0.42, 1.56);
+    addBox(root, 'mech_hazard', s * 0.62, 0.47, 0, 0.3, 0.08, 1.62);
+  }
+  addBox(root, 'mech_steel', 0, 0.54, 0, 0.84, 0.26, 1.0);
+  // lifting column: stretched each frame between the base and the body
+  const column = new THREE.Mesh(boxGeo(0.46, 1, 0.46), matFor('mech_frame'));
+  column.castShadow = true; column.receiveShadow = true; root.add(column);
+  // body group (torso, head, shoulder mounts); sits at shoulder height
+  const body = new THREE.Group(); root.add(body);
+  addBox(body, 'mech_light', 0, -0.55, 0, 0.86, 0.92, 0.68);
+  addBox(body, 'mech_hazard', 0, -0.12, 0.345, 0.6, 0.2, 0.05);
+  addBox(body, 'mech_dark', 0, 0.38, 0, 0.5, 0.4, 0.46);
+  addBox(body, 'screen', 0, 0.5, 0.235, 0.36, 0.13, 0.03);
+  addBox(body, 'mech_dark', 0, 0.78, -0.06, 0.08, 0.06, 0.08);
+  addBox(body, 'mech_hazard', 0.05, 0.84, -0.06, 0.05, 0.26, 0.05);
+  for (const s of [-1, 1]) addBox(body, 'mech_frame', s * 0.62, -0.12, 0.05, 0.24, 0.24, 0.24);
+  const hands = [-1, 1].map((side) => {
+    const upper = new THREE.Mesh(boxGeo(0.17, BUDDY.l1, 0.17), matFor('mech_steel'));
+    const fore = new THREE.Mesh(boxGeo(0.14, BUDDY.l2, 0.14), matFor('mech_light'));
+    const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), matFor('mech_hazard'));
+    for (const m of [upper, fore, elbow]) { m.castShadow = true; world.add(m); }
+    const claw = new THREE.Group(); world.add(claw);
+    addBox(claw, 'mech_dark', 0, -0.12, 0, 0.22, 0.26, 0.22);
+    addBox(claw, 'mech_steel', -0.14, -0.36, 0, 0.07, 0.28, 0.12);
+    addBox(claw, 'mech_steel', 0.14, -0.36, 0, 0.07, 0.28, 0.12);
+    let spin = null;
+    if (side > 0) {
+      // right hand carries the small saw disc
+      spin = new THREE.Group();
+      spin.position.set(0.2, 0, 0);
+      claw.add(spin);
+      const disc = new THREE.Mesh(cylGeo(0.26, 0.05, 16), matFor('metal'));
+      disc.rotation.x = Math.PI / 2;
+      spin.add(disc);
+    }
+    return {
+      side, upper, fore, elbow, claw, spin,
+      rest: new THREE.Vector3(side * 0.8, 0.74, 0.55),
+      pos: new THREE.Vector3(side * 0.8, BUDDY.shoulderY - 0.68, 0.55),
+      tip: new THREE.Vector3(), target: null,
+      hold: null, holdScale: 1, holdWant: 1, cutting: 0,
+      ik: { ex: 0, ey: 0, ez: 0, ux: 0, uy: 0, uz: 0, vx: 0, vy: 0, vz: 0 },
+    };
+  });
+  const b = {
+    root, body, column, hands,
+    x: BUDDY.home.x, z: BUDDY.home.z, yaw: Math.atan2(-BUDDY.home.x, -BUDDY.home.z), yawWant: 0,
+    spot: { x: BUDDY.home.x, z: BUDDY.home.z }, face: { x: 0, y: 1.4, z: 0 },
+    bodyY: 0, atSpot: true,
+  };
+  b.yawWant = b.yaw;
+  return b;
+}
+function buddyPoint(b, lx, ly, lz, out) {
+  const c = Math.cos(b.yaw), s = Math.sin(b.yaw);
+  return out.set(b.x + lx * c + lz * s, ly, b.z - lx * s + lz * c);
+}
+function buddyGo(b, x, z, fx, fy, fz) {
+  b.spot.x = x; b.spot.z = z;
+  b.face = { x: fx, y: fy, z: fz };
+  if (Math.hypot(x - b.x, z - b.z) > 0.2) b.atSpot = false;
+}
+function buddyHome(b) {
+  buddyGo(b, BUDDY.home.x, BUDDY.home.z, 0, 1.4, 0);
+  for (const h of b.hands) h.target = null;
+}
+function poseSeg(mesh, ax, ay, az, bx, by, bz) {
+  const dx = bx - ax, dy = by - ay, dz = bz - az, len = Math.hypot(dx, dy, dz) || 1;
+  mesh.position.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2);
+  mesh.quaternion.setFromUnitVectors(refitUp, _rvC.set(dx / len, dy / len, dz / len));
+}
+function stepBuddy(b, dt) {
+  // drive the tracked base to its spot
+  const dx = b.spot.x - b.x, dz = b.spot.z - b.z, d = Math.hypot(dx, dz);
+  b.atSpot = d < 0.14;
+  if (!b.atSpot) {
+    const step = Math.min(d, BUDDY.speed * dt);
+    b.x += (dx / d) * step; b.z += (dz / d) * step;
+    b.yawWant = Math.atan2(dx, dz);
+  } else if (b.face) b.yawWant = Math.atan2(b.face.x - b.x, b.face.z - b.z);
+  let dy = b.yawWant - b.yaw;
+  while (dy > Math.PI) dy -= Math.PI * 2;
+  while (dy < -Math.PI) dy += Math.PI * 2;
+  b.yaw += Math.max(-BUDDY.turn * dt, Math.min(BUDDY.turn * dt, dy));
+  // body lift follows the active hand targets
+  let want = 0;
+  for (const h of b.hands) if (h.target) want = Math.max(want, Math.min(BUDDY.maxLift, h.target.y - BUDDY.shoulderY));
+  const ld = want - b.bodyY;
+  b.bodyY += Math.max(-BUDDY.liftSpeed * dt, Math.min(BUDDY.liftSpeed * dt, ld));
+  b.root.position.set(b.x, 0, b.z);
+  b.root.rotation.y = b.yaw;
+  const bodyY = BUDDY.shoulderY + b.bodyY;
+  b.body.position.set(0, bodyY, 0);
+  const colTop = bodyY - 0.55;
+  b.column.position.set(0, (0.6 + colTop) / 2, 0);
+  b.column.scale.y = Math.max(0.1, colTop - 0.6);
+  const c = Math.cos(b.yaw), s = Math.sin(b.yaw);
+  for (const h of b.hands) {
+    buddyPoint(b, h.side * 0.62, bodyY, 0.05, _bv1);
+    if (h.target) _bv2.set(h.target.x, h.target.y, h.target.z);
+    else buddyPoint(b, h.side * 0.8, bodyY - 0.68, 0.55, _bv2);
+    const hx = _bv2.x - h.pos.x, hy = _bv2.y - h.pos.y, hz = _bv2.z - h.pos.z;
+    const hd = Math.hypot(hx, hy, hz), hs = BUDDY.handSpeed * dt;
+    if (hd <= hs || hd < 1e-6) h.pos.copy(_bv2);
+    else h.pos.set(h.pos.x + hx / hd * hs, h.pos.y + hy / hd * hs, h.pos.z + hz / hd * hs);
+    twoBone(_bv1.x, _bv1.y, _bv1.z, h.pos.x, h.pos.y, h.pos.z, BUDDY.l1, BUDDY.l2, h.side * c * 0.8, -0.5, -h.side * s * 0.8, h.ik);
+    const ik = h.ik, ex = ik.ex, ey = ik.ey, ez = ik.ez;
+    const tx = ex + ik.vx * BUDDY.l2, ty = ey + ik.vy * BUDDY.l2, tz = ez + ik.vz * BUDDY.l2;
+    h.tip.set(tx, ty, tz);
+    poseSeg(h.upper, _bv1.x, _bv1.y, _bv1.z, ex, ey, ez);
+    poseSeg(h.fore, ex, ey, ez, tx, ty, tz);
+    h.elbow.position.set(ex, ey, ez);
+    h.claw.position.set(tx, ty, tz);
+    h.claw.quaternion.setFromUnitVectors(refitUp, _bv3.set(ik.vx, ik.vy, ik.vz));
+    if (h.spin) h.spin.rotation.z += h.cutting > 0 ? dt * 26 : 0;
+    if (h.hold) {
+      const dd = h.holdWant - h.holdScale;
+      h.holdScale += Math.abs(dd) <= dt * 2.4 ? dd : Math.sign(dd) * dt * 2.4;
+      h.hold.group.scale.setScalar(h.holdScale);
+      h.hold.group.position.set(
+        tx - h.hold.center.x * h.holdScale,
+        ty - h.hold.center.y * h.holdScale,
+        tz - h.hold.center.z * h.holdScale,
+      );
+    }
+  }
+}
+function handAt(h, x, y, z) {
+  return !!h.target && Math.abs(h.tip.x - x) + Math.abs(h.tip.y - y) + Math.abs(h.tip.z - z) < 0.16;
+}
+
+// ---- sparks for cut and weld ----
+function refitSparks(x, y, z, dt, rate) {
+  const r = refit; if (!r) return;
+  const n = Math.max(1, Math.min(6, Math.round(rate * dt * 2.5)));
+  for (let i = 0; i < n; i++) {
+    const mesh = new THREE.Mesh(refitSparkGeo, new THREE.MeshBasicMaterial({
+      color: '#ffd27a', transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false,
+    }));
+    mesh.position.set(x + (Math.random() - 0.5) * 0.6, y + (Math.random() - 0.5) * 0.6, z + (Math.random() - 0.5) * 0.6);
+    mesh.scale.setScalar(0.7 + Math.random());
+    world.add(mesh);
+    r.sparks.push({ mesh, t: 0, vx: (Math.random() - 0.5) * 5, vy: Math.random() * 4 + 0.5, vz: (Math.random() - 0.5) * 5 });
+  }
+}
+function updateRefitSparks(dt) {
+  const r = refit; if (!r) return;
+  r.sparks = r.sparks.filter((sp) => {
+    sp.t += dt;
+    if (sp.t > 0.6) { world.remove(sp.mesh); sp.mesh.material.dispose(); return false; }
+    sp.mesh.position.x += sp.vx * dt; sp.mesh.position.y += sp.vy * dt; sp.mesh.position.z += sp.vz * dt;
+    sp.vy -= 9 * dt;
+    sp.mesh.material.opacity = 1 - sp.t / 0.6;
+    return true;
+  });
+}
+
+// ---- mech and rack contents ----
+function refitBuildMech() {
+  const r = refit;
+  for (const c of [...r.root.children]) r.root.remove(c);
+  r.slots = {};
+  r.clickRoots = [];
+  for (const s of REFIT_SLOTS) {
+    const id = refitSlotId(r.spec, s.key);
+    if (!id || !KIT[id]) continue;
+    const viz = refitPartViz(id, refitLift(r.spec, s.key));
+    viz.group.userData.refit = { kind: 'slot', slotKey: s.key };
+    r.root.add(viz.group);
+    r.slots[s.key] = { id, viz, slotKey: s.key };
+  }
+  for (const s of Object.values(r.slots)) r.clickRoots.push(s.viz.group);
+  for (const it of r.shelfItems.values()) r.clickRoots.push(it.viz.group);
+  const mech = assembleMech(r.spec);
+  if (r.mechLabel) removeLabel(r.mechLabel);
+  const sub = mech.parts.map((p) => (KIT[p.id]?.rarity === 'legendary' ? '★ ' : '') + p.name).join(' · ') +
+    (mech.skills.length ? '<br>★ ' + mech.skills.map((k) => k.name).join(' · ') : '');
+  r.mechLabel = addLabel(r.mode === 'config' ? CONFIG.name : 'Refit bay mech', sub, 0, mech.height + 0.75, 0);
+  r.mechLabel.el.classList.add('narrow');
+  r.height = mech.height;
+  r.dirty = true;
+}
+function refitShelfLabel(id, bay) {
+  const c = KIT[id];
+  const lbl = addLabel(`${c.rarity === 'legendary' ? '★ ' : ''}${c.name}`, c.skill ? c.skill.name : '', bay.x, bay.y + REFIT.fit.y * 0.62 + 0.4, bay.z);
+  lbl.el.classList.add('narrow');
+  return lbl;
+}
+function refitPlaceOnBay(viz, bay, scale) {
+  viz.group.scale.setScalar(scale);
+  viz.group.position.set(bay.x - viz.center.x * scale, bay.y - viz.center.y * scale, bay.z - viz.center.z * scale);
+  world.add(viz.group);
+}
+function refitClearShelf() {
+  const r = refit;
+  for (const it of r.shelfItems.values()) {
+    if (it.viz.group.parent) it.viz.group.parent.remove(it.viz.group);
+    if (it.label) removeLabel(it.label);
+  }
+  r.shelfItems = new Map();
+  r.bayItems = {};
+  r.clickRoots = Object.values(r.slots).map((s) => s.viz.group);
+}
+function refitSetShelf(group, page = 0) {
+  const r = refit;
+  if (!r || r.job) return;
+  refitClearShelf();
+  const ids = refitGroupIds(group);
+  const pages = Math.max(1, Math.ceil(ids.length / REFIT.perPage));
+  r.group = group;
+  r.page = ((page % pages) + pages) % pages;
+  r.pages = pages;
+  const gl = KIT_GROUPS.find((k) => k.id === group)?.label || group;
+  if (r.rackLabelL) r.rackLabelL.el.innerHTML = `Cabinet A · ${gl}<br>page ${r.page + 1} / ${r.pages}`;
+  if (r.rackLabelR) r.rackLabelR.el.innerHTML = `Cabinet B · ${gl}<br>${ids.length} parts in store`;
+  const slice = ids.slice(r.page * REFIT.perPage, r.page * REFIT.perPage + REFIT.perPage);
+  slice.forEach((id, i) => {
+    const bay = r.bays[i];
+    const viz = refitPartViz(id, 0);
+    viz.group.userData.refit = { kind: 'shelf', id, group: KIT[id].group };
+    const s = refitBayScale(viz.size);
+    refitPlaceOnBay(viz, bay, s);
+    const label = refitShelfLabel(id, bay);
+    const entry = { id, viz, bayIndex: i, scale: s, label };
+    r.shelfItems.set(id, entry);
+    r.bayItems[i] = entry;
+  });
+  r.clickRoots = [...Object.values(r.slots).map((s) => s.viz.group), ...[...r.shelfItems.values()].map((it) => it.viz.group)];
+  r.dirty = true;
+}
+
+// ---- swap job: the buddy fetches the new part, cuts the old one off, stores it and installs the new one ----
+// stand point beside a mech part so the buddy can reach it with an arm
+function mechStand(point) {
+  const s = point.x >= 0 ? 1 : -1;
+  return { x: point.x + s * 1.75, z: point.z - 0.25 };
+}
+function bayStand(bay) {
+  return { x: bay.side * (REFIT.rackX - 1.95), z: bay.z };
+}
+function startRefit(slotKey, newId) {
+  const r = refit;
+  if (!r || r.job) return;
+  const b = r.buddy;
+  const old = r.slots[slotKey] || null;
+  const oldId = old ? old.id : null;
+  if (newId && newId === oldId) return;
+  if (!old && !newId) return;
+  const [hl, hr] = b.hands;
+  let bay = null, salvage = null;
+  if (newId) {
+    const item = r.shelfItems.get(newId);
+    if (!item) return;
+    bay = r.bays[item.bayIndex];
+    if (old) {
+      r.job = { slotKey, newId, oldId, bay, salvage, oldViz: old.viz, newViz: item.viz, phase: 'fetch', t: 0, weld: 0 };
+      const st = bayStand(bay);
+      buddyGo(b, st.x, st.z, bay.x, bay.y, bay.z);
+      hl.target = new THREE.Vector3(bay.x, bay.y, bay.z);
+      hr.target = null;
+    } else {
+      // empty mount: just fetch the new part and install it
+      const lift = refitLift(r.spec, slotKey);
+      const tx = item.viz.center.x, ty = item.viz.center.y + lift, tz = item.viz.center.z;
+      const st = bayStand(bay);
+      r.job = { slotKey, newId, oldId, bay, salvage, oldViz: null, newViz: item.viz, phase: 'fetch', t: 0, weld: 0, skipCut: true };
+      buddyGo(b, st.x, st.z, bay.x, bay.y, bay.z);
+      hl.target = new THREE.Vector3(bay.x, bay.y, bay.z);
+      hr.target = null;
+    }
+  } else {
+    // cut off only: park the old part beside the racks
+    const c = old.viz.center;
+    const s = c.x >= 0 ? 1 : -1;
+    salvage = { x: s * 5.4, y: 1.0, z: 4.6 };
+    r.job = { slotKey, newId: null, oldId, bay: null, salvage, oldViz: old.viz, newViz: null, phase: 'cut', t: 0, weld: 0 };
+    const st = mechStand(c);
+    buddyGo(b, st.x, st.z, c.x, c.y, c.z);
+    hr.target = c.clone();
+    hl.target = null;
+  }
+  r.dirty = true;
+}
+function stepRefitJob(dt) {
+  const r = refit; if (!r || !r.job) return;
+  const j = r.job, b = r.buddy;
+  const [hl, hr] = b.hands;
+  const oldV = j.oldViz, newV = j.newViz;
+
+  if (j.phase === 'fetch') {
+    const bay = j.bay;
+    if (handAt(hl, bay.x, bay.y, bay.z)) {
+      const item = r.shelfItems.get(j.newId);
+      if (item) {
+        if (item.label) removeLabel(item.label);
+        r.shelfItems.delete(j.newId);
+        hl.hold = newV; hl.holdScale = item.scale; hl.holdWant = 1;
+      } else { hl.hold = newV; hl.holdScale = 1; hl.holdWant = 1; }
+      delete r.bayItems[bay.index];
+      r.clickRoots = Object.values(r.slots).map((s) => s.viz.group);
+      if (oldV) {
+        // drive to the mech and cut the old part off
+        const c = oldV.center, st = mechStand(c);
+        buddyGo(b, st.x, st.z, c.x, c.y, c.z);
+        hl.target = null;
+        hr.target = c.clone();
+        j.phase = 'cut'; j.t = 0;
+      } else {
+        // install the new part straight away
+        const lift = refitLift(r.spec, j.slotKey);
+        const tx = newV.center.x, ty = newV.center.y + lift, tz = newV.center.z;
+        const st = mechStand({ x: tx, y: ty, z: tz });
+        buddyGo(b, st.x, st.z, tx, ty, tz);
+        hl.target = new THREE.Vector3(tx, ty, tz);
+        hr.target = null;
+        j.phase = 'install'; j.weld = 0;
+      }
+      r.dirty = true;
+    }
+  } else if (j.phase === 'cut') {
+    const c = oldV.center;
+    if (handAt(hr, c.x, c.y, c.z)) {
+      j.t += dt;
+      hr.cutting = 1;
+      refitSparks(c.x, c.y, c.z, dt, 30);
+      if (j.t >= 0.8) {
+        j.t = 0; hr.cutting = 0;
+        r.root.remove(oldV.group);
+        world.add(oldV.group);
+        hr.hold = oldV; hr.holdScale = 1; hr.holdWant = 1;
+        refitSetSlot(r.spec, j.slotKey, null);
+        delete r.slots[j.slotKey];
+        refitSparks(c.x, c.y, c.z, dt, 70);
+        if (j.newId) {
+          const bay = j.bay, st = bayStand(bay);
+          buddyGo(b, st.x, st.z, bay.x, bay.y, bay.z);
+          hr.target = new THREE.Vector3(bay.x, bay.y, bay.z);
+          j.phase = 'store';
+        } else {
+          const sv = j.salvage, s = sv.x >= 0 ? 1 : -1;
+          buddyGo(b, s * 3.6, 4.6, sv.x, sv.y, sv.z);
+          hr.target = new THREE.Vector3(sv.x, sv.y, sv.z);
+          j.phase = 'salvage';
+        }
+        r.dirty = true;
+      }
+    }
+  } else if (j.phase === 'store') {
+    const bay = j.bay;
+    if (handAt(hr, bay.x, bay.y, bay.z)) {
+      const s = refitBayScale(oldV.size);
+      oldV.group.scale.setScalar(s);
+      oldV.group.position.set(bay.x - oldV.center.x * s, bay.y - oldV.center.y * s, bay.z - oldV.center.z * s);
+      hr.hold = null;
+      hr.target = null;
+      const label = refitShelfLabel(j.oldId, bay);
+      r.bayItems[bay.index] = { id: j.oldId, viz: oldV, scale: s, label };
+      // carry the new part to its mount
+      const lift = refitLift(r.spec, j.slotKey);
+      const tx = newV.center.x, ty = newV.center.y + lift, tz = newV.center.z;
+      const st = mechStand({ x: tx, y: ty, z: tz });
+      buddyGo(b, st.x, st.z, tx, ty, tz);
+      hl.target = new THREE.Vector3(tx, ty, tz);
+      j.phase = 'install'; j.weld = 0;
+      r.dirty = true;
+    }
+  } else if (j.phase === 'install') {
+    const lift = refitLift(r.spec, j.slotKey);
+    const tx = newV.center.x, ty = newV.center.y + lift, tz = newV.center.z;
+    if (handAt(hl, tx, ty, tz)) {
+      j.weld += dt;
+      refitSparks(tx, ty, tz, dt, 36);
+      if (j.weld >= 0.6) {
+        hl.hold = null;
+        if (newV.group.parent) newV.group.parent.remove(newV.group);
+        refitSetSlot(r.spec, j.slotKey, j.newId);
+        refitBuildMech();
+        buddyHome(b);
+        r.job = null;
+        refitJobDone();
+      }
+    }
+  } else if (j.phase === 'salvage') {
+    const sv = j.salvage;
+    if (handAt(hr, sv.x, sv.y, sv.z)) {
+      const s = 0.8;
+      oldV.group.scale.setScalar(s);
+      oldV.group.position.set(sv.x - oldV.center.x * s, sv.y - oldV.center.y * s, sv.z - oldV.center.z * s);
+      hr.hold = null;
+      buddyHome(b);
+      r.job = null;
+      refitJobDone();
+    }
+  }
+}
+// a swap finished: refresh the refit panel, or sync the configurator selects and meta
+function refitJobDone() {
+  const r = refit; if (!r) return;
+  r.dirty = true;
+  if (r.mode !== 'config') return;
+  CONFIG.spec = JSON.parse(JSON.stringify(r.spec));
+  CONFIG.built = JSON.parse(JSON.stringify(r.spec));
+  configSync();
+  configRefresh();
+  const p = CONFIG.pending; CONFIG.pending = null;
+  if (p) configApply(p.key, p.id);
+}
+
+// ---- refit panel and 3D clicks ----
+function refitFlash(msg) {
+  if (refit) refit.flash = { msg, t: 2.2 };
+}
+function refitLoadSandpiper() {
+  const r = refit; if (!r) return false;
+  if (r.job) { refitFlash('Bay busy: the robot buddy is working'); refitUi(); return false; }
+  r.spec = JSON.parse(JSON.stringify(REFIT_SANDPIPER_SPEC));
+  refitBuildMech();
+  r.flash = { msg: 'SandPiper preset loaded from storage', t: 3 };
+  r.dirty = true;
+  refitUi();
+  return true;
+}
+function refitStartSandpiper() {
+  const r = refit; if (!r) return;
+  if (r.job) { refitFlash('Bay busy: the robot buddy is working'); refitUi(); return; }
+  showSandpiper(REFIT_SANDPIPER_SPEC, REFIT_SANDPIPER_SPEC);
+}
+function refitAutoPick() {
+  const r = refit; if (!r || r.job) return;
+  const g = REFIT_SLOTS[Math.floor(Math.random() * REFIT_SLOTS.length)].group;
+  const ids = refitGroupIds(g);
+  if (!ids.length) return;
+  const id = ids[Math.floor(Math.random() * ids.length)];
+  const key = REFIT_GROUP_TO_SLOT[g];
+  if (refitSlotId(r.spec, key) === id) return;
+  if (r.group !== g || !r.shelfItems.has(id)) refitSetShelf(g, Math.floor(ids.indexOf(id) / REFIT.perPage));
+  startRefit(key, id);
+}
+function refitPanel() {
+  const el = document.getElementById('refit');
+  const groups = REFIT_SLOTS.map((s) => s.group).filter((g) => Object.values(KIT).some((c) => c.group === g));
+  el.innerHTML = `<h3>Refit bay · storage</h3>
+    <div class="tabs" id="refitTabs">${groups.map((g) => `<button type="button" data-group="${g}">${KIT_GROUPS.find((k) => k.id === g)?.label || g}</button>`).join('')}</div>
+    <div class="row"><button type="button" id="refitPrev">◀ Prev</button><span id="refitPage"></span><button type="button" id="refitNext">Next ▶</button></div>
+    <div class="row"><button type="button" id="refitCut">Cut off</button><button type="button" id="refitAuto">Auto refit: off</button><button type="button" id="refitReset">Reset mech</button></div>
+    <div class="row presets"><button type="button" id="refitPresetSandpiper">SandPiper preset</button><button type="button" id="refitStartSandpiper">Start SandPiper ▸</button></div>
+    <div class="meta" id="refitMeta"></div>`;
+  document.getElementById('refitPresetSandpiper').addEventListener('click', refitLoadSandpiper);
+  document.getElementById('refitStartSandpiper').addEventListener('click', refitStartSandpiper);
+  el.querySelectorAll('#refitTabs button').forEach((b) => b.addEventListener('click', () => {
+    if (refit) refitSetShelf(b.dataset.group, 0);
+  }));
+  document.getElementById('refitPrev').addEventListener('click', () => { if (refit) refitSetShelf(refit.group, refit.page - 1); });
+  document.getElementById('refitNext').addEventListener('click', () => { if (refit) refitSetShelf(refit.group, refit.page + 1); });
+  document.getElementById('refitCut').addEventListener('click', () => {
+    if (!refit) return;
+    const key = REFIT_GROUP_TO_SLOT[refit.group];
+    if (!refitSlotId(refit.spec, key)) { refitFlash('Nothing on the mech to cut in ' + refit.group); return; }
+    startRefit(key, null);
+  });
+  document.getElementById('refitAuto').addEventListener('click', () => {
+    if (!refit) return;
+    refit.auto = !refit.auto;
+    refit.autoT = 0.4;
+    refit.dirty = true;
+  });
+  document.getElementById('refitReset').addEventListener('click', () => {
+    if (!refit || refit.job) return;
+    refit.spec = JSON.parse(JSON.stringify(REFIT_DEFAULT_SPEC));
+    refitBuildMech();
+    refitSetShelf(refit.group, refit.page);
+  });
+}
+function refitUi() {
+  const r = refit; if (!r || r.mode !== 'refit') return;
+  const el = document.getElementById('refit');
+  if (!el || el.style.display === 'none') return;
+  el.querySelectorAll('#refitTabs button').forEach((b) => b.classList.toggle('active', b.dataset.group === r.group));
+  document.getElementById('refitPage').textContent = `page ${r.page + 1} / ${r.pages}`;
+  document.getElementById('refitAuto').textContent = `Auto refit: ${r.auto ? 'on' : 'off'}`;
+  const key = REFIT_GROUP_TO_SLOT[r.group];
+  const curId = refitSlotId(r.spec, key);
+  document.getElementById('refitCut').textContent = curId ? `Cut off ${KIT[curId].name}` : 'Cut off (empty)';
+  const mech = assembleMech(r.spec);
+  const parts = mech.parts.map((p) => (KIT[p.id]?.rarity === 'legendary' ? '★ ' : '') + p.name).join(' · ');
+  const skills = mech.skills.length ? `<br>★ Skills: ${mech.skills.map((s) => s.name).join(' · ')}` : '';
+  const gl = KIT_GROUPS.find((k) => k.id === r.group)?.label || r.group;
+  const info = r.flash && r.flash.t > 0 ? `<br>${r.flash.msg}` : '';
+  if (r.flash && r.flash.t > 0) r.flash.t = 0;
+  document.getElementById('refitMeta').innerHTML =
+    `${mech.parts.length} parts · ${mech.height.toFixed(2)} m tall · ${gl} ${refitGroupIds(r.group).length} in store${info}<small>${parts}${skills}</small>`;
+}
+// build the bay scene (racks, buddy, mech) for the refit bay or the configurator
+function refitSetup(spec, mode) {
+  clearWorld();
+  if (mode === 'refit') document.getElementById('refit').style.display = 'block';
+  document.body.classList.add('panel-view');
+  refit = {
+    mode,
+    spec: JSON.parse(JSON.stringify(spec)),
+    root: new THREE.Group(), bays: refitBays(),
+    shelfItems: new Map(), bayItems: {}, slots: {}, clickRoots: [],
+    buddy: null, sparks: [], job: null, auto: false, autoT: 0, dirty: true,
+    group: 'handWeapon', page: 0, pages: 1, mechLabel: null, flash: null,
+  };
+  world.add(refit.root);
+  buildRefitRoom();
+  refit.buddy = makeBuddy();
+  refit.rackLabelL = addLabel('', '', -REFIT.rackX, 7.6, 0);
+  refit.rackLabelR = addLabel('', '', REFIT.rackX, 7.6, 0);
+  refit.rackLabelL.el.classList.add('narrow');
+  refit.rackLabelR.el.classList.add('narrow');
+  refit.garageLabel = addLabel('IRONHOLD MECHA GARAGE · BAY 1', 'service bay · component cabinets · robot buddy on duty', 0, 9.15, -4.7);
+  if (mode === 'refit') refitPanel();
+  refitBuildMech();
+  refitSetShelf('handWeapon', 0);
+  fitCamera([
+    new THREE.Vector3(-10.8, 0, -5.0), new THREE.Vector3(-10.8, 9.8, 7.0),
+    new THREE.Vector3(10.8, 9.8, -5.0), new THREE.Vector3(10.8, 0, 7.0),
+  ], new THREE.Vector3(0.34, 0.52, 0.78), 0.88);
+  document.getElementById('legend').style.display = 'none';
+}
+function showRefitBay(spec = null) {
+  refitSetup(spec || REFIT_DEFAULT_SPEC, 'refit');
+  document.getElementById('status').innerHTML = 'Refit bay · garage bay + component cabinets + robot buddy<br>click a cabinet part to cut and replace · click a mech part to cut it off';
+  setActive('refit');
+  refitUi();
+}
+const refitRay = new THREE.Raycaster();
+const refitNdc = new THREE.Vector2();
+let refitDown = null;
+function refitClickAt(clientX, clientY) {
+  const r = refit; if (!r) return;
+  if (r.job) {
+    if (r.mode === 'config') document.getElementById('status').innerHTML = 'Mech configurator<br>bay busy: the robot buddy is working';
+    else { refitFlash('Bay busy: the robot buddy is working'); refitUi(); }
+    return;
+  }
+  const rect = renderer.domElement.getBoundingClientRect();
+  refitNdc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+  refitRay.setFromCamera(refitNdc, camera);
+  const hits = refitRay.intersectObjects(r.clickRoots, true);
+  for (const h of hits) {
+    let o = h.object, info = null;
+    while (o && !info) { info = o.userData && o.userData.refit; o = o.parent; }
+    if (!info) continue;
+    if (info.kind === 'shelf') {
+      const key = REFIT_GROUP_TO_SLOT[info.group];
+      if (key) startRefit(key, info.id);
+    } else if (info.kind === 'slot') startRefit(info.slotKey, null);
+    if (r.mode === 'config' && r.job) document.getElementById('status').innerHTML = 'Mech configurator<br>robot buddy is refitting the mech';
+    return;
+  }
+}
+renderer.domElement.addEventListener('pointerdown', (e) => { if (refit) refitDown = { x: e.clientX, y: e.clientY }; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!refit || !refitDown) return;
+  const dx = e.clientX - refitDown.x, dy = e.clientY - refitDown.y;
+  refitDown = null;
+  if (dx * dx + dy * dy <= 36) refitClickAt(e.clientX, e.clientY);
+});
+function updateRefit(dt) {
+  const r = refit; if (!r) return;
+  stepBuddy(r.buddy, dt);
+  stepRefitJob(dt);
+  updateRefitSparks(dt);
+  if (r.auto && !r.job) {
+    r.autoT -= dt;
+    if (r.autoT <= 0) { r.autoT = 0.5; refitAutoPick(); }
+  }
+  if (r.flash && r.flash.t > 0) { r.flash.t -= dt; if (r.flash.t <= 0) { r.flash = null; r.dirty = true; } }
+  if (r.dirty) { r.dirty = false; refitUi(); }
+}
+
+// ---- one menu label opens the mega menu: body part -> objects, sets and views ----
+const bar = document.getElementById('bar');
+const mega = document.getElementById('mega');
+let pickMenuPart = null;
+function setActive(key) {
+  mega.dataset.active = key || '';
+  let label = '';
+  for (const el of mega.querySelectorAll('[data-key]')) {
+    const on = el.dataset.key === key;
+    el.classList.toggle('active', on);
+    if (on) label = (el.querySelector('span') || el).textContent;
+  }
+  const vn = document.getElementById('viewNow');
+  if (vn) vn.textContent = label;
+}
+function setMenu(open) {
+  const btn = document.getElementById('menuBtn');
+  mega.classList.toggle('open', open);
+  btn.classList.toggle('open', open);
+  btn.setAttribute('aria-expanded', String(open));
+  if (!open && mega.contains(document.activeElement)) btn.focus();
+}
+function menuGo(key, fn) {
+  if (key === 'all') history.replaceState(null, '', location.pathname + location.search);
+  else history.replaceState(null, '', '#' + key);
+  setMenu(false);
+  fn();
+}
+function menuButton(parent, label, key, fn) {
   const b = document.createElement('button');
   b.type = 'button'; b.textContent = label; b.dataset.key = key;
-  b.addEventListener('click', () => {
-    if (key === 'all') history.replaceState(null, '', location.pathname + location.search);
-    else history.replaceState(null, '', '#' + key);
-    fn();
-  });
+  b.addEventListener('click', () => menuGo(key, fn));
+  parent.appendChild(b);
+  return b;
+}
+function menuSection(col, title) {
+  const s = document.createElement('section');
+  const h = document.createElement('h4');
+  h.textContent = title;
+  s.appendChild(h);
+  col.appendChild(s);
+  return s;
+}
+function menuColumn() {
+  const d = document.createElement('div');
+  d.className = 'col';
+  mega.appendChild(d);
+  return d;
+}
+{
+  const b = document.createElement('button');
+  b.type = 'button'; b.id = 'menuBtn'; b.textContent = '☰ Menu';
+  b.setAttribute('aria-controls', 'mega'); b.setAttribute('aria-expanded', 'false');
+  b.addEventListener('click', () => setMenu(!mega.classList.contains('open')));
   bar.appendChild(b);
+  const vn = document.createElement('span');
+  vn.id = 'viewNow';
+  bar.appendChild(vn);
+  document.addEventListener('pointerdown', (e) => {
+    if (mega.classList.contains('open') && !mega.contains(e.target) && !bar.contains(e.target)) setMenu(false);
+  });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && mega.classList.contains('open')) setMenu(false); });
 }
-makeButton('1v1 arena', 'arena', startArena);
-makeButton('All parts', 'all', () => showGallery(null));
-for (const [setId, s] of Object.entries(SETS)) {
-  const n = Object.keys(KIT).filter((id) => KIT[id].set === setId).length;
-  makeButton(`${s.label} (${n})`, s.key, () => showGallery(null, setId));
+// column 1: pick a body part, then pick one of its objects or the whole group
+{
+  const col = menuColumn();
+  const sec = menuSection(col, 'Parts · body part → object');
+  const pick = document.createElement('div');
+  pick.className = 'partPick';
+  pick.innerHTML = `<svg class="mechOutline" viewBox="0 0 180 230" aria-hidden="true" focusable="false">
+    <g data-part="back"><title>Backpacks</title><rect x="46" y="44" width="88" height="24" rx="8"/><rect x="56" y="40" width="16" height="10" rx="3"/><rect x="108" y="40" width="16" height="10" rx="3"/></g>
+    <g data-part="extra"><title>Extras</title><rect x="54" y="14" width="10" height="30" rx="3"/><rect x="48" y="10" width="22" height="10" rx="3"/><rect x="72" y="24" width="18" height="12" rx="3"/></g>
+    <g data-part="shoulderWeapon"><title>Shoulder weapons</title><rect x="124" y="30" width="34" height="20" rx="4"/><rect x="156" y="36" width="14" height="8" rx="2"/></g>
+    <g data-part="legs"><title>Legs</title><rect x="50" y="140" width="32" height="76" rx="6"/><rect x="44" y="210" width="40" height="12" rx="4"/><rect x="98" y="140" width="32" height="76" rx="6"/><rect x="96" y="210" width="40" height="12" rx="4"/></g>
+    <g data-part="torso"><title>Torso / cockpit</title><rect x="60" y="66" width="60" height="70" rx="8"/></g>
+    <g data-part="shoulders"><title>Shoulders</title><rect x="30" y="62" width="30" height="40" rx="6"/><rect x="120" y="62" width="30" height="40" rx="6"/></g>
+    <g data-part="arms"><title>Arms</title><rect x="36" y="104" width="20" height="30" rx="5"/><rect x="124" y="104" width="20" height="30" rx="5"/></g>
+    <g data-part="handWeapon"><title>Hand weapons</title><rect x="34" y="136" width="24" height="28" rx="5"/><rect x="6" y="154" width="34" height="10" rx="3"/><rect x="18" y="164" width="10" height="12" rx="3"/></g>
+    <g data-part="shield"><title>Shields</title><rect x="122" y="136" width="24" height="24" rx="5"/><rect x="120" y="152" width="30" height="46" rx="8"/></g>
+  </svg>`;
+  const svg = pick.firstElementChild;
+  const tabs = document.createElement('div');
+  tabs.className = 'partTabs';
+  const filter = document.createElement('input');
+  filter.type = 'search'; filter.className = 'partFilter';
+  filter.placeholder = 'Filter parts…'; filter.setAttribute('aria-label', 'Filter parts');
+  const objs = document.createElement('div');
+  objs.className = 'objects';
+  objs.setAttribute('role', 'group');
+  let part = KIT_GROUPS[0].id;
+  const renderObjs = () => {
+    const g = KIT_GROUPS.find((x) => x.id === part);
+    const q = filter.value.trim().toLowerCase();
+    const all = Object.keys(KIT).filter((id) => KIT[id].group === part)
+      .sort((a, c) => (KIT[a].set || 'core').localeCompare(KIT[c].set || 'core') || KIT[a].name.localeCompare(KIT[c].name));
+    const ids = q ? all.filter((id) => {
+      const c = KIT[id]; const sid = c.set || 'core';
+      const setLabel = SETS[sid] ? SETS[sid].label : 'Core';
+      return `${c.name} ${c.note || ''} ${setLabel}`.toLowerCase().includes(q);
+    }) : all;
+    objs.innerHTML = '';
+    objs.scrollTop = 0;
+    objs.setAttribute('aria-label', `${g.label} parts`);
+    if (!q) menuButton(objs, `All ${g.label.toLowerCase()} (${all.length})`, `g:${part}`, () => showGallery(part));
+    for (const id of ids) {
+      const c = KIT[id];
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.key = `p:${id}`; b.title = c.note || '';
+      const nm = document.createElement('span');
+      nm.textContent = `${c.rarity === 'legendary' ? '★ ' : ''}${c.name}`;
+      const st = document.createElement('small');
+      const sid = c.set || 'core';
+      st.textContent = SETS[sid] ? SETS[sid].label : 'Core';
+      b.append(nm, st);
+      b.addEventListener('click', () => menuGo(`p:${id}`, () => showGallery(part, null, id)));
+      objs.appendChild(b);
+    }
+    if (q && !ids.length) {
+      const none = document.createElement('div');
+      none.className = 'none';
+      none.textContent = `No ${g.label.toLowerCase()} match “${filter.value.trim()}”`;
+      objs.appendChild(none);
+    }
+    for (const b of objs.querySelectorAll('[data-key]')) b.classList.toggle('active', b.dataset.key === mega.dataset.active);
+  };
+  pickMenuPart = (gid) => {
+    part = gid;
+    for (const t of tabs.children) {
+      const on = t.dataset.part === gid;
+      t.classList.toggle('active', on);
+      t.setAttribute('aria-pressed', String(on));
+    }
+    for (const gEl of svg.querySelectorAll('g[data-part]')) gEl.classList.toggle('active', gEl.dataset.part === gid);
+    filter.value = '';
+    renderObjs();
+  };
+  filter.addEventListener('input', renderObjs);
+  for (const g of KIT_GROUPS) {
+    const t = document.createElement('button');
+    t.type = 'button'; t.className = 'partTab'; t.dataset.part = g.id;
+    t.textContent = `${g.label} (${Object.keys(KIT).filter((id) => KIT[id].group === g.id).length})`;
+    t.addEventListener('click', () => pickMenuPart(g.id));
+    tabs.appendChild(t);
+  }
+  pick.appendChild(tabs);
+  // mouse over a body part on the outline shows its objects; click works for touch
+  for (const gEl of svg.querySelectorAll('g[data-part]')) {
+    const pickThis = () => { if (part !== gEl.dataset.part) pickMenuPart(gEl.dataset.part); };
+    gEl.addEventListener('pointerenter', pickThis);
+    gEl.addEventListener('click', pickThis);
+  }
+  sec.append(pick, filter, objs);
+  pickMenuPart(KIT_GROUPS[0].id);
 }
-for (const g of KIT_GROUPS) makeButton(g.label, `g:${g.id}`, () => showGallery(g.id));
-makeButton('Assembled samples', 'samples', showSamples);
-makeButton('Mech classes', 'classes', showClasses);
-makeButton('Dismount mode', 'dismount', showDismount);
-makeButton('Transit', 'transit', showTransit);
-makeButton('Training range', 'range', showRange);
-makeButton('Light runners', 'runners', showRunnerRange);
-makeButton('Simian', 'simian', showSimian);
-makeButton('Kit demo', 'demo', showDemo);
+// column 2: assemblies and battles
+{
+  const col = menuColumn();
+  const sec = menuSection(col, 'Mech assemblies');
+  const items = document.createElement('div'); items.className = 'items';
+  menuButton(items, 'Mech classes', 'classes', showClasses);
+  menuButton(items, 'Assembled samples', 'samples', showSamples);
+  menuButton(items, 'Simian', 'simian', showSimian);
+  menuButton(items, 'SandPiper', 'sandpiper', () => showRefitBay(REFIT_SANDPIPER_SPEC));
+  menuButton(items, 'Kit demo', 'demo', showDemo);
+  sec.appendChild(items);
+  const sec2 = menuSection(col, 'Training & battles');
+  const items2 = document.createElement('div'); items2.className = 'items';
+  menuButton(items2, 'Training range', 'range', showRange);
+  menuButton(items2, '1v1 arena', 'arena', startArena);
+  menuButton(items2, 'Legendary skills', 'legendary-skills', showLegendaryRange);
+  menuButton(items2, 'Light runners', 'runners', showRunnerRange);
+  sec2.appendChild(items2);
+}
+// column 3: part sets and build tools
+{
+  const col = menuColumn();
+  const sec = menuSection(col, 'Part sets');
+  const items = document.createElement('div'); items.className = 'items';
+  menuButton(items, `All parts (${Object.keys(KIT).length})`, 'all', () => showGallery(null));
+  for (const [setId, s] of Object.entries(SETS)) {
+    const n = Object.keys(KIT).filter((id) => (KIT[id].set || 'core') === setId).length;
+    menuButton(items, `${s.label} (${n})`, s.key, () => showGallery(null, setId));
+  }
+  sec.appendChild(items);
+  const sec2 = menuSection(col, 'Build & tools');
+  const items2 = document.createElement('div'); items2.className = 'items';
+  menuButton(items2, 'Configurator', 'config', showConfigurator);
+  menuButton(items2, 'Refit bay', 'refit', showRefitBay);
+  menuButton(items2, 'Part catalog', 'catalog', showCatalog);
+  menuButton(items2, 'Dismount mode', 'dismount', showDismount);
+  menuButton(items2, 'Transit', 'transit', showTransit);
+  sec2.appendChild(items2);
+}
+
+// keep the floating panels clear of the bottom bar
+function syncPanelSpace() {
+  const bar = document.getElementById('bar');
+  const h = bar ? bar.getBoundingClientRect().height : 0;
+  document.documentElement.style.setProperty('--bar-space', `${Math.ceil(h + 14 + 12)}px`);
+}
+syncPanelSpace();
 
 const startKey = location.hash.slice(1);
 const startSet = Object.entries(SETS).find(([, s]) => s.key === startKey);
@@ -3249,34 +4361,103 @@ else if (startKey === 'dismount') showDismount();
 else if (startKey === 'simian') showSimian();
 else if (startKey === 'transit') showTransit();
 else if (startKey === 'range') showRange();
+else if (startKey === 'legendary-skills') showLegendaryRange();
 else if (startKey === 'runners') showRunnerRange();
+else if (startKey === 'sandpiper') showRefitBay(REFIT_SANDPIPER_SPEC);
+else if (startKey === 'refit') showRefitBay();
+else if (startKey === 'config') showConfigurator();
+else if (startKey === 'catalog') showCatalog();
 else if (startKey === 'demo') showDemo();
 else if (startKey === 'arena') startArena();
-else if (startKey.startsWith('g:') && KIT_GROUPS.some((g) => `g:${g.id}` === startKey)) showGallery(startKey.slice(2));
-else startArena();
+else if (startKey.startsWith('g:') && KIT_GROUPS.some((g) => `g:${g.id}` === startKey)) {
+  pickMenuPart(startKey.slice(2));
+  showGallery(startKey.slice(2));
+} else if (startKey.startsWith('p:') && KIT[startKey.slice(2)]) {
+  const id = startKey.slice(2);
+  pickMenuPart(KIT[id].group);
+  showGallery(KIT[id].group, null, id);
+} else showConfigurator();
 
 addEventListener('keydown', (e) => {
   if (e.key === 'r' || e.key === 'R') for (const w of walkers) if (w.simian && w.state === 'walk') startSimianRear(w);
+  if (e.key === 'm' || e.key === 'M') {
+    const box = document.getElementById('muzzleToggleBox');
+    if (box) { box.checked = !box.checked; for (const m of muzzleMarkers) m.visible = box.checked; }
+  }
+  if (sand) {
+    const k = e.key.toLowerCase();
+    if (k === 'b' && !e.repeat) { e.preventDefault(); toggleSandDeploy(); }
+    if (k === 'shift' || k === 'w' || k === 'a' || k === 's' || k === 'd' || k.startsWith('arrow')) {
+      if (k.startsWith('arrow')) e.preventDefault();
+      sand.keys[k] = true;
+    }
+  }
 });
+addEventListener('keyup', (e) => { if (sand) sand.keys[e.key.toLowerCase()] = false; });
+addEventListener('blur', () => { if (sand) sand.keys = {}; if (sand) sand.mouseFocus = false; });
+sandEl('sandBtn').addEventListener('click', () => { toggleSandDeploy(); sandEl('sandBtn').blur(); });
+sandEl('sandBack').addEventListener('click', () => {
+  if (!sand) return;
+  const spec = sand.returnSpec || sand.spec;
+  showRefitBay(spec);
+});
+renderer.domElement.addEventListener('mousemove', (e) => {
+  if (!sand) return;
+  const sens = sand.mode === 'deployed' ? 0.0014 : 0.0022;
+  sand.wantYaw += (e.movementX || 0) * sens;
+  sand.wantPitch = sandClamp(sand.wantPitch - (e.movementY || 0) * sens, SAND_PITCH[0], SAND_PITCH[1]);
+});
+renderer.domElement.addEventListener('mousedown', (e) => {
+  if (!sand) return;
+  if (e.button === 0) fireSand();
+  if (e.button === 2) { sand.mouseFocus = true; e.preventDefault(); }
+});
+addEventListener('mouseup', (e) => { if (sand && e.button === 2) sand.mouseFocus = false; });
+renderer.domElement.addEventListener('contextmenu', (e) => { if (sand) e.preventDefault(); });
+document.getElementById('muzzleToggleBox').addEventListener('change', (e) => {
+  for (const m of muzzleMarkers) m.visible = e.target.checked;
+});
+document.getElementById('rangeFocus').addEventListener('change', (e) => focusRange(e.target.value));
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  syncPanelSpace();
 });
 
 const v = new THREE.Vector3();
 let lastT = performance.now();
+// range performance readout: fps, draw calls, triangles and mesh count
+const perf = { fps: 0, calls: 0, tris: 0, meshes: 0, t: 0, frames: 0 };
+function updatePerf(now, dt) {
+  perf.frames++; perf.t += dt;
+  if (perf.t >= 0.5) {
+    perf.fps = Math.round(perf.frames / perf.t);
+    perf.frames = 0; perf.t = 0;
+    perf.calls = renderer.info.render.calls;
+    perf.tris = renderer.info.render.triangles;
+    let meshes = 0;
+    world.traverse((o) => { if (o.isMesh) meshes++; });
+    perf.meshes = meshes;
+    const el = document.getElementById('perf');
+    if (el && el.style.display !== 'none') el.innerHTML = `${perf.fps} fps · ${perf.calls} calls<br>${perf.tris} tris · ${perf.meshes} meshes`;
+  }
+}
 function frame() {
   const now = performance.now();
   const dt = Math.min((now - lastT) / 1000, 0.05);
   updateBattle(dt);
   updateWalkers(dt);
+  if (refit) updateRefit(dt);
+  if (sand) updateSandView(dt);
   lastT = now;
   for (const g of spinGroups) g.rotation[g.userData.axis] += 0.085;
-  controls.update();
+  if (!sand) controls.update();
   renderer.render(scene, camera);
+  if (range) updatePerf(now, dt);
   for (const it of labelItems) {
+    if (it.owner && it.owner.hidden) { it.el.style.display = 'none'; continue; }
     if (it.follow) it.pos.set(it.follow.body.position.x, it.baseY + it.follow.body.position.y, it.follow.body.position.z);
     v.copy(it.pos).project(camera);
     const on = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
@@ -3291,11 +4472,39 @@ function frame() {
 renderer.render(scene, camera);
 requestAnimationFrame(frame);
 window.__kitReady = true;
+window.__kitCheck = validateKit();
+if (!window.__kitCheck.ok) console.error('kit check failed', window.__kitCheck.errors);
+window.__runnerKitCheck = validateRunnerKit();
+window.__focusRange = focusRange;
+window.__perf = () => ({ ...perf });
+window.__muzzleMarkers = muzzleMarkers;
+window.__config = () => CONFIG.built;
+window.__configExport = { spec: () => JSON.stringify(CONFIG.built, null, 2), png: configPngUrl };
 window.__walkers = walkers;
 window.__stepWalk = updateWalkers;
 window.__simians = () => walkers.filter((w) => w.simian);
 window.__arena = () => arena;
 window.__range = () => range;
+window.__sandpiper = () => sand && ({
+  mode: sand.mode, deploy: sand.deploy, t: sand.t, focus: sand.focus, fov: camera.fov,
+  zoom: Math.tan((42 * Math.PI / 180) / 2) / Math.tan((camera.fov * Math.PI / 180) / 2),
+  speed: sand.speedNow, aimRate: sand.aimRate, hits: sand.hits, cooldown: sand.cooldown,
+  aimYaw: sand.aimYaw, aimPitch: sand.aimPitch, wantYaw: sand.wantYaw, wantPitch: sand.wantPitch,
+  x: sand.w.body.position.x, z: sand.w.body.position.z, yaw: sand.w.yaw,
+  podY: sand.w.rig.podLift.position.y, outrigger: sand.w.rig.outriggers[0].group.rotation.z,
+});
+window.__sandToggle = toggleSandDeploy;
+window.__stepSand = (dt, n = 1) => {
+  for (let i = 0; i < n; i++) { updateWalkers(dt); if (sand) updateSandView(dt); }
+  renderer.render(scene, camera);
+};
+window.__sandFire = fireSand;
+window.__sandAim = (yaw, pitch) => {
+  if (!sand) return;
+  sand.wantYaw = yaw;
+  if (pitch !== undefined) sand.wantPitch = sandClamp(pitch, SAND_PITCH[0], SAND_PITCH[1]);
+};
+window.__mocapArms = () => ({ clips: Object.keys(ARM_CLIPS).length, source: MOCAP_ARM_SOURCE.name, check: validateMocapClips(), walkers: walkers.filter((w) => w.arms).length });
 window.__stepRange = (dt, n = 1) => {
   const p = range && range.paused;
   if (range) range.paused = false;
@@ -3305,6 +4514,24 @@ window.__stepRange = (dt, n = 1) => {
 };
 window.__stepArena = (dt, n = 1) => {
   for (let i = 0; i < n; i++) { updateBattle(dt); updateWalkers(dt); }
+  renderer.render(scene, camera);
+};
+window.__refit = () => refit && ({
+  group: refit.group, page: refit.page, pages: refit.pages,
+  spec: JSON.parse(JSON.stringify(refit.spec)),
+  slots: Object.fromEntries(Object.entries(refit.slots).map(([k, v]) => [k, v.id])),
+  shelf: [...refit.shelfItems.keys()],
+  job: refit.job && { oldCut: refit.job.oldCut, oldStored: refit.job.oldStored, fetched: refit.job.fetched, installed: refit.job.installed, weld: refit.job.weld },
+  buddy: { x: refit.buddy.x, z: refit.buddy.z, yaw: refit.buddy.yaw, bodyY: refit.buddy.bodyY, spot: { ...refit.buddy.spot }, atSpot: refit.buddy.atSpot },
+  hands: refit.buddy.hands.map((h) => ({ side: h.side, tip: [h.tip.x, h.tip.y, h.tip.z], target: h.target ? [h.target.x, h.target.y, h.target.z] : null, hold: h.hold ? h.hold.id : null })),
+  sparks: refit.sparks.length,
+});
+window.__refitSwap = startRefit;
+window.__refitPresetSandpiper = refitLoadSandpiper;
+window.__refitStartSandpiper = refitStartSandpiper;
+window.__refitShelf = (g, p = 0) => { if (refit) refitSetShelf(g, p); };
+window.__stepRefit = (dt, n = 1) => {
+  for (let i = 0; i < n; i++) if (refit) updateRefit(dt);
   renderer.render(scene, camera);
 };
 </script>
