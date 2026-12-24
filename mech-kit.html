@@ -24,10 +24,10 @@
   #mega section:focus-visible { outline: 1px solid #7fb6ca; outline-offset: 3px; border-radius: 8px; }
   #mega h4, #searchPanel h4 { color: #ffb347; font: 700 11px/1.2 "Segoe UI", Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
   #mega h4 { margin: 0; padding: 9px 11px; background: rgba(8, 15, 21, .97); border: 1px solid #2a3d4d; border-radius: 8px; cursor: default; }
-  #mega section:hover > h4, #mega section:focus-visible > h4, #mega section:has(:focus-visible) > h4 { border-color: #ff9f1c; color: #fff; }
+  #mega section:hover > h4, #mega section:focus-within > h4 { border-color: #ff9f1c; color: #fff; }
   #mega .fly, #searchPanel { background: rgba(8, 15, 21, .97); border: 1px solid #2a3d4d; border-radius: 10px; padding: 10px 12px 12px; box-shadow: 0 -10px 30px rgba(0, 0, 0, .5); color: #cfe3ee; font: 500 11px/1.45 "Segoe UI", Arial, sans-serif; }
   #mega .fly { display: none; position: absolute; left: 0; bottom: 100%; box-sizing: border-box; width: max-content; min-width: 230px; max-width: min(540px, calc(100vw - 36px)); max-height: calc(100vh - 200px); overflow: auto; border-bottom: 0; border-radius: 10px 10px 0 0; }
-  #mega section:hover > .fly, #mega section:focus-visible > .fly, #mega section:has(:focus-visible) > .fly { display: block; }
+  #mega section:hover > .fly, #mega section:focus-within > .fly { display: block; }
   #mega .col:first-child .fly { width: 430px; }
   #mega .col:nth-child(4) .fly, #mega .col:last-child .fly { left: auto; right: 0; }
   #mega .items { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -103,7 +103,8 @@
   #config button:hover { border-color: #7fb6ca; color: #fff; }
   #config .meta { margin-top: 8px; color: #eaf4f8; }
   #config .meta small { display: block; color: #7fb6ca; margin-top: 2px; }
-  #catalog .p { padding: 2px 0; border-bottom: 1px solid rgba(42, 61, 77, .5); }
+  #catalog button.p { display: block; width: 100%; box-sizing: border-box; text-align: left; background: none; border: 0; border-bottom: 1px solid rgba(42, 61, 77, .5); color: inherit; font: inherit; padding: 2px 4px; cursor: pointer; }
+  #catalog button.p:hover, #catalog button.p:focus-visible { outline: 1px solid #7fb6ca; }
   #catalog .p b { color: #eaf4f8; }
   #catalog .p i { color: #7fb6ca; font-style: normal; }
   #sandHud { position: fixed; left: 18px; top: 62px; width: 318px; display: none; z-index: 4; background: rgba(8, 15, 21, .9); border: 1px solid #2a3d4d; border-radius: 8px; padding: 10px 12px; color: #cfe3ee; font: 500 11px/1.45 ui-monospace, Consolas, monospace; }
@@ -3420,7 +3421,7 @@ function showCatalog() {
       if (!list) continue;
       for (const [id, c] of list) {
         const skill = c.skill ? `<br><em>Skill: ${c.skill.name} — ${c.skill.desc}</em>` : '';
-        html += `<div class="p"><b>${c.rarity === 'legendary' ? '★ ' : ''}${c.name}</b> <i>${id}${c.rarity === 'legendary' ? ' · legendary' : ''}${c.mass ? ` · ${c.mass} mass` : ''}</i><br>${c.note || ''}${skill}</div>`;
+        html += `<button type="button" class="p" data-part="${id}"><b>${c.rarity === 'legendary' ? '★ ' : ''}${c.name}</b> <i>${id}${c.rarity === 'legendary' ? ' · legendary' : ''}${c.mass ? ` · ${c.mass} mass` : ''}</i><br>${c.note || ''}${skill}</button>`;
       }
     }
   }
@@ -3432,6 +3433,12 @@ function showCatalog() {
   document.getElementById('legend').style.display = 'none';
   setActive('catalog');
 }
+document.getElementById('catalog').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-part]');
+  if (!b) return;
+  const id = b.dataset.part;
+  menuGo(`p:${id}`, () => showGallery(KIT[id].group, null, id));
+});
 
 // ---- refit bay: storage racks and a robot buddy that cuts off, moves and replaces mech parts ----
 // Two racks on the walls hold 12 bays per page, filled with the parts of one
