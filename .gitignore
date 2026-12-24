@@ -23,7 +23,16 @@
 !/mech-parts-heroes.mjs
 !/mech-parts-simian.mjs
 !/mech-parts-runners.mjs
+!/mech-parts-sandpiper.mjs
+!/mech-parts-hexapod.mjs
+!/mech-parts-speedwalkers.mjs
 !/mech-part-helpers.mjs
+!/mech-parts-legendary.mjs
+!/mech-muzzles.mjs
+!/mech-mocap-build.mjs
+!/mech-mocap-arms.mjs
+!/mech-kit-check.mjs
+!/mech-kit.md
 !/mech-roster-40.mjs
 !/mech-roster-40.md
 !/hubspoke-atlas.mjs
@@ -45,6 +54,9 @@
 /assets/*
 !/assets/hubspoke/
 !/assets/ring/
+
+# raw mocap BVH cache (fetched on demand by mech-mocap-build.mjs)
+/mocap/
 
 !/worldsmith/
 /worldsmith/*
