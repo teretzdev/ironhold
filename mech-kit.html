@@ -26,7 +26,10 @@
   #mega h4 { margin: 0; padding: 9px 11px; background: rgba(8, 15, 21, .97); border: 1px solid #2a3d4d; border-radius: 8px; cursor: default; }
   #mega section:hover > h4, #mega section:focus-within > h4 { border-color: #ff9f1c; color: #fff; }
   #mega .fly, #searchPanel { background: rgba(8, 15, 21, .97); border: 1px solid #2a3d4d; border-radius: 10px; padding: 10px 12px 12px; box-shadow: 0 -10px 30px rgba(0, 0, 0, .5); color: #cfe3ee; font: 500 11px/1.45 "Segoe UI", Arial, sans-serif; }
-  #mega .fly { display: none; position: absolute; left: 0; bottom: 100%; box-sizing: border-box; width: max-content; min-width: 230px; max-width: min(540px, calc(100vw - 36px)); max-height: calc(100vh - 200px); overflow: auto; border-bottom: 0; border-radius: 10px 10px 0 0; }
+  #mega .fly { display: none; position: absolute; left: 0; bottom: 100%; box-sizing: border-box; width: max-content; min-width: 230px; max-width: min(540px, calc(100vw - 36px)); max-height: calc(100vh - 200px); overflow: auto; border-bottom: 0; border-radius: 10px 10px 0 0; scrollbar-width: thin; scrollbar-color: #3e6f82 rgba(42, 61, 77, .35); }
+  #mega .fly::-webkit-scrollbar { width: 8px; }
+  #mega .fly::-webkit-scrollbar-track { background: rgba(42, 61, 77, .35); border-radius: 4px; }
+  #mega .fly::-webkit-scrollbar-thumb { background: #3e6f82; border-radius: 4px; }
   #mega section:hover > .fly, #mega section:focus-within > .fly { display: block; }
   #mega .col:first-child .fly { width: 430px; }
   #mega .col:nth-child(4) .fly, #mega .col:last-child .fly { left: auto; right: 0; }
@@ -94,8 +97,13 @@
   #refit .presets button { border-color: #3e6f82; }
   #refit #refitStartSandpiper { background: #ff9f1c; border-color: #ff9f1c; color: #081016; font-weight: 700; }
   #refit #refitStartSandpiper:hover { background: #ffb547; color: #081016; }
-  #catalog h3 { margin: 10px 0 4px; color: #ffb347; }
-  #catalog h3:first-child { margin-top: 0; }
+  #catalog #catalogFilter { position: sticky; top: 0; z-index: 2; width: 100%; box-sizing: border-box; margin: 0 0 4px; background: #0c141c; color: #d7e8f0; border: 1px solid #2a3d4d; border-radius: 6px; padding: 6px 8px; font: inherit; }
+  #catalog #catalogFilter:focus { outline: none; border-color: #7fb6ca; }
+  #catalog h3 { position: sticky; top: 36px; z-index: 1; margin: 10px 0 4px; padding: 4px 0; background: #0b131a; color: #ffb347; }
+  #catalog h3:first-of-type { margin-top: 0; }
+  #catalog h4 { margin: 8px 0 2px; color: #7fb6ca; font: 700 10px/1.2 ui-monospace, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; }
+  #catalog .none { color: #7fb6ca; padding: 6px 0; }
+  #catalog [hidden] { display: none !important; }
   #config label { display: block; margin: 6px 0 2px; color: #7fb6ca; text-transform: uppercase; font-size: 10px; letter-spacing: .05em; }
   #config select { width: 100%; background: #0c141c; color: #d7e8f0; border: 1px solid #2a3d4d; border-radius: 5px; padding: 4px 6px; font: 500 11px ui-monospace, Consolas, monospace; }
   #config .row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
@@ -107,6 +115,9 @@
   #catalog button.p:hover, #catalog button.p:focus-visible { outline: 1px solid #7fb6ca; }
   #catalog .p b { color: #eaf4f8; }
   #catalog .p i { color: #7fb6ca; font-style: normal; }
+  #catalogBack { position: fixed; left: 18px; top: 62px; z-index: 4; font: 600 11px/1 "Segoe UI", Arial, sans-serif; color: #d7e8f0; background: rgba(10, 18, 24, .86); border: 1px solid #2a3d4d; border-radius: 6px; padding: 7px 10px; cursor: pointer; }
+  #catalogBack:hover { border-color: #7fb6ca; color: #fff; }
+  #catalogBack[hidden] { display: none; }
   #sandHud { position: fixed; left: 18px; top: 62px; width: 318px; display: none; z-index: 4; background: rgba(8, 15, 21, .9); border: 1px solid #2a3d4d; border-radius: 8px; padding: 10px 12px; color: #cfe3ee; font: 500 11px/1.45 ui-monospace, Consolas, monospace; }
   #sandHud .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px; }
   #sandHud .head b { color: #ffb347; font: 700 13px/1.2 "Segoe UI", Arial, sans-serif; letter-spacing: .08em; }
@@ -169,6 +180,7 @@
 <div id="sandReticle"><i class="ring"></i><i class="ticks"></i><i class="h"></i><i class="v"></i><i class="dot"></i></div>
 <div id="config"></div>
 <div id="catalog"></div>
+<button type="button" id="catalogBack" hidden>◂ Part catalog</button>
 <div id="refit"></div>
 <div id="bar"></div>
 <div id="mega" role="region" aria-label="Kit menu"></div>
@@ -1500,11 +1512,10 @@ function showGallery(groupId, setFilter = null, onlyId = null) {
       }
       pts.push(new THREE.Vector3(x + (left + right) / 2, top, z), new THREE.Vector3(x, 0, z));
     });
-    if (!showPartLabels && !setFilter) {
-      const cont = lines[ri - 1] && lines[ri - 1].g === ln.g;
-      const rowLabel = cont ? `${ln.g.label} (cont.)` : `${ln.g.label} · ${ln.g.ids.length}`;
-      addLabel(rowLabel, '', -rowW / 2 - ln.spacing * 0.62, 1.4, z);
-      pts.push(new THREE.Vector3(-rowW / 2 - ln.spacing * 0.62, 1.4, z));
+    if (!showPartLabels && !setFilter && (!lines[ri - 1] || lines[ri - 1].g !== ln.g)) {
+      const lx = -rowW / 2 - ln.spacing * 0.62;
+      addLabel(`${ln.g.label} · ${ln.g.ids.length}`, '', lx, 1.4, z);
+      pts.push(new THREE.Vector3(lx - 1.8, 3.2, z));
     }
   });
   fitCamera(pts);
@@ -3403,30 +3414,66 @@ function showConfigurator() {
 }
 
 // ---- part catalog: every kit part grouped by slot and mass tier ----
+const CATALOG_MASS = ['light', 'medium', 'heavy', 'standard'];
+let catalogReturn = false;
+function catalogRow(id, c) {
+  const skill = c.skill ? `<br><em>Skill: ${c.skill.name} — ${c.skill.desc}</em>` : '';
+  return `<button type="button" class="p" data-part="${id}"><b>${c.rarity === 'legendary' ? '★ ' : ''}${c.name}</b> <i>${id}${c.rarity === 'legendary' ? ' · legendary' : ''}${c.mass ? ` · ${c.mass} mass` : ''}</i><br>${c.note || ''}${skill}</button>`;
+}
 function showCatalog() {
   clearWorld();
-  let html = '';
+  let html = `<input id="catalogFilter" type="search" autocomplete="off" placeholder="Filter parts…" aria-label="Filter catalog"><div id="catalogNone" class="none" hidden>No parts match.</div>`;
   for (const g of KIT_GROUPS) {
     const parts = Object.entries(KIT).filter(([, c]) => c.group === g.id);
     if (!parts.length) continue;
-    html += `<h3>${g.label} · ${parts.length}</h3>`;
     const byMass = new Map();
     for (const [id, c] of parts) {
       const m = c.mass || 'standard';
       if (!byMass.has(m)) byMass.set(m, []);
       byMass.get(m).push([id, c]);
     }
-    for (const m of ['light', 'medium', 'heavy', 'standard']) {
-      const list = byMass.get(m);
-      if (!list) continue;
-      for (const [id, c] of list) {
-        const skill = c.skill ? `<br><em>Skill: ${c.skill.name} — ${c.skill.desc}</em>` : '';
-        html += `<button type="button" class="p" data-part="${id}"><b>${c.rarity === 'legendary' ? '★ ' : ''}${c.name}</b> <i>${id}${c.rarity === 'legendary' ? ' · legendary' : ''}${c.mass ? ` · ${c.mass} mass` : ''}</i><br>${c.note || ''}${skill}</button>`;
-      }
+    const masses = [...byMass.keys()].sort((a, b) => (CATALOG_MASS.indexOf(a) + 1 || 99) - (CATALOG_MASS.indexOf(b) + 1 || 99));
+    let rows = '';
+    for (const m of masses) {
+      rows += `<h4>${m[0].toUpperCase() + m.slice(1)} mass</h4>`;
+      for (const [id, c] of byMass.get(m)) rows += catalogRow(id, c);
     }
+    if (!rows) continue;
+    html += `<div class="g" data-total="${parts.length}"><h3>${g.label} · <span class="n">${parts.length}</span></h3>${rows}</div>`;
   }
   const box = document.getElementById('catalog');
   box.innerHTML = html;
+  box.scrollTop = 0;
+  const filter = box.querySelector('#catalogFilter');
+  const none = box.querySelector('#catalogNone');
+  const applyFilter = () => {
+    const q = filter.value.trim().toLowerCase();
+    let any = false;
+    for (const grp of box.querySelectorAll('.g')) {
+      const kids = [...grp.children];
+      let shown = 0;
+      for (const el of kids) {
+        if (el.tagName !== 'BUTTON') continue;
+        const on = !q || el.textContent.toLowerCase().includes(q);
+        el.hidden = !on;
+        if (on) shown++;
+      }
+      kids.forEach((el, i) => {
+        if (el.tagName !== 'H4') return;
+        let on = false;
+        for (let j = i + 1; j < kids.length && kids[j].tagName === 'BUTTON'; j++) if (!kids[j].hidden) on = true;
+        el.hidden = !on;
+      });
+      grp.hidden = !shown;
+      grp.querySelector('.n').textContent = q ? shown : grp.dataset.total;
+      if (shown) any = true;
+    }
+    none.hidden = any;
+  };
+  filter.addEventListener('input', applyFilter);
+  filter.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && filter.value) { e.stopPropagation(); filter.value = ''; applyFilter(); }
+  });
   document.body.classList.add('panel-view');
   box.style.display = 'block';
   document.getElementById('status').innerHTML = `${Object.keys(KIT).length} kit parts<br>catalog grouped by slot and mass`;
@@ -3437,8 +3484,10 @@ document.getElementById('catalog').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-part]');
   if (!b) return;
   const id = b.dataset.part;
+  catalogReturn = true;
   menuGo(`p:${id}`, () => showGallery(KIT[id].group, null, id));
 });
+document.getElementById('catalogBack').addEventListener('click', () => menuGo('catalog', showCatalog));
 
 // ---- refit bay: storage racks and a robot buddy that cuts off, moves and replaces mech parts ----
 // Two racks on the walls hold 12 bays per page, filled with the parts of one
@@ -4202,6 +4251,9 @@ function setActive(key) {
   }
   const vn = document.getElementById('viewNow');
   if (vn) vn.textContent = label;
+  const cb = document.getElementById('catalogBack');
+  if (cb) cb.hidden = !(catalogReturn && key && key.startsWith('p:'));
+  if (!(key && key.startsWith('p:'))) catalogReturn = false;
 }
 function setMenu(open) {
   const btn = document.getElementById('menuBtn');
@@ -4212,8 +4264,7 @@ function setMenu(open) {
   if (!open && mega.contains(document.activeElement)) btn.focus();
 }
 function menuGo(key, fn) {
-  if (key === 'all') history.replaceState(null, '', location.pathname + location.search);
-  else history.replaceState(null, '', '#' + key);
+  if (location.hash !== '#' + key) history.pushState(null, '', '#' + key);
   setMenu(false);
   fn();
 }
@@ -4490,31 +4541,36 @@ function syncPanelSpace() {
 }
 syncPanelSpace();
 
-const startKey = location.hash.slice(1);
-const startSet = Object.entries(SETS).find(([, s]) => s.key === startKey);
-if (startSet) showGallery(null, startSet[0]);
-else if (startKey === 'samples') showSamples();
-else if (startKey === 'classes') showClasses();
-else if (startKey === 'dismount') showDismount();
-else if (startKey === 'simian') showSimian();
-else if (startKey === 'transit') showTransit();
-else if (startKey === 'range') showRange();
-else if (startKey === 'legendary-skills') showLegendaryRange();
-else if (startKey === 'runners') showRunnerRange();
-else if (startKey === 'sandpiper') showRefitBay(REFIT_SANDPIPER_SPEC);
-else if (startKey === 'refit') showRefitBay();
-else if (startKey === 'config') showConfigurator();
-else if (startKey === 'catalog') showCatalog();
-else if (startKey === 'demo') showDemo();
-else if (startKey === 'arena') startArena();
-else if (startKey.startsWith('g:') && KIT_GROUPS.some((g) => `g:${g.id}` === startKey)) {
-  pickMenuPart(startKey.slice(2));
-  showGallery(startKey.slice(2));
-} else if (startKey.startsWith('p:') && KIT[startKey.slice(2)]) {
-  const id = startKey.slice(2);
-  pickMenuPart(KIT[id].group);
-  showGallery(KIT[id].group, null, id);
-} else showConfigurator();
+function routeHash() {
+  const key = location.hash.slice(1);
+  const set = Object.entries(SETS).find(([, s]) => s.key === key);
+  if (set) showGallery(null, set[0]);
+  else if (key === 'samples') showSamples();
+  else if (key === 'classes') showClasses();
+  else if (key === 'dismount') showDismount();
+  else if (key === 'simian') showSimian();
+  else if (key === 'transit') showTransit();
+  else if (key === 'range') showRange();
+  else if (key === 'legendary-skills') showLegendaryRange();
+  else if (key === 'runners') showRunnerRange();
+  else if (key === 'sandpiper') showRefitBay(REFIT_SANDPIPER_SPEC);
+  else if (key === 'refit') showRefitBay();
+  else if (key === 'config') showConfigurator();
+  else if (key === 'catalog') showCatalog();
+  else if (key === 'all') showGallery(null);
+  else if (key === 'demo') showDemo();
+  else if (key === 'arena') startArena();
+  else if (key.startsWith('g:') && KIT_GROUPS.some((g) => `g:${g.id}` === key)) {
+    pickMenuPart(key.slice(2));
+    showGallery(key.slice(2));
+  } else if (key.startsWith('p:') && KIT[key.slice(2)]) {
+    const id = key.slice(2);
+    pickMenuPart(KIT[id].group);
+    showGallery(KIT[id].group, null, id);
+  } else showConfigurator();
+}
+routeHash();
+addEventListener('popstate', routeHash);
 
 addEventListener('keydown', (e) => {
   if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
