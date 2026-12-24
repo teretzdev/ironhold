@@ -15,11 +15,17 @@
   #bar #menuBtn { font-size: 13px; padding: 9px 14px; letter-spacing: .04em; }
   #bar #menuBtn.open { background: #ff9f1c; border-color: #ff9f1c; color: #081016; }
   #viewNow { color: #7fb6ca; font: 500 11px/1 ui-monospace, Consolas, monospace; text-shadow: 0 1px 4px #000; pointer-events: none; }
-  #mega { position: fixed; left: 18px; right: 18px; bottom: 58px; max-height: calc(100vh - 112px); overflow: auto; display: none; grid-template-columns: minmax(260px, 1.3fr) minmax(220px, 1fr) minmax(220px, 1fr); gap: 12px 20px; z-index: 6; background: rgba(8, 15, 21, .97); border: 1px solid #2a3d4d; border-radius: 10px; padding: 12px 16px 14px; color: #cfe3ee; font: 500 11px/1.45 "Segoe UI", Arial, sans-serif; box-shadow: 0 12px 40px rgba(0, 0, 0, .6); }
+  #mega { position: fixed; left: 18px; right: 18px; bottom: 58px; z-index: 6; display: none; grid-template-columns: minmax(230px, 1.4fr) repeat(4, minmax(140px, 1fr)); gap: 10px 14px; align-items: start; color: #cfe3ee; font: 500 11px/1.45 "Segoe UI", Arial, sans-serif; }
   #mega.open { display: grid; }
-  #mega .col { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-  #mega section { min-width: 0; }
-  #mega h4 { margin: 0 0 6px; color: #ffb347; font: 700 11px/1.2 "Segoe UI", Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+  #mega .col { min-width: 0; }
+  #mega section { position: relative; min-width: 0; }
+  #mega section:focus-visible { outline: 1px solid #7fb6ca; outline-offset: 3px; border-radius: 8px; }
+  #mega h4 { margin: 0; padding: 9px 11px; color: #ffb347; background: rgba(8, 15, 21, .97); border: 1px solid #2a3d4d; border-radius: 8px; font: 700 11px/1.2 "Segoe UI", Arial, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: default; }
+  #mega section:hover > h4, #mega section:focus-visible > h4, #mega section:has(:focus-visible) > h4 { border-color: #ff9f1c; color: #fff; }
+  #mega .fly { display: none; position: absolute; left: 0; bottom: 100%; box-sizing: border-box; width: max-content; min-width: 230px; max-width: min(540px, calc(100vw - 36px)); max-height: calc(100vh - 200px); overflow: auto; background: rgba(8, 15, 21, .97); border: 1px solid #2a3d4d; border-bottom: 0; border-radius: 10px 10px 0 0; padding: 10px 12px 12px; box-shadow: 0 -10px 30px rgba(0, 0, 0, .5); }
+  #mega section:hover > .fly, #mega section:focus-visible > .fly, #mega section:has(:focus-visible) > .fly { display: block; }
+  #mega .col:first-child .fly { width: 430px; }
+  #mega .col:nth-child(4) .fly, #mega .col:last-child .fly { left: auto; right: 0; }
   #mega .items { display: flex; flex-wrap: wrap; gap: 5px; }
   #mega button { font: 600 12px/1.25 "Segoe UI", Arial, sans-serif; color: #d7e8f0; background: rgba(16, 28, 38, .9); border: 1px solid #2a3d4d; border-radius: 6px; padding: 6px 9px; cursor: pointer; text-align: left; }
   #mega button:hover { border-color: #7fb6ca; color: #fff; }
@@ -38,7 +44,8 @@
   #mega .partFilter { width: 100%; box-sizing: border-box; margin-bottom: 6px; background: #0c141c; color: #d7e8f0; border: 1px solid #2a3d4d; border-radius: 6px; padding: 6px 8px; font: 500 12px/1.2 "Segoe UI", Arial, sans-serif; }
   #mega .partFilter:focus { outline: none; border-color: #7fb6ca; }
   #mega .objects .none { grid-column: 1 / -1; color: #7fb6ca; padding: 4px 2px; }
-  @media (max-width: 900px) { #mega.open { grid-template-columns: 1fr 1fr; } #mega .objects { grid-template-columns: 1fr; } }
+  @media (max-width: 980px) { #mega.open { grid-template-columns: repeat(2, minmax(0, 1fr)); } #mega .objects { grid-template-columns: 1fr; } #mega .col:nth-child(even) .fly { left: auto; right: 0; } #mega .col:last-child .fly { left: 0; right: auto; } }
+  @media (min-width: 981px) { #mega .fly { max-height: calc(100vh - 112px); } }
   #labels { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
   .lbl { position: absolute; left: 0; top: 0; max-width: 340px; white-space: normal; text-align: center; font: 700 11px/1.2 "Segoe UI", Arial, sans-serif; letter-spacing: .04em; color: #eaf4f8; background: rgba(8, 15, 21, .78); border: 1px solid #2a3d4d; border-radius: 4px; padding: 3px 6px; }
   .lbl small { display: block; margin-top: 3px; color: #7fb6ca; font: 500 10px/1.1 ui-monospace, Consolas, monospace; }
@@ -4187,11 +4194,16 @@ function menuButton(parent, label, key, fn) {
 }
 function menuSection(col, title) {
   const s = document.createElement('section');
+  s.tabIndex = 0;
+  s.setAttribute('role', 'group');
+  s.setAttribute('aria-label', title);
   const h = document.createElement('h4');
   h.textContent = title;
-  s.appendChild(h);
+  const fly = document.createElement('div');
+  fly.className = 'fly';
+  s.append(h, fly);
   col.appendChild(s);
-  return s;
+  return fly;
 }
 function menuColumn() {
   const d = document.createElement('div');
@@ -4304,7 +4316,7 @@ function menuColumn() {
   sec.append(pick, filter, objs);
   pickMenuPart(KIT_GROUPS[0].id);
 }
-// column 2: assemblies and battles
+// column 2: mech assemblies
 {
   const col = menuColumn();
   const sec = menuSection(col, 'Mech assemblies');
@@ -4315,15 +4327,19 @@ function menuColumn() {
   menuButton(items, 'SandPiper', 'sandpiper', () => showRefitBay(REFIT_SANDPIPER_SPEC));
   menuButton(items, 'Kit demo', 'demo', showDemo);
   sec.appendChild(items);
-  const sec2 = menuSection(col, 'Training & battles');
-  const items2 = document.createElement('div'); items2.className = 'items';
-  menuButton(items2, 'Training range', 'range', showRange);
-  menuButton(items2, '1v1 arena', 'arena', startArena);
-  menuButton(items2, 'Legendary skills', 'legendary-skills', showLegendaryRange);
-  menuButton(items2, 'Light runners', 'runners', showRunnerRange);
-  sec2.appendChild(items2);
 }
-// column 3: part sets and build tools
+// column 3: training & battles
+{
+  const col = menuColumn();
+  const sec = menuSection(col, 'Training & battles');
+  const items = document.createElement('div'); items.className = 'items';
+  menuButton(items, 'Training range', 'range', showRange);
+  menuButton(items, '1v1 arena', 'arena', startArena);
+  menuButton(items, 'Legendary skills', 'legendary-skills', showLegendaryRange);
+  menuButton(items, 'Light runners', 'runners', showRunnerRange);
+  sec.appendChild(items);
+}
+// column 4: part sets
 {
   const col = menuColumn();
   const sec = menuSection(col, 'Part sets');
@@ -4334,14 +4350,18 @@ function menuColumn() {
     menuButton(items, `${s.label} (${n})`, s.key, () => showGallery(null, setId));
   }
   sec.appendChild(items);
-  const sec2 = menuSection(col, 'Build & tools');
-  const items2 = document.createElement('div'); items2.className = 'items';
-  menuButton(items2, 'Configurator', 'config', showConfigurator);
-  menuButton(items2, 'Refit bay', 'refit', showRefitBay);
-  menuButton(items2, 'Part catalog', 'catalog', showCatalog);
-  menuButton(items2, 'Dismount mode', 'dismount', showDismount);
-  menuButton(items2, 'Transit', 'transit', showTransit);
-  sec2.appendChild(items2);
+}
+// column 5: build & tools
+{
+  const col = menuColumn();
+  const sec = menuSection(col, 'Build & tools');
+  const items = document.createElement('div'); items.className = 'items';
+  menuButton(items, 'Configurator', 'config', showConfigurator);
+  menuButton(items, 'Refit bay', 'refit', showRefitBay);
+  menuButton(items, 'Part catalog', 'catalog', showCatalog);
+  menuButton(items, 'Dismount mode', 'dismount', showDismount);
+  menuButton(items, 'Transit', 'transit', showTransit);
+  sec.appendChild(items);
 }
 
 // keep the floating panels clear of the bottom bar

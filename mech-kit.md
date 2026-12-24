@@ -12,7 +12,8 @@ stay free of three.js and Node imports.
   switch parts (click works too, and the tabs stay for keyboard use). A filter
   box above the object list narrows it by part name, note or set. Assemblies,
   battles, part sets and build tools sit under their own headings in the other
-  columns.
+  columns. Each section shows only its heading until mouse over (or keyboard
+  focus).
 - View hashes still work: `#g:<groupId>` for a body part, `#p:<partId>` for one
   part, and the old keys (`#range`, `#refit`, `#config`, set keys, ...).
 
