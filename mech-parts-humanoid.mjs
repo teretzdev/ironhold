@@ -223,7 +223,7 @@ export const HU_PARTS = {
 
   // humanoid arms and weapon mount arms (pair)
   hu_arm_01: { group: 'arms', name: 'Humanoid arm 01', note: 'Light arm, blue wrist stripe', pair: true, build: (p) => huArm(p, 1) },
-  hu_arm_02: { group: 'arms', name: 'Humanoid arm 02', note: 'Steel arm, shoulder plate and elbow pad', pair: true, build: (p) => { huArm(p, 2); p.muzzle(1.95, 0.44438, 0.51); } },
+  hu_arm_02: { group: 'arms', name: 'Humanoid arm 02', note: 'Steel arm, shoulder plate and elbow pad', pair: true, build: (p) => huArm(p, 2) },
   hu_arm_03: { group: 'arms', name: 'Humanoid arm 03', note: 'Heavy arm with forearm plate, tube and lamp', pair: true, build: (p) => huArm(p, 3) },
   hu_weaponarm_01: { group: 'arms', name: 'Weapon mount arm 01', note: 'Arm ending in one short gun', pair: true, build: (p) => huWeaponArm(p, 1) },
   hu_weaponarm_02: { group: 'arms', name: 'Weapon mount arm 02', note: 'Longer gun with top armour', pair: true, build: (p) => huWeaponArm(p, 2) },

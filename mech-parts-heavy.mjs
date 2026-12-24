@@ -178,7 +178,7 @@ const FLAK1_NOTES = ['One barrel, short', 'Top shield', 'Side plates', 'Sight an
 const FLAK2_NOTES = ['Two barrels, short', 'Top shield', 'Side plates', 'Sight and ammo drum', 'Red top block, belly rail'];
 for (let lvl = 1; lvl <= 5; lvl++) {
   HEAVY_PARTS[`hv_flak1_0${lvl}`] = { group: 'handWeapon', name: `1-barrel Flak 0${lvl}`, note: FLAK1_NOTES[lvl - 1], pair: false, build: (p) => heavyFlak(p, lvl, 1) };
-  HEAVY_PARTS[`hv_flak2_0${lvl}`] = { group: 'handWeapon', name: `2-barrel Flak 0${lvl}`, note: FLAK2_NOTES[lvl - 1], pair: false, build: (p) => { heavyFlak(p, lvl, 2); if (lvl === 5) p.muzzle(1.75, -1.445, 3.565); } };
+  HEAVY_PARTS[`hv_flak2_0${lvl}`] = { group: 'handWeapon', name: `2-barrel Flak 0${lvl}`, note: FLAK2_NOTES[lvl - 1], pair: false, build: (p) => heavyFlak(p, lvl, 2) };
 }
 
 // guided rocket launchers, levels 1 to 5, on the shoulder mount
@@ -204,5 +204,5 @@ function heavyRockets(p, lvl) {
 }
 const HROCKET_NOTES = ['Two tubes, one row', 'Three tubes, one row', 'Two rows of two, sight', 'Two rows of three, side armour', 'Two rows of three, both sides, red top'];
 for (let lvl = 1; lvl <= 5; lvl++) {
-  HEAVY_PARTS[`hv_rockets_0${lvl}`] = { group: 'shoulderWeapon', name: `Guided rocket launcher 0${lvl}`, note: HROCKET_NOTES[lvl - 1], pair: false, build: (p) => { heavyRockets(p, lvl); if (lvl === 3) p.muzzle(2.4, 2.45, 1.31); } };
+  HEAVY_PARTS[`hv_rockets_0${lvl}`] = { group: 'shoulderWeapon', name: `Guided rocket launcher 0${lvl}`, note: HROCKET_NOTES[lvl - 1], pair: false, build: (p) => heavyRockets(p, lvl) };
 }

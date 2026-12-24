@@ -635,7 +635,6 @@ export const HERO_PARTS = {
       // side barbs for hooking limbs
       p.box('metal', 2.2, -1.15, 1.0, 0.14, 0.3, 0.45, -0.3);
       p.box('metal', 1.24, -1.15, 1.0, 0.14, 0.3, 0.45, 0.3);
-      p.muzzle(1.72, -1.8725, 2.06);
     },
   },
 
