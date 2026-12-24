@@ -1,6 +1,6 @@
 # IRONHOLD MECHA DEPOT — 46 mech roster on 20 mocap sources
 
-This pack defines **46 original mecha** built on **20 different mocap data sources**: a base of 40 mechs (2 per source) plus **6 light runner mechs** (two legs, reverse-bent or extra-joint knees, and leg-shaped arms — "leg arms"). Each mech has **10 looping attack clips** (460 attack loops in total) and an AI loop configuration shaped like **Emerald AI 2025** (Behavior, Animation Profile, Combat Actions, Ability Objects, Animation Events, Pick Type, Cooldowns, Phases).
+This pack defines **46 original mecha** built on **20 different mocap data sources**: a base of 40 mechs (2 per source) plus **6 light runner mechs** (two legs, reverse-bent or extra-joint knees, and no arms — they fight with leg kicks). Each mech has **10 looping attack clips** (460 attack loops in total) and an AI loop configuration shaped like **Emerald AI 2025** (Behavior, Animation Profile, Combat Actions, Ability Objects, Animation Events, Pick Type, Cooldowns, Phases).
 
 Data source: `mech-roster-40.mjs` (exports `MOCAP_SOURCES`, `MECHA_40`, `AI_LOOP_PROFILES`, `AI_STATE_LOOP`, `KIND_META`, `validateRoster`). This file is generated from that module.
 
@@ -9,7 +9,7 @@ Data source: `mech-roster-40.mjs` (exports `MOCAP_SOURCES`, `MECHA_40`, `AI_LOOP
 - Design and data pack only. No 3D meshes, rigs, motion clips or runtime AI code are built yet.
 - Clip ids use the pattern `<mocap>/<mech>/<attack-key>` (for example `cmu/knucklebox/piston-jab`). They are slot names for retargeted clips.
 - All 46 mechs are 2.8–4.7 m tall, so they fit under the IRONHOLD ring door headers (5.3 m).
-- The 6 light runners mark their leg setup with `runner: true` and a `limbs` object: `legs: 2`, `legStyle`, `extraJoint`, `legSegments`, `legArms: true`, plus a short note.
+- The 6 light runners mark their leg setup with `runner: true` and a `limbs` object: `legs: 2`, `legStyle`, `extraJoint`, `legSegments`, `arms: 0`, plus a short note.
 - Every mocap source has its own license. Research datasets are mostly non-commercial; commercial libraries need a purchase. Check the license before shipping any retargeted clip.
 - No existing Ironhold class or roster name is reused; all 46 names are new.
 
@@ -25,25 +25,25 @@ Data source: `mech-roster-40.mjs` (exports `MOCAP_SOURCES`, `MECHA_40`, `AI_LOOP
 
 ## Light runner mechs
 
-All 6 runners are two-legged, light (under 3.4 m, under 6 t, 12+ m/s) and use **leg arms**: both arms are leg-shaped limbs with knee, shin and foot-claw parts, used for slashes, stabs and punches. Some legs are **reverse-bent** (digitigrade, knee bends back like a bird leg); some carry an **extra joint** (a third leg segment); two have both.
+All 6 runners are two-legged, light (under 3.4 m, under 6 t, 12+ m/s) and have **no arms**: they fight with leg kicks using knee, shin and foot-claw parts. Some legs are **reverse-bent** (digitigrade, knee bends back like a bird leg); some carry an **extra joint** (a third leg segment); two have both.
 
-| Mech | Role | Mocap | Leg style | Extra joint | Segments | Leg arms | Height | Mass | Speed | Armor | AI profile |
+| Mech | Role | Mocap | Leg style | Extra joint | Segments | Arms | Height | Mass | Speed | Armor | AI profile |
 | --- | --- | --- | --- | --- | ---: | --- | ---: | ---: | ---: | ---: | --- |
-| Skitter (`skitter`) | Digitigrade sprinter | `eyesjapan` | reverse-bent | no | 2 | yes | 2.9 m | 4.2 t | 13.5 m/s | 14 | assassin |
-| Springhare (`springhare`) | Spring-leg jumper | `lafan1` | extra-joint | yes | 3 | yes | 3 m | 4.6 t | 13 m/s | 15 | skirmisher |
-| Scissorstep (`scissorstep`) | Scissor-kick runner | `style100` | reverse-bent+extra-joint | yes | 3 | yes | 3.1 m | 5 t | 12.4 m/s | 16 | brawler |
-| Pistonjack (`pistonjack`) | Piston-leg sprinter | `amass` | extra-joint | yes | 3 | yes | 3.2 m | 5.4 t | 12 m/s | 17 | skirmisher |
-| Needlefoot (`needlefoot`) | Needle-foot racer | `movi` | reverse-bent | no | 2 | yes | 2.8 m | 3.8 t | 14 m/s | 12 | assassin |
-| Blinkstep (`blinkstep`) | Double-joint hopper | `mixamo` | reverse-bent+extra-joint | yes | 3 | yes | 3 m | 4.4 t | 13.2 m/s | 14 | trickster |
+| Skitter (`skitter`) | Digitigrade sprinter | `eyesjapan` | reverse-bent | no | 2 | 0 | 2.9 m | 4.2 t | 13.5 m/s | 14 | assassin |
+| Springhare (`springhare`) | Spring-leg jumper | `lafan1` | extra-joint | yes | 3 | 0 | 3 m | 4.6 t | 13 m/s | 15 | skirmisher |
+| Scissorstep (`scissorstep`) | Scissor-kick runner | `style100` | reverse-bent+extra-joint | yes | 3 | 0 | 3.1 m | 5 t | 12.4 m/s | 16 | brawler |
+| Pistonjack (`pistonjack`) | Piston-leg sprinter | `amass` | extra-joint | yes | 3 | 0 | 3.2 m | 5.4 t | 12 m/s | 17 | skirmisher |
+| Needlefoot (`needlefoot`) | Needle-foot racer | `movi` | reverse-bent | no | 2 | 0 | 2.8 m | 3.8 t | 14 m/s | 12 | assassin |
+| Blinkstep (`blinkstep`) | Double-joint hopper | `mixamo` | reverse-bent+extra-joint | yes | 3 | 0 | 3 m | 4.4 t | 13.2 m/s | 14 | trickster |
 
 Runner limb notes:
 
-- **Skitter**: Digitigrade reverse-bent legs; both arms are leg-shaped limbs with knee, shin and foot-talons used as weapons.
-- **Springhare**: Three-segment spring legs with an extra joint; arms are folded spring leg-arms that punch out straight.
-- **Scissorstep**: Reverse-bent legs with an extra joint; both leg-arms end in scissor blades that snap open and closed.
-- **Pistonjack**: Three-segment piston legs with an extra knee joint; leg-arms carry piston rams and clamp hands.
-- **Needlefoot**: Thin reverse-bent legs with needle feet; the leg-arms end in long stiletto points for stabbing.
-- **Blinkstep**: Reverse-bent legs with a second knee joint; leg-arms split at the elbow to feint and strike from two angles.
+- **Skitter**: Digitigrade reverse-bent legs; no arms, attacks are taloned foot kicks.
+- **Springhare**: Three-segment spring legs with an extra joint; no arms, attacks are spring-loaded leg kicks.
+- **Scissorstep**: Reverse-bent legs with an extra joint; the legs end in scissor blades that snap open and closed.
+- **Pistonjack**: Three-segment piston legs with an extra knee joint; the piston legs carry rams and clamp feet.
+- **Needlefoot**: Thin reverse-bent legs with needle feet; the legs end in long stiletto points for stabbing.
+- **Blinkstep**: Reverse-bent legs with a second knee joint; the legs split at the knee to feint and strike from two angles.
 
 ## How the AI loop mirrors Emerald AI 2025
 
@@ -259,10 +259,10 @@ Combat Actions per profile:
 
 #### 05 · Springhare — Spring-leg jumper (`springhare`) · LIGHT RUNNER
 
-- Frame: biped, 3 m tall, 4.6 t, 13 m/s, armor 15. Weapons: spring leg-arms, coil feet.
-- Limbs: 2 legs, extra-joint (3 segments, extra joint: yes), leg arms: yes. Three-segment spring legs with an extra joint; arms are folded spring leg-arms that punch out straight.
-- Design: Spring-loaded jumper with a third joint in each leg and leg-arms that fold like a hare.
-- Mocap use: LAFAN1 jump, obstacle and quick-step takes retargeted to a spring-leg runner with leg arms.
+- Frame: biped, 3 m tall, 4.6 t, 13 m/s, armor 15. Weapons: spring legs, coil feet.
+- Limbs: 2 legs, extra-joint (3 segments, extra joint: yes), no arms. Three-segment spring legs with an extra joint; no arms, attacks are spring-loaded leg kicks.
+- Design: Spring-loaded jumper with a third joint in each leg and legs that fold like a hare.
+- Mocap use: LAFAN1 jump, obstacle and quick-step takes retargeted to a spring-leg runner with leg kicks.
 - AI profile: `skirmisher` — Cautious / Brave, caution 0.75s, detect 30 m, Dynamic, pick Weighted, global cooldown 0.4s, flee at HP 22%.
 - Combat actions: block: 10% / 5s, dur 1.2s · dodge: 45% / 3s lateral · strafe: 80% / 1.5s · switchTarget: 30% / 6s · randomCombatMovement: 60% / 2s r=5m.
 - Band ranges: close 0–3 m, mid 3–9 m, far 9–30 m.
@@ -270,16 +270,16 @@ Combat Actions per profile:
 
 | # | Loop key | Name | Kind | Band | W/A/R fr | Hit s | Reach m | Arc° | Dmg | CD s | Ability | Target | Notes |
 | ---: | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
-| 1 | `spring-jab` | Spring Jab | light | mid | 6/3/8 | 0.2 | 3 | 35 | 6 | 0.3 | Melee Damage | legArmL | weight 1.5 |
+| 1 | `spring-jab` | Spring Jab | light | mid | 6/3/8 | 0.2 | 3 | 35 | 6 | 0.3 | Melee Damage | legL | weight 1.5 |
 | 2 | `coil-kick` | Coil Kick | light | mid | 7/4/9 | 0.23 | 3.2 | 45 | 7 | 0.3 | Melee Damage | footR | weight 1.5 |
-| 3 | `triple-joint-hook` | Triple-Joint Hook | heavy | close | 11/5/13 | 0.37 | 2.5 | 60 | 13 | 0.9 | Melee Damage | legArmR | weight 0.8 |
-| 4 | `rabbit-punch` | Rabbit Punch | heavy | close | 10/5/12 | 0.33 | 2.3 | 40 | 12 | 0.8 | Melee Damage | legArmL | weight 0.8 |
-| 5 | `bound-dash` | Bound Dash | dash | mid | 8/8/12 | 0.27 | 5.8 | 25 | 10 | 2 | Melee Damage | legArmR | root motion; weight 0.7 |
+| 3 | `triple-joint-hook` | Triple-Joint Hook | heavy | close | 11/5/13 | 0.37 | 2.5 | 60 | 13 | 0.9 | Melee Damage | legR | weight 0.8 |
+| 4 | `rabbit-punch` | Rabbit Punch | heavy | close | 10/5/12 | 0.33 | 2.3 | 40 | 12 | 0.8 | Melee Damage | legL | weight 0.8 |
+| 5 | `bound-dash` | Bound Dash | dash | mid | 8/8/12 | 0.27 | 5.8 | 25 | 10 | 2 | Melee Damage | legR | root motion; weight 0.7 |
 | 6 | `double-hop-kick` | Double Hop Kick | heavy | mid | 11/6/13 | 0.37 | 3.4 | 50 | 12 | 1 | Melee Damage | footL | root motion; weight 0.8 |
-| 7 | `spring-brace` | Spring Brace | counter | close | 4/3/12 | 0.13 | 2.2 | 70 | 10 | 1.9 | Melee Damage | legArmL | trigger onDodge; weight 0.5 |
+| 7 | `spring-brace` | Spring Brace | counter | close | 4/3/12 | 0.13 | 2.2 | 70 | 10 | 1.9 | Melee Damage | legL | trigger onDodge; weight 0.5 |
 | 8 | `sweep-leap` | Sweep Leap | light | close | 8/5/10 | 0.27 | 2.7 | 100 | 8 | 0.4 | Melee Damage | footR | weight 1.5 |
 | 9 | `coil-burst` | Coil Burst | aoe | close | 12/8/16 | 0.4 | 2.9 | 360 | 13 | 3 | AOE | footL | weight 0.5 |
-| 10 | `final-bound` | Final Bound | finisher | mid | 18/10/20 | 0.6 | 3.8 | 45 | 30 | 9.2 | AOE | legArmR | targetHpBelow35; weight 0.2 |
+| 10 | `final-bound` | Final Bound | finisher | mid | 18/10/20 | 0.6 | 3.8 | 45 | 30 | 9.2 | AOE | legR | targetHpBelow35; weight 0.2 |
 
 ### Source: 100STYLE (`style100`)
 
@@ -333,10 +333,10 @@ Combat Actions per profile:
 
 #### 08 · Scissorstep — Scissor-kick runner (`scissorstep`) · LIGHT RUNNER
 
-- Frame: biped, 3.1 m tall, 5 t, 12.4 m/s, armor 16. Weapons: scissor leg-arms, heel blades.
-- Limbs: 2 legs, reverse-bent+extra-joint (3 segments, extra joint: yes), leg arms: yes. Reverse-bent legs with an extra joint; both leg-arms end in scissor blades that snap open and closed.
-- Design: Stylish double-jointed kicker that runs in long strides and fights with scissor leg-arms.
-- Mocap use: 100STYLE long-stride and skidding run styles retargeted to a double-jointed runner with leg arms.
+- Frame: biped, 3.1 m tall, 5 t, 12.4 m/s, armor 16. Weapons: scissor legs, heel blades.
+- Limbs: 2 legs, reverse-bent+extra-joint (3 segments, extra joint: yes), no arms. Reverse-bent legs with an extra joint; the legs end in scissor blades that snap open and closed.
+- Design: Stylish double-jointed kicker that runs in long strides and fights with scissor legs.
+- Mocap use: 100STYLE long-stride and skidding run styles retargeted to a double-jointed runner with leg kicks.
 - AI profile: `brawler` — Aggressive / Foolhardy, caution 0s, detect 24 m, Dynamic, pick Weighted, global cooldown 0.35s, flee at HP never.
 - Combat actions: block: 15% / 5s, dur 1.2s · dodge: 30% / 3.5s lateral · strafe: 60% / 2s · switchTarget: off · randomCombatMovement: 50% / 2.5s r=2.5m.
 - Band ranges: close 0–3 m, mid 3–7.5 m, far 7.5–18 m.
@@ -345,16 +345,16 @@ Combat Actions per profile:
 
 | # | Loop key | Name | Kind | Band | W/A/R fr | Hit s | Reach m | Arc° | Dmg | CD s | Ability | Target | Notes |
 | ---: | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
-| 1 | `scissor-snip` | Scissor Snip | light | close | 5/4/8 | 0.17 | 2.1 | 45 | 5 | 0.3 | Melee Damage | legArmL | weight 1.5 |
-| 2 | `cross-snip` | Cross Snip | light | close | 6/4/8 | 0.2 | 2.2 | 50 | 6 | 0.3 | Melee Damage | legArmR | combo → scissor-snip; weight 1.5 |
+| 1 | `scissor-snip` | Scissor Snip | light | close | 5/4/8 | 0.17 | 2.1 | 45 | 5 | 0.3 | Melee Damage | legL | weight 1.5 |
+| 2 | `cross-snip` | Cross Snip | light | close | 6/4/8 | 0.2 | 2.2 | 50 | 6 | 0.3 | Melee Damage | legR | combo → scissor-snip; weight 1.5 |
 | 3 | `strut-kick` | Strut Kick | light | mid | 7/4/9 | 0.23 | 3.1 | 50 | 7 | 0.4 | Melee Damage | footR | weight 1.5 |
 | 4 | `heel-blade` | Heel Blade | heavy | close | 10/5/12 | 0.33 | 2.4 | 45 | 12 | 0.8 | Melee Damage | footL | weight 0.8 |
-| 5 | `scissor-slam` | Scissor Slam | heavy | close | 12/6/14 | 0.4 | 2.6 | 70 | 14 | 1.1 | Melee Damage | legArmL | weight 0.8 |
-| 6 | `run-through` | Run-Through | dash | mid | 8/8/12 | 0.27 | 5.6 | 25 | 10 | 2 | Melee Damage | legArmR | root motion; weight 0.7 |
+| 5 | `scissor-slam` | Scissor Slam | heavy | close | 12/6/14 | 0.4 | 2.6 | 70 | 14 | 1.1 | Melee Damage | legL | weight 0.8 |
+| 6 | `run-through` | Run-Through | dash | mid | 8/8/12 | 0.27 | 5.6 | 25 | 10 | 2 | Melee Damage | legR | root motion; weight 0.7 |
 | 7 | `skid-sweep` | Skid Sweep | light | mid | 8/5/10 | 0.27 | 3.3 | 90 | 8 | 0.4 | Melee Damage | footR | weight 1.5 |
-| 8 | `strut-parry` | Strut Parry | counter | close | 4/4/12 | 0.13 | 2.2 | 80 | 9 | 1.9 | Melee Damage | legArmR | trigger onDodge; weight 0.5 |
+| 8 | `strut-parry` | Strut Parry | counter | close | 4/4/12 | 0.13 | 2.2 | 80 | 9 | 1.9 | Melee Damage | legR | trigger onDodge; weight 0.5 |
 | 9 | `double-heel-whirl` | Double Heel Whirl | aoe | close | 12/8/15 | 0.4 | 2.9 | 360 | 13 | 3.1 | AOE | footL | weight 0.5 |
-| 10 | `final-straddle` | Final Straddle | finisher | close | 19/10/20 | 0.63 | 2.5 | 60 | 29 | 9.4 | AOE | legArmL | targetHpBelow35; weight 0.2 |
+| 10 | `final-straddle` | Final Straddle | finisher | close | 19/10/20 | 0.63 | 2.5 | 60 | 29 | 9.4 | AOE | legL | targetHpBelow35; weight 0.2 |
 
 ### Source: SFU Motion Capture Database (`sfu`)
 
@@ -656,10 +656,10 @@ Combat Actions per profile:
 
 #### 21 · Pistonjack — Piston-leg sprinter (`pistonjack`) · LIGHT RUNNER
 
-- Frame: biped, 3.2 m tall, 5.4 t, 12 m/s, armor 17. Weapons: piston leg-arms, clamp feet.
-- Limbs: 2 legs, extra-joint (3 segments, extra joint: yes), leg arms: yes. Three-segment piston legs with an extra knee joint; leg-arms carry piston rams and clamp hands.
+- Frame: biped, 3.2 m tall, 5.4 t, 12 m/s, armor 17. Weapons: piston legs, clamp feet.
+- Limbs: 2 legs, extra-joint (3 segments, extra joint: yes), no arms. Three-segment piston legs with an extra knee joint; the piston legs carry rams and clamp feet.
 - Design: Piston-legged sprinter with a third leg joint that snaps straight to punch and kick.
-- Mocap use: AMASS sprint, jump and strike clips retargeted to an extra-joint piston runner with leg arms.
+- Mocap use: AMASS sprint, jump and strike clips retargeted to an extra-joint piston runner with leg kicks.
 - AI profile: `skirmisher` — Cautious / Brave, caution 0.75s, detect 30 m, Dynamic, pick Weighted, global cooldown 0.4s, flee at HP 22%.
 - Combat actions: block: 10% / 5s, dur 1.2s · dodge: 45% / 3s lateral · strafe: 80% / 1.5s · switchTarget: 30% / 6s · randomCombatMovement: 60% / 2s r=5m.
 - Band ranges: close 0–3 m, mid 3–9 m, far 9–30 m.
@@ -667,16 +667,16 @@ Combat Actions per profile:
 
 | # | Loop key | Name | Kind | Band | W/A/R fr | Hit s | Reach m | Arc° | Dmg | CD s | Ability | Target | Notes |
 | ---: | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
-| 1 | `piston-tap` | Piston Tap | light | close | 5/3/8 | 0.17 | 2.2 | 40 | 6 | 0.3 | Melee Damage | legArmL | weight 1.5 |
+| 1 | `piston-tap` | Piston Tap | light | close | 5/3/8 | 0.17 | 2.2 | 40 | 6 | 0.3 | Melee Damage | legL | weight 1.5 |
 | 2 | `snap-knee` | Snap Knee | light | close | 6/4/9 | 0.2 | 2.2 | 35 | 7 | 0.3 | Melee Damage | kneeR | weight 1.5 |
 | 3 | `clamp-kick` | Clamp Kick | light | mid | 7/4/9 | 0.23 | 3.1 | 45 | 7 | 0.3 | Melee Damage | footR | weight 1.5 |
-| 4 | `piston-jack` | Piston Jack | heavy | close | 10/5/12 | 0.33 | 2.4 | 45 | 13 | 0.9 | Melee Damage | legArmR | weight 0.8 |
-| 5 | `third-joint-slam` | Third-Joint Slam | heavy | close | 12/6/14 | 0.4 | 2.6 | 65 | 14 | 1 | Melee Damage | legArmL | weight 0.8 |
-| 6 | `overdrive-rush` | Overdrive Rush | dash | mid | 8/8/12 | 0.27 | 5.7 | 25 | 10 | 2 | Melee Damage | legArmR | root motion; weight 0.7 |
-| 7 | `clamp-guard` | Clamp Guard | counter | close | 4/3/12 | 0.13 | 2.2 | 70 | 10 | 1.9 | Melee Damage | legArmL | trigger onDodge; weight 0.5 |
+| 4 | `piston-jack` | Piston Jack | heavy | close | 10/5/12 | 0.33 | 2.4 | 45 | 13 | 0.9 | Melee Damage | legR | weight 0.8 |
+| 5 | `third-joint-slam` | Third-Joint Slam | heavy | close | 12/6/14 | 0.4 | 2.6 | 65 | 14 | 1 | Melee Damage | legL | weight 0.8 |
+| 6 | `overdrive-rush` | Overdrive Rush | dash | mid | 8/8/12 | 0.27 | 5.7 | 25 | 10 | 2 | Melee Damage | legR | root motion; weight 0.7 |
+| 7 | `clamp-guard` | Clamp Guard | counter | close | 4/3/12 | 0.13 | 2.2 | 70 | 10 | 1.9 | Melee Damage | legL | trigger onDodge; weight 0.5 |
 | 8 | `air-piston` | Air Piston | heavy | mid | 11/6/13 | 0.37 | 3.4 | 45 | 12 | 1.0 | Melee Damage | footL | root motion; weight 0.8 |
-| 9 | `piston-volley` | Piston Volley | special | close | 11/8/14 | 0.37 | 2.7 | 360 | 11 | 2.8 | AOE | legArmR | weight 0.4 |
-| 10 | `full-stroke` | Full Stroke | finisher | close | 18/10/20 | 0.6 | 2.6 | 60 | 30 | 9.3 | AOE | legArmL | targetHpBelow35; weight 0.2 |
+| 9 | `piston-volley` | Piston Volley | special | close | 11/8/14 | 0.37 | 2.7 | 360 | 11 | 2.8 | AOE | legR | weight 0.4 |
+| 10 | `full-stroke` | Full Stroke | finisher | close | 18/10/20 | 0.6 | 2.6 | 60 | 30 | 9.3 | AOE | legL | targetHpBelow35; weight 0.2 |
 
 ### Source: MoVi Dataset (`movi`)
 
@@ -729,10 +729,10 @@ Combat Actions per profile:
 
 #### 24 · Needlefoot — Needle-foot racer (`needlefoot`) · LIGHT RUNNER
 
-- Frame: biped, 2.8 m tall, 3.8 t, 14 m/s, armor 12. Weapons: needle leg-arms, stiletto feet.
-- Limbs: 2 legs, reverse-bent (2 segments, extra joint: no), leg arms: yes. Thin reverse-bent legs with needle feet; the leg-arms end in long stiletto points for stabbing.
-- Design: Extremely light needle-foot runner that darts on thin reverse-bent legs and stabs with leg-arms.
-- Mocap use: MoVi agile dance and leap takes retargeted to a thin reverse-bent runner with leg arms.
+- Frame: biped, 2.8 m tall, 3.8 t, 14 m/s, armor 12. Weapons: needle legs, stiletto feet.
+- Limbs: 2 legs, reverse-bent (2 segments, extra joint: no), no arms. Thin reverse-bent legs with needle feet; the legs end in long stiletto points for stabbing.
+- Design: Extremely light needle-foot runner that darts on thin reverse-bent legs and stabs with needle-leg kicks.
+- Mocap use: MoVi agile dance and leap takes retargeted to a thin reverse-bent runner with leg kicks.
 - AI profile: `assassin` — Cautious / Brave, caution 0.4s, detect 32 m, Dynamic, pick Weighted, global cooldown 0.35s, flee at HP 18%.
 - Combat actions: block: 5% / 6s, dur 1.2s · dodge: 55% / 2.5s lateral · strafe: 90% / 1.2s · switchTarget: 50% / 4s · randomCombatMovement: 70% / 1.5s r=6m.
 - Band ranges: close 0–3 m, mid 3–9 m, far 9–30 m.
@@ -740,16 +740,16 @@ Combat Actions per profile:
 
 | # | Loop key | Name | Kind | Band | W/A/R fr | Hit s | Reach m | Arc° | Dmg | CD s | Ability | Target | Notes |
 | ---: | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
-| 1 | `needle-prick` | Needle Prick | light | mid | 4/3/7 | 0.13 | 2.8 | 20 | 5 | 0.2 | Melee Damage | legArmR | weight 1.5 |
+| 1 | `needle-prick` | Needle Prick | light | mid | 4/3/7 | 0.13 | 2.8 | 20 | 5 | 0.2 | Melee Damage | legR | weight 1.5 |
 | 2 | `stiletto-kick` | Stiletto Kick | light | close | 5/3/8 | 0.17 | 2.2 | 35 | 6 | 0.3 | Melee Damage | footR | weight 1.5 |
 | 3 | `heel-needle` | Heel Needle | light | mid | 6/4/8 | 0.2 | 3 | 30 | 7 | 0.3 | Melee Damage | footL | weight 1.5 |
-| 4 | `needle-riposte` | Needle Riposte | counter | close | 4/3/11 | 0.13 | 2.1 | 65 | 9 | 1.7 | Melee Damage | legArmL | trigger onDodge; weight 0.5 |
-| 5 | `double-prick` | Double Prick | light | close | 6/4/8 | 0.2 | 2.1 | 40 | 6 | 0.3 | Melee Damage | legArmL | combo → needle-prick; weight 1.5 |
-| 6 | `dart-dash` | Dart Dash | dash | mid | 7/7/11 | 0.23 | 5.9 | 25 | 9 | 1.8 | Melee Damage | legArmR | root motion; weight 0.7 |
-| 7 | `needle-sweep` | Needle Sweep | heavy | close | 10/5/12 | 0.33 | 2.4 | 90 | 11 | 0.8 | Melee Damage | legArmL | weight 0.8 |
+| 4 | `needle-riposte` | Needle Riposte | counter | close | 4/3/11 | 0.13 | 2.1 | 65 | 9 | 1.7 | Melee Damage | legL | trigger onDodge; weight 0.5 |
+| 5 | `double-prick` | Double Prick | light | close | 6/4/8 | 0.2 | 2.1 | 40 | 6 | 0.3 | Melee Damage | legL | combo → needle-prick; weight 1.5 |
+| 6 | `dart-dash` | Dart Dash | dash | mid | 7/7/11 | 0.23 | 5.9 | 25 | 9 | 1.8 | Melee Damage | legR | root motion; weight 0.7 |
+| 7 | `needle-sweep` | Needle Sweep | heavy | close | 10/5/12 | 0.33 | 2.4 | 90 | 11 | 0.8 | Melee Damage | legL | weight 0.8 |
 | 8 | `stiletto-drop` | Stiletto Drop | heavy | mid | 10/6/12 | 0.33 | 3.2 | 40 | 11 | 0.9 | Melee Damage | footR | root motion; weight 0.8 |
-| 9 | `lattice-cut` | Lattice Cut | aoe | close | 11/8/14 | 0.37 | 2.6 | 360 | 11 | 2.7 | AOE | legArmR | weight 0.5 |
-| 10 | `last-stitch` | Last Stitch | finisher | close | 17/9/19 | 0.57 | 2.2 | 45 | 27 | 8.8 | AOE | legArmR | targetHpBelow35; weight 0.2 |
+| 9 | `lattice-cut` | Lattice Cut | aoe | close | 11/8/14 | 0.37 | 2.6 | 360 | 11 | 2.7 | AOE | legR | weight 0.5 |
+| 10 | `last-stitch` | Last Stitch | finisher | close | 17/9/19 | 0.57 | 2.2 | 45 | 27 | 8.8 | AOE | legR | targetHpBelow35; weight 0.2 |
 
 ### Source: Bandai Namco Research Motion Dataset (`bandai`)
 
@@ -901,27 +901,27 @@ Combat Actions per profile:
 
 #### 31 · Skitter — Digitigrade sprinter (`skitter`) · LIGHT RUNNER
 
-- Frame: biped, 2.9 m tall, 4.2 t, 13.5 m/s, armor 14. Weapons: leg-arm talons, digitigrade feet.
-- Limbs: 2 legs, reverse-bent (2 segments, extra joint: no), leg arms: yes. Digitigrade reverse-bent legs; both arms are leg-shaped limbs with knee, shin and foot-talons used as weapons.
-- Design: Tiny digitigrade sprinter that runs on reversed knees and slashes with its leg-shaped arms.
-- Mocap use: Eyes JAPAN sprint, jump and quick-strike takes retargeted to a reverse-bent runner with leg arms.
+- Frame: biped, 2.9 m tall, 4.2 t, 13.5 m/s, armor 14. Weapons: taloned feet, digitigrade feet.
+- Limbs: 2 legs, reverse-bent (2 segments, extra joint: no), no arms. Digitigrade reverse-bent legs; no arms, attacks are taloned foot kicks.
+- Design: Tiny digitigrade sprinter that runs on reversed knees and slashes with its taloned feet.
+- Mocap use: Eyes JAPAN sprint, jump and quick-strike takes retargeted to a reverse-bent runner with leg kicks.
 - AI profile: `assassin` — Cautious / Brave, caution 0.4s, detect 32 m, Dynamic, pick Weighted, global cooldown 0.35s, flee at HP 18%.
 - Combat actions: block: 5% / 6s, dur 1.2s · dodge: 55% / 2.5s lateral · strafe: 90% / 1.2s · switchTarget: 50% / 4s · randomCombatMovement: 70% / 1.5s r=6m.
 - Band ranges: close 0–3 m, mid 3–9 m, far 9–30 m.
-- Loop bands: close [ankle-nick, double-talon, reverse-stomp, leg-arm-scissor, ankle-parry, thousand-needles]; mid [heel-flick, skitter-dash, split-leap, spit-dart]; far [].
+- Loop bands: close [ankle-nick, double-talon, reverse-stomp, leg-scissor, ankle-parry, thousand-needles]; mid [heel-flick, skitter-dash, split-leap, spit-dart]; far [].
 
 | # | Loop key | Name | Kind | Band | W/A/R fr | Hit s | Reach m | Arc° | Dmg | CD s | Ability | Target | Notes |
 | ---: | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
-| 1 | `ankle-nick` | Ankle Nick | light | close | 5/3/7 | 0.17 | 2 | 40 | 5 | 0.2 | Melee Damage | legArmL | weight 1.5 |
-| 2 | `double-talon` | Double Talon | light | close | 6/4/8 | 0.2 | 2.2 | 55 | 6 | 0.3 | Melee Damage | legArmR | combo → ankle-nick; weight 1.5 |
+| 1 | `ankle-nick` | Ankle Nick | light | close | 5/3/7 | 0.17 | 2 | 40 | 5 | 0.2 | Melee Damage | legL | weight 1.5 |
+| 2 | `double-talon` | Double Talon | light | close | 6/4/8 | 0.2 | 2.2 | 55 | 6 | 0.3 | Melee Damage | legR | combo → ankle-nick; weight 1.5 |
 | 3 | `heel-flick` | Heel Flick | light | mid | 7/4/9 | 0.23 | 3 | 50 | 7 | 0.4 | Melee Damage | footR | weight 1.5 |
 | 4 | `reverse-stomp` | Reverse Stomp | heavy | close | 10/5/12 | 0.33 | 2.4 | 40 | 12 | 0.8 | Melee Damage | footL | weight 0.8 |
-| 5 | `leg-arm-scissor` | Leg-Arm Scissor | heavy | close | 12/6/14 | 0.4 | 2.6 | 80 | 14 | 1.1 | Melee Damage | legArmL | weight 0.8 |
-| 6 | `skitter-dash` | Skitter Dash | dash | mid | 8/8/12 | 0.27 | 5.4 | 25 | 9 | 1.9 | Melee Damage | legArmR | root motion; weight 0.7 |
-| 7 | `split-leap` | Split Leap | heavy | mid | 10/6/12 | 0.33 | 3.3 | 45 | 11 | 0.9 | Melee Damage | legArmL | root motion; weight 0.8 |
-| 8 | `ankle-parry` | Ankle Parry | counter | close | 4/3/12 | 0.13 | 2.1 | 75 | 10 | 1.8 | Melee Damage | legArmL | trigger onDodge; weight 0.5 |
+| 5 | `leg-scissor` | Leg Scissor | heavy | close | 12/6/14 | 0.4 | 2.6 | 80 | 14 | 1.1 | Melee Damage | legL | weight 0.8 |
+| 6 | `skitter-dash` | Skitter Dash | dash | mid | 8/8/12 | 0.27 | 5.4 | 25 | 9 | 1.9 | Melee Damage | legR | root motion; weight 0.7 |
+| 7 | `split-leap` | Split Leap | heavy | mid | 10/6/12 | 0.33 | 3.3 | 45 | 11 | 0.9 | Melee Damage | legL | root motion; weight 0.8 |
+| 8 | `ankle-parry` | Ankle Parry | counter | close | 4/3/12 | 0.13 | 2.1 | 75 | 10 | 1.8 | Melee Damage | legL | trigger onDodge; weight 0.5 |
 | 9 | `spit-dart` | Spit Dart | ranged | mid | 7/3/9 | 0.23 | 9 | 8 | 7 | 0.6 | Bullet Projectile | chest | weight 1.2 |
-| 10 | `thousand-needles` | Thousand Needles | finisher | close | 18/10/20 | 0.6 | 2.4 | 50 | 30 | 9.5 | Melee Damage | legArmR | targetHpBelow35; weight 0.2 |
+| 10 | `thousand-needles` | Thousand Needles | finisher | close | 18/10/20 | 0.6 | 2.4 | 50 | 30 | 9.5 | Melee Damage | legR | targetHpBelow35; weight 0.2 |
 
 ### Source: DanceDB (`dancedb`)
 
@@ -1074,10 +1074,10 @@ Combat Actions per profile:
 
 #### 38 · Blinkstep — Double-joint hopper (`blinkstep`) · LIGHT RUNNER
 
-- Frame: biped, 3 m tall, 4.4 t, 13.2 m/s, armor 14. Weapons: double-joint leg-arms, split-toe feet.
-- Limbs: 2 legs, reverse-bent+extra-joint (3 segments, extra joint: yes), leg arms: yes. Reverse-bent legs with a second knee joint; leg-arms split at the elbow to feint and strike from two angles.
-- Design: Hopping double-joint runner that splits its legs and leg-arms into fast feints and kicks.
-- Mocap use: Mixamo run, dodge and roll clips retargeted to a double-joint hopper with leg arms.
+- Frame: biped, 3 m tall, 4.4 t, 13.2 m/s, armor 14. Weapons: double-joint legs, split-toe feet.
+- Limbs: 2 legs, reverse-bent+extra-joint (3 segments, extra joint: yes), no arms. Reverse-bent legs with a second knee joint; the legs split at the knee to feint and strike from two angles.
+- Design: Hopping double-joint runner that splits its legs into fast feints and kicks.
+- Mocap use: Mixamo run, dodge and roll clips retargeted to a double-joint hopper with leg kicks.
 - AI profile: `trickster` — Cautious / Foolhardy, caution 0.6s, detect 30 m, Dynamic, pick Random, global cooldown 0.5s, flee at HP 20%.
 - Combat actions: block: 25% / 5s, dur 1.2s · dodge: 35% / 3.5s lateral · strafe: 50% / 2.2s · switchTarget: 40% / 5s · randomCombatMovement: 60% / 2s r=6m.
 - Band ranges: close 0–3.1 m, mid 3.1–9 m, far 9–28 m.
@@ -1086,15 +1086,15 @@ Combat Actions per profile:
 
 | # | Loop key | Name | Kind | Band | W/A/R fr | Hit s | Reach m | Arc° | Dmg | CD s | Ability | Target | Notes |
 | ---: | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |
-| 1 | `blink-jab` | Blink Jab | light | close | 5/3/7 | 0.17 | 2.1 | 40 | 5 | 0.2 | Melee Damage | legArmL | weight 1.5 |
+| 1 | `blink-jab` | Blink Jab | light | close | 5/3/7 | 0.17 | 2.1 | 40 | 5 | 0.2 | Melee Damage | legL | weight 1.5 |
 | 2 | `split-toe-kick` | Split-Toe Kick | light | mid | 6/4/8 | 0.2 | 3.1 | 45 | 6 | 0.3 | Melee Damage | footR | weight 1.5 |
-| 3 | `double-joint-cut` | Double-Joint Cut | heavy | close | 10/5/12 | 0.33 | 2.3 | 55 | 12 | 0.8 | Melee Damage | legArmR | weight 0.8 |
-| 4 | `feint-strike` | Feint Strike | light | close | 5/4/8 | 0.17 | 2.1 | 50 | 6 | 0.3 | Melee Damage | legArmL | combo → blink-jab; weight 1.5 |
+| 3 | `double-joint-cut` | Double-Joint Cut | heavy | close | 10/5/12 | 0.33 | 2.3 | 55 | 12 | 0.8 | Melee Damage | legR | weight 0.8 |
+| 4 | `feint-strike` | Feint Strike | light | close | 5/4/8 | 0.17 | 2.1 | 50 | 6 | 0.3 | Melee Damage | legL | combo → blink-jab; weight 1.5 |
 | 5 | `hop-step` | Hop Step | dash | mid | 7/7/11 | 0.23 | 5.5 | 25 | 9 | 1.9 | Melee Damage | footL | root motion; weight 0.7 |
 | 6 | `blink-kick` | Blink Kick | light | mid | 6/4/9 | 0.2 | 3.2 | 60 | 7 | 0.3 | Melee Damage | footR | weight 1.5 |
-| 7 | `mirror-legs` | Mirror Legs | counter | close | 4/3/11 | 0.13 | 2.2 | 80 | 9 | 1.8 | Melee Damage | legArmR | trigger onDodge; weight 0.5 |
-| 8 | `double-joint-slam` | Double-Joint Slam | heavy | mid | 11/6/13 | 0.37 | 3.4 | 55 | 12 | 1.0 | Melee Damage | legArmL | weight 0.8 |
-| 9 | `double-brace` | Double Brace | special | close | 10/7/12 | 0.33 | 2.5 | 360 | 10 | 2.6 | AOE | legArmR | weight 0.4 |
+| 7 | `mirror-legs` | Mirror Legs | counter | close | 4/3/11 | 0.13 | 2.2 | 80 | 9 | 1.8 | Melee Damage | legR | trigger onDodge; weight 0.5 |
+| 8 | `double-joint-slam` | Double-Joint Slam | heavy | mid | 11/6/13 | 0.37 | 3.4 | 55 | 12 | 1.0 | Melee Damage | legL | weight 0.8 |
+| 9 | `double-brace` | Double Brace | special | close | 10/7/12 | 0.33 | 2.5 | 360 | 10 | 2.6 | AOE | legR | weight 0.4 |
 | 10 | `vanish-kick` | Vanish Kick | finisher | mid | 17/9/19 | 0.57 | 3.6 | 40 | 28 | 9 | AOE | footR | targetHpBelow35; weight 0.2 |
 
 ### Source: Rokoko Motion Library (`rokoko`)
@@ -1302,4 +1302,4 @@ Run from the repo root:
 node -e "import('./mech-roster-40.mjs').then(m => console.log(m.validateRoster()))"
 ```
 
-The validator checks: 20 unique sources, 46 unique mechs, at least 2 mechs per source, 10 unique attack loops per mech, valid kind/band/timing/ability/event/hitbox fields, finisher conditions, counter triggers, combo targets, clip id format, every AI loop config (behavior, confidence, pick type, cooldowns, band ranges, 5 combat actions, phase list, attack order, band buckets), and the 6 light runners (2 legs, reverse-bent or extra-joint legs, leg arms, light height/mass/armor, 12+ m/s, at least 4 leg-arm attack loops, both leg style families present).
+The validator checks: 20 unique sources, 46 unique mechs, at least 2 mechs per source, 10 unique attack loops per mech, valid kind/band/timing/ability/event/hitbox fields, finisher conditions, counter triggers, combo targets, clip id format, every AI loop config (behavior, confidence, pick type, cooldowns, band ranges, 5 combat actions, phase list, attack order, band buckets), and the 6 light runners (2 legs, reverse-bent or extra-joint legs, no arms, light height/mass/armor, 12+ m/s, at least 4 leg-kick attack loops, both leg style families present).
