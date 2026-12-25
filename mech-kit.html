@@ -14,6 +14,10 @@
   #bar button:hover { border-color: #7fb6ca; color: #fff; }
   #bar #menuBtn { font-size: 13px; padding: 9px 14px; letter-spacing: .04em; }
   #bar #menuBtn.open { background: #ff9f1c; border-color: #ff9f1c; color: #081016; }
+  #bar #labelsBtn { display: inline-flex; align-items: center; gap: 6px; }
+  #bar #labelsBtn kbd { font: 700 10px/1 ui-monospace, Consolas, monospace; background: rgba(127, 182, 202, .18); border: 1px solid #2a3d4d; border-radius: 3px; padding: 2px 5px; }
+  #bar #labelsBtn.on { background: #ff9f1c; border-color: #ff9f1c; color: #081016; }
+  #bar #labelsBtn.on kbd { background: rgba(8, 16, 22, .22); border-color: transparent; }
   #bar #menuSearch { width: min(230px, 38vw); box-sizing: border-box; font: 500 12px/1.2 "Segoe UI", Arial, sans-serif; color: #d7e8f0; background: rgba(10, 18, 24, .9); border: 1px solid #2a3d4d; border-radius: 6px; padding: 8px 10px; }
   #bar #menuSearch:focus { outline: none; border-color: #7fb6ca; }
   #viewNow { color: #7fb6ca; font: 500 11px/1 ui-monospace, Consolas, monospace; text-shadow: 0 1px 4px #000; pointer-events: none; }
@@ -82,18 +86,46 @@
   #hud .right .bar i { margin-left: auto; background: #4fc3f7; }
   #round { font: 500 10px/1.3 ui-monospace, Consolas, monospace; color: #7fb6ca; text-align: center; min-width: 64px; }
   #banner { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); color: #ffb347; font: 800 22px/1.2 "Segoe UI", Arial, sans-serif; letter-spacing: .08em; text-shadow: 0 2px 10px #000; opacity: 0; transition: opacity .2s; z-index: 2; pointer-events: none; }
-  #config, #catalog, #refit { position: fixed; left: 18px; top: 62px; box-sizing: border-box; max-height: calc(100vh - 72px - var(--bar-space, 140px)); overflow: auto; display: none; background: rgba(8, 15, 21, .93); border: 1px solid #2a3d4d; border-radius: 8px; padding: 10px 12px; z-index: 3; color: #cfe3ee; font: 500 11px/1.45 ui-monospace, Consolas, monospace; }
+  #config, #catalog, #refit, #legsUi { position: fixed; left: 18px; top: 62px; box-sizing: border-box; max-height: calc(100vh - 72px - var(--bar-space, 140px)); overflow: auto; display: none; background: rgba(8, 15, 21, .93); border: 1px solid #2a3d4d; border-radius: 8px; padding: 10px 12px; z-index: 3; color: #cfe3ee; font: 500 11px/1.45 ui-monospace, Consolas, monospace; }
   #config { width: 300px; }
   #catalog { width: min(540px, calc(100% - 36px)); }
   #refit { width: 300px; }
+  #legsUi { width: 300px; }
+  #legsUi h3 span { color: #7fb6ca; font: 500 11px ui-monospace, Consolas, monospace; }
+  #legsUi #legName { color: #eaf4f8; font: 700 13px/1.3 "Segoe UI", Arial, sans-serif; margin-bottom: 2px; }
+  #legsUi button { font: 600 11px/1 "Segoe UI", Arial, sans-serif; color: #d7e8f0; background: #16232e; border: 1px solid #2a3d4d; border-radius: 5px; padding: 6px 8px; cursor: pointer; }
+  #legsUi button:hover { border-color: #7fb6ca; color: #fff; }
+  #legsUi .row { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+  #legsUi #legsBuy { flex: 1; background: #ff9f1c; border-color: #ff9f1c; color: #081016; font-weight: 700; }
+  #legsUi #legsBuy.owned { background: #16232e; border-color: #3e6f82; color: #7fb6ca; }
+  #legsUi #legsBuy:disabled { opacity: .55; cursor: default; background: #16232e; border-color: #2a3d4d; color: #7fb6ca; }
+  #legsUi .meta { margin-top: 6px; color: #eaf4f8; }
+  #legsUi .meta small { display: block; color: #7fb6ca; margin-top: 2px; }
+  #legsStrip { position: fixed; left: 18px; right: 18px; bottom: calc(var(--bar-space, 58px) + 4px); z-index: 4; display: none; }
+  #legsStrip.open { display: block; }
+  #legsStrip .rail { position: relative; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 4px 0; }
+  #legsStrip .rail::-webkit-scrollbar { display: none; }
+  #legsStrip .card { position: relative; flex: 0 0 auto; width: 138px; box-sizing: border-box; text-align: left; font: 500 11px/1.3 "Segoe UI", Arial, sans-serif; color: #cfe3ee; background: rgba(10, 18, 24, .86); border: 1px solid #2a3d4d; border-radius: 7px; padding: 6px 8px; cursor: pointer; }
+  #legsStrip .card:hover { border-color: #7fb6ca; }
+  #legsStrip .card b { display: block; font-weight: 700; color: #eaf4f8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #legsStrip .card i { display: block; font-style: normal; color: #7fb6ca; font: 500 10px/1.3 ui-monospace, Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #legsStrip .card em { display: none; position: absolute; right: 6px; top: 6px; font-style: normal; font-size: 9px; font-weight: 700; color: #081016; background: #7fe0ff; border-radius: 3px; padding: 1px 4px; }
+  #legsStrip .card.owned em { display: block; }
+  #legsStrip .card.sel { border-color: #ff9f1c; background: rgba(40, 26, 8, .92); }
+  #legsStrip .card.sel b { color: #ffb347; }
   #config h3, #catalog h3, #refit h3 { margin: 0 0 8px; color: #eaf4f8; font: 700 12px/1.2 "Segoe UI", Arial, sans-serif; letter-spacing: .04em; }
-  #refit .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
   #refit button { font: 600 11px/1 "Segoe UI", Arial, sans-serif; color: #d7e8f0; background: #16232e; border: 1px solid #2a3d4d; border-radius: 5px; padding: 6px 8px; cursor: pointer; }
   #refit button:hover { border-color: #7fb6ca; color: #fff; }
-  #refit .tabs button.active { background: #ff9f1c; border-color: #ff9f1c; color: #081016; }
   #refit .row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
+  #refit .row.pick { flex-wrap: nowrap; }
+  #refit select { flex: 1; min-width: 0; background: #0c141c; color: #d7e8f0; border: 1px solid #2a3d4d; border-radius: 5px; padding: 5px 6px; font: 500 11px ui-monospace, Consolas, monospace; }
+  #refit .row.pick button { padding: 6px 7px; }
+  #refit #refitPage { min-width: 28px; text-align: center; color: #7fb6ca; font-size: 10px; }
   #refit .meta { margin-top: 8px; color: #eaf4f8; }
   #refit .meta small { display: block; color: #7fb6ca; margin-top: 2px; }
+  #refit .meta details { margin-top: 4px; }
+  #refit .meta summary { cursor: pointer; color: #7fb6ca; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; }
+  #refit .meta summary:hover { color: #fff; }
   #refit .presets button { border-color: #3e6f82; }
   #refit #refitStartSandpiper { background: #ff9f1c; border-color: #ff9f1c; color: #081016; font-weight: 700; }
   #refit #refitStartSandpiper:hover { background: #ffb547; color: #081016; }
@@ -102,6 +134,7 @@
   #catalog h3 { position: sticky; top: 36px; z-index: 1; margin: 10px 0 4px; padding: 4px 0; background: #0b131a; color: #ffb347; }
   #catalog h3:first-of-type { margin-top: 0; }
   #catalog h4 { margin: 8px 0 2px; color: #7fb6ca; font: 700 10px/1.2 ui-monospace, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; }
+  #catalog .g > h3.clip, #catalog .g > h4.clip { visibility: hidden; }
   #catalog .none { color: #7fb6ca; padding: 6px 0; }
   #catalog [hidden] { display: none !important; }
   #config label { display: block; margin: 6px 0 2px; color: #7fb6ca; text-transform: uppercase; font-size: 10px; letter-spacing: .05em; }
@@ -182,7 +215,9 @@
 <div id="catalog"></div>
 <button type="button" id="catalogBack" hidden>◂ Part catalog</button>
 <div id="refit"></div>
+<div id="legsUi"></div>
 <div id="bar"></div>
+<div id="legsStrip"></div>
 <div id="mega" role="region" aria-label="Kit menu"></div>
 <div id="searchPanel" role="region" aria-label="Search results"></div>
 <div id="searchStatus" class="srOnly" role="status"></div>
@@ -347,6 +382,16 @@ const world = new THREE.Group();
 scene.add(world);
 const labelLayer = document.getElementById('labels');
 let labelItems = [];
+// 3D labels stay hidden until the L key is held or the Labels button is clicked on
+let labelsHeld = false, labelsLatch = false;
+function labelsOn() { return labelsHeld || labelsLatch; }
+function syncLabelsBtn() {
+  const b = document.getElementById('labelsBtn');
+  if (!b) return;
+  const on = labelsOn();
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-pressed', String(on));
+}
 
 // muzzle markers: small bright point plus a forward arrow, toggled by the checkbox
 const muzzleMarkers = [];
@@ -1351,6 +1396,13 @@ function clearWorld() {
   const refitEl = document.getElementById('refit');
   if (refitEl) refitEl.style.display = 'none';
   refit = null;
+  renderer.domElement.style.cursor = '';
+  const legsUiEl = document.getElementById('legsUi');
+  if (legsUiEl) legsUiEl.style.display = 'none';
+  const legsStripEl = document.getElementById('legsStrip');
+  if (legsStripEl) { legsStripEl.classList.remove('open'); legsStripEl.innerHTML = ''; }
+  legsLine = null;
+  legsDown = null;
   document.getElementById('rangeFocus').style.display = 'none';
   document.getElementById('perf').style.display = 'none';
   document.getElementById('muzzleToggle').style.display = 'none';
@@ -1387,6 +1439,8 @@ function fitCamera(pts, viewDir = null, fill = 0.72) {
   if (!viewDir) controls.target.y -= dist * 0.06;
   camera.position.copy(controls.target).addScaledVector(dir, dist + 1.2);
   controls.update();
+  scene.fog.near = 65;
+  scene.fog.far = 230;
 }
 
 const SETS = {
@@ -1481,45 +1535,102 @@ function showGallery(groupId, setFilter = null, onlyId = null) {
     .filter((g) => !groupId || g.id === groupId)
     .map((g) => ({ ...g, ids: Object.keys(KIT).filter((id) => KIT[id].group === g.id && (!setFilter || (KIT[id].set || 'core') === setFilter) && (!onlyId || id === onlyId)) }))
     .filter((g) => g.ids.length);
-  const rowGap = setFilter ? 3.8 : 4.6, maxCols = 9;
-  const lines = [];
-  for (const g of groups) {
-    const spacing = setFilter ? (g.id === 'legs' ? 4.6 : 3.3) : (g.id === 'legs' ? 5.4 : 4.0);
-    for (let i = 0; i < g.ids.length; i += maxCols) lines.push({ g, ids: g.ids.slice(i, i + maxCols), spacing });
-  }
-  lines.forEach((ln, ri) => {
-    const z = -(ri - (lines.length - 1) / 2) * rowGap;
-    const rowW = (ln.ids.length - 1) * ln.spacing;
-    ln.ids.forEach((id, ci) => {
-      const comp = KIT[id];
-      const baked = bakeComponent(comp, id);
-      const x = ci * ln.spacing - rowW / 2;
-      addBaked(baked, x, 0, z);
-      for (const m of baked.muzzles) addMuzzleMarker(world, x + m.x, m.y, z + m.z);
-      let top = 0, left = 1e9, right = -1e9;
-      for (const b of baked.boxes) {
-        if (b.y + b.h > top) top = b.y + b.h;
-        if (b.x < left) left = b.x; if (b.x > right) right = b.x;
-      }
-      for (const c of baked.cyls) {
-        if (c.y1 > top) top = c.y1;
-        if (c.x - c.r < left) left = c.x - c.r; if (c.x + c.r > right) right = c.x + c.r;
-      }
-      if (showPartLabels) {
-        const sub = `${comp.note}${comp.skill ? ` · ★ ${comp.skill.name}` : ''}${comp.mass ? ` · ${comp.mass} mass` : ''}`;
-        const lbl = addLabel(comp.rarity === 'legendary' ? `★ ${comp.name}` : comp.name, sub, x, top + 0.55, z);
-        if (comp.skill) lbl.el.classList.add('narrow');
-      }
-      pts.push(new THREE.Vector3(x + (left + right) / 2, top, z), new THREE.Vector3(x, 0, z));
-    });
-    if (!showPartLabels && !setFilter && (!lines[ri - 1] || lines[ri - 1].g !== ln.g)) {
-      const lx = -rowW / 2 - ln.spacing * 0.62;
-      addLabel(`${ln.g.label} · ${ln.g.ids.length}`, '', lx, 1.4, z);
-      pts.push(new THREE.Vector3(lx - 1.8, 3.2, z));
+  const allView = !showPartLabels && !setFilter;
+  let shown = 0;
+  if (allView) {
+    // All parts overview: one compact grid with each group name in a left gutter
+    const cols = 25, dx = 3.4, dz = 4.0, gutter = 12, labelY = 1.4;
+    const gridW = (cols - 1) * dx, totalW = gridW + gutter;
+    const xStart = -totalW / 2 + gutter, labelX = -totalW / 2 + gutter / 2;
+    const rows = [];
+    for (const g of groups) {
+      for (let i = 0; i < g.ids.length; i += cols) rows.push({ g, ids: g.ids.slice(i, i + cols), first: i === 0 });
     }
-  });
-  fitCamera(pts);
-  const shown = lines.reduce((n, ln) => n + ln.ids.length, 0);
+    const zs = [];
+    let zc = 0, prevG = null;
+    for (const ln of rows) {
+      if (prevG && prevG !== ln.g) zc += dz * 0.45;
+      zs.push(zc);
+      zc += dz;
+      prevG = ln.g;
+    }
+    const totalZ = zs[zs.length - 1];
+    const z0 = totalZ / 2;
+    rows.forEach((ln, ri) => {
+      const z = z0 - zs[ri];
+      ln.ids.forEach((id, ci) => {
+        const comp = KIT[id];
+        const baked = bakeComponent(comp, id);
+        const x = xStart + ci * dx;
+        addBaked(baked, x, 0, z);
+        let top = 0, left = 1e9, right = -1e9;
+        for (const b of baked.boxes) {
+          if (b.y + b.h > top) top = b.y + b.h;
+          if (b.x < left) left = b.x; if (b.x > right) right = b.x;
+        }
+        for (const c of baked.cyls) {
+          if (c.y1 > top) top = c.y1;
+          if (c.x - c.r < left) left = c.x - c.r; if (c.x + c.r > right) right = c.x + c.r;
+        }
+        pts.push(new THREE.Vector3(x + (left + right) / 2, top, z), new THREE.Vector3(x, 0, z));
+        shown++;
+      });
+      if (ln.first) {
+        addLabel(`${ln.g.label} · ${ln.g.ids.length}`, '', labelX, labelY, z);
+        pts.push(new THREE.Vector3(labelX - gutter / 2, 3.4, z));
+      }
+    });
+    pts.push(
+      new THREE.Vector3(totalW / 2, 0, z0), new THREE.Vector3(-totalW / 2, 0, z0 - totalZ),
+      new THREE.Vector3(totalW / 2, 0, z0 - totalZ), new THREE.Vector3(totalW / 2, 2, z0),
+    );
+    fitCamera(pts, null, 0.8);
+    const camDist = camera.position.distanceTo(controls.target);
+    controls.maxDistance = Math.max(160, camDist * 1.4);
+    scene.fog.near = camDist * 1.25;
+    scene.fog.far = camDist * 2.6;
+  } else {
+    const rowGap = setFilter ? 3.8 : 4.6, maxCols = 9;
+    const lines = [];
+    for (const g of groups) {
+      const spacing = setFilter ? (g.id === 'legs' ? 4.6 : 3.3) : (g.id === 'legs' ? 5.4 : 4.0);
+      for (let i = 0; i < g.ids.length; i += maxCols) lines.push({ g, ids: g.ids.slice(i, i + maxCols), spacing });
+    }
+    lines.forEach((ln, ri) => {
+      const z = -(ri - (lines.length - 1) / 2) * rowGap;
+      const rowW = (ln.ids.length - 1) * ln.spacing;
+      ln.ids.forEach((id, ci) => {
+        const comp = KIT[id];
+        const baked = bakeComponent(comp, id);
+        const x = ci * ln.spacing - rowW / 2;
+        addBaked(baked, x, 0, z);
+        for (const m of baked.muzzles) addMuzzleMarker(world, x + m.x, m.y, z + m.z);
+        let top = 0, left = 1e9, right = -1e9;
+        for (const b of baked.boxes) {
+          if (b.y + b.h > top) top = b.y + b.h;
+          if (b.x < left) left = b.x; if (b.x > right) right = b.x;
+        }
+        for (const c of baked.cyls) {
+          if (c.y1 > top) top = c.y1;
+          if (c.x - c.r < left) left = c.x - c.r; if (c.x + c.r > right) right = c.x + c.r;
+        }
+        if (showPartLabels) {
+          const sub = `${comp.note}${comp.skill ? ` · ★ ${comp.skill.name}` : ''}${comp.mass ? ` · ${comp.mass} mass` : ''}`;
+          const lbl = addLabel(comp.rarity === 'legendary' ? `★ ${comp.name}` : comp.name, sub, x, top + 0.55, z);
+          if (comp.skill) lbl.el.classList.add('narrow');
+        }
+        pts.push(new THREE.Vector3(x + (left + right) / 2, top, z), new THREE.Vector3(x, 0, z));
+        shown++;
+      });
+      if (!showPartLabels && !setFilter && (!lines[ri - 1] || lines[ri - 1].g !== ln.g)) {
+        const lx = -rowW / 2 - ln.spacing * 0.62;
+        addLabel(`${ln.g.label} · ${ln.g.ids.length}`, '', lx, 1.4, z);
+        pts.push(new THREE.Vector3(lx - 1.8, 3.2, z));
+      }
+    });
+    fitCamera(pts);
+    controls.maxDistance = 160;
+  }
   const only = onlyId ? KIT[onlyId] : null;
   const label = only ? only.name : groupId ? KIT_GROUPS.find((g) => g.id === groupId).label : setFilter ? SETS[setFilter].label : 'All parts';
   document.getElementById('status').innerHTML = only ? `${only.name}<br>${only.note || ''}` : `${shown} components<br>${label}`;
@@ -1528,7 +1639,7 @@ function showGallery(groupId, setFilter = null, onlyId = null) {
     legend.innerHTML = `<b>${SETS[setFilter].label} parts · ${shown}</b><br>` + groups.map((g) => `<b>${g.label} (${g.ids.length})</b><br>${SETS[setFilter].legend[g.id] || ''}`).join('<br>');
     legend.style.display = 'block';
   } else legend.style.display = 'none';
-  document.getElementById('muzzleToggle').style.display = 'block';
+  document.getElementById('muzzleToggle').style.display = allView ? 'none' : 'block';
   setActive(onlyId ? `p:${onlyId}` : groupId ? `g:${groupId}` : setFilter ? SETS[setFilter].key : 'all');
 }
 
@@ -3244,8 +3355,8 @@ function updateBattle(dt) {
   });
 }
 
-// ---- configurator: pick parts from the kit and build a mech live ----
-const CONFIG_SLOTS = [
+// ---- configurator and refit bay share these mech slots and their kit groups ----
+const MECH_SLOTS = [
   { key: 'legs', group: 'legs', label: 'Legs', required: true },
   { key: 'torso', group: 'torso', label: 'Torso / cockpit' },
   { key: 'shoulders', group: 'shoulders', label: 'Shoulders' },
@@ -3256,6 +3367,7 @@ const CONFIG_SLOTS = [
   { key: 'shield', group: 'shield', label: 'Shield' },
   { key: 'extra', group: 'extra', label: 'Extra' },
 ];
+const SLOT_BY_GROUP = Object.fromEntries(MECH_SLOTS.map((s) => [s.group, s.key]));
 const CONFIG_PRESETS = [
   ...MECH_CLASSES.map((c) => ({ name: `Class · ${c.name}`, spec: c.spec })),
   ...RUNNER_CLASSES.map((c) => ({ name: `Runner · ${c.name}`, spec: c.spec })),
@@ -3263,9 +3375,6 @@ const CONFIG_PRESETS = [
 ];
 const CONFIG = { spec: {}, name: 'Custom', built: null, pending: null };
 
-function configParts(group) {
-  return Object.entries(KIT).filter(([, c]) => c.group === group);
-}
 function configOption(id, c) {
   return `<option value="${id}">${c.rarity === 'legendary' ? '★ ' : ''}${c.name}${c.skill ? ` · ${c.skill.name}` : ''}${c.mass ? ` · ${c.mass}` : ''}</option>`;
 }
@@ -3275,8 +3384,8 @@ function configPanel() {
   html += '<label for="configPreset">Preset</label><select id="configPreset"><option value="">Custom…</option>';
   CONFIG_PRESETS.forEach((p, i) => { html += `<option value="${i}">${p.name}</option>`; });
   html += '</select>';
-  for (const s of CONFIG_SLOTS) {
-    const list = configParts(s.group);
+  for (const s of MECH_SLOTS) {
+    const list = Object.entries(KIT).filter(([, c]) => c.group === s.group);
     if (!list.length) continue;
     html += `<label for="cf_${s.key}">${s.label}</label><select id="cf_${s.key}">`;
     html += `<option value="">${s.required ? '— pick —' : '— none —'}</option>`;
@@ -3291,7 +3400,7 @@ function configPanel() {
     if (!e.target.value || !p) return;
     configLoad(p.spec, p.name);
   });
-  for (const s of CONFIG_SLOTS) {
+  for (const s of MECH_SLOTS) {
     const sel = document.getElementById(`cf_${s.key}`);
     if (!sel) continue;
     sel.addEventListener('change', () => {
@@ -3333,10 +3442,10 @@ function configDownload(text, file, mime, dataUrl = false) {
   if (!dataUrl) setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 function configSync() {
-  for (const s of CONFIG_SLOTS) {
+  for (const s of MECH_SLOTS) {
     const sel = document.getElementById(`cf_${s.key}`);
     if (!sel) continue;
-    const v = s.key === 'extra' ? (CONFIG.spec.extras && CONFIG.spec.extras[0]) || '' : CONFIG.spec[s.key] || '';
+    const v = refitSlotId(CONFIG.spec, s.key) || '';
     sel.value = [...sel.options].some((o) => o.value === v) ? v : '';
   }
   const p = CONFIG_PRESETS.findIndex((x) => x.name === CONFIG.name);
@@ -3366,7 +3475,7 @@ function configRefresh() {
 // build the bay scene with the configurator mech; the robot buddy works here too
 function configBuild() {
   const spec = {};
-  for (const s of CONFIG_SLOTS) {
+  for (const s of MECH_SLOTS) {
     if (s.key === 'extra') continue;
     const id = CONFIG.spec[s.key];
     if (id && KIT[id]) spec[s.key] = id;
@@ -3398,10 +3507,10 @@ function configSwap(key, id, group) {
 }
 function configApply(key, id) {
   if (!refit || refit.mode !== 'config') return;
-  const slot = CONFIG_SLOTS.find((s) => s.key === key);
+  const slot = MECH_SLOTS.find((s) => s.key === key);
   if (!slot) return;
   const want = id || null;
-  const cur = key === 'extra' ? ((refit.spec.extras && refit.spec.extras[0]) || null) : (refit.spec[key] || null);
+  const cur = refitSlotId(refit.spec, key);
   if (want === cur) { configSync(); return; }
   if (refit.job) { CONFIG.pending = { key, id: want }; return; }
   configSwap(key, want, slot.group);
@@ -3416,11 +3525,26 @@ function showConfigurator() {
 // ---- part catalog: every kit part grouped by slot and mass tier ----
 const CATALOG_MASS = ['light', 'medium', 'heavy', 'standard'];
 let catalogReturn = false;
+let catalogState = null;
 function catalogRow(id, c) {
   const skill = c.skill ? `<br><em>Skill: ${c.skill.name} — ${c.skill.desc}</em>` : '';
   return `<button type="button" class="p" data-part="${id}"><b>${c.rarity === 'legendary' ? '★ ' : ''}${c.name}</b> <i>${id}${c.rarity === 'legendary' ? ' · legendary' : ''}${c.mass ? ` · ${c.mass} mass` : ''}</i><br>${c.note || ''}${skill}</button>`;
 }
-function showCatalog() {
+// hide a heading that sits at the bottom edge with no visible row under it
+function catalogClipHeadings() {
+  const box = document.getElementById('catalog');
+  if (box.style.display === 'none') return;
+  const limit = box.getBoundingClientRect().bottom - 6;
+  for (const h of box.querySelectorAll('.g > h3, .g > h4')) {
+    if (h.hidden || h.closest('.g').hidden) { h.classList.remove('clip'); continue; }
+    let row = h.nextElementSibling;
+    while (row && (row.tagName === 'H4' || row.hidden)) row = row.nextElementSibling;
+    const rt = row ? row.getBoundingClientRect().top : Infinity;
+    const hr = h.getBoundingClientRect();
+    h.classList.toggle('clip', !h.hidden && hr.top < limit && rt > limit);
+  }
+}
+function showCatalog(restore = false) {
   clearWorld();
   let html = `<input id="catalogFilter" type="search" autocomplete="off" placeholder="Filter parts…" aria-label="Filter catalog"><div id="catalogNone" class="none" hidden>No parts match.</div>`;
   for (const g of KIT_GROUPS) {
@@ -3469,6 +3593,7 @@ function showCatalog() {
       if (shown) any = true;
     }
     none.hidden = any;
+    catalogClipHeadings();
   };
   filter.addEventListener('input', applyFilter);
   filter.addEventListener('keydown', (e) => {
@@ -3476,6 +3601,15 @@ function showCatalog() {
   });
   document.body.classList.add('panel-view');
   box.style.display = 'block';
+  if (restore && catalogState) {
+    filter.value = catalogState.filter;
+    applyFilter();
+    box.scrollTop = catalogState.scroll;
+    const row = box.querySelector(`button[data-part="${catalogState.id}"]`);
+    if (row && !row.hidden) row.focus({ preventScroll: true });
+  }
+  if (!restore) catalogState = null;
+  catalogClipHeadings();
   document.getElementById('status').innerHTML = `${Object.keys(KIT).length} kit parts<br>catalog grouped by slot and mass`;
   document.getElementById('legend').style.display = 'none';
   setActive('catalog');
@@ -3485,9 +3619,13 @@ document.getElementById('catalog').addEventListener('click', (e) => {
   if (!b) return;
   const id = b.dataset.part;
   catalogReturn = true;
+  const catalogBox = document.getElementById('catalog');
+  catalogState = { id, filter: catalogBox.querySelector('#catalogFilter')?.value || '', scroll: catalogBox.scrollTop };
   menuGo(`p:${id}`, () => showGallery(KIT[id].group, null, id));
 });
-document.getElementById('catalogBack').addEventListener('click', () => menuGo('catalog', showCatalog));
+document.getElementById('catalog').addEventListener('scroll', catalogClipHeadings, { passive: true });
+window.addEventListener('resize', catalogClipHeadings);
+document.getElementById('catalogBack').addEventListener('click', () => menuGo('catalog', () => showCatalog(true)));
 
 // ---- refit bay: storage racks and a robot buddy that cuts off, moves and replaces mech parts ----
 // Two racks on the walls hold 12 bays per page, filled with the parts of one
@@ -3497,18 +3635,6 @@ document.getElementById('catalogBack').addEventListener('click', () => menuGo('c
 // bay, then carries the new part to the mount and welds it on. Appendages are
 // swapped at will by clicking a shelf part (install it) or a mech part (cut
 // it off).
-const REFIT_SLOTS = [
-  { key: 'legs', group: 'legs', label: 'Legs' },
-  { key: 'torso', group: 'torso', label: 'Torso / cockpit' },
-  { key: 'shoulders', group: 'shoulders', label: 'Shoulders' },
-  { key: 'arms', group: 'arms', label: 'Arms' },
-  { key: 'back', group: 'back', label: 'Backpack' },
-  { key: 'shoulderWeapon', group: 'shoulderWeapon', label: 'Shoulder weapon' },
-  { key: 'handWeapon', group: 'handWeapon', label: 'Hand weapon' },
-  { key: 'shield', group: 'shield', label: 'Shield' },
-  { key: 'extra', group: 'extra', label: 'Extra' },
-];
-const REFIT_GROUP_TO_SLOT = Object.fromEntries(REFIT_SLOTS.map((s) => [s.group, s.key]));
 const REFIT_DEFAULT_SPEC = {
   legs: 'hu_walker_02', torso: 'hero_guardian_torso', shoulders: 'hero_guardian_shoulders',
   arms: 'lr_arm_pile', back: 'lr_back_forcefield', shoulderWeapon: 'lr_sw_cyclone',
@@ -3529,7 +3655,7 @@ const BUDDY = {
 let refit = null;
 const refitSparkGeo = new THREE.SphereGeometry(0.11, 6, 4);
 const refitUp = new THREE.Vector3(0, 1, 0);
-const _rvA = new THREE.Vector3(), _rvB = new THREE.Vector3(), _rvC = new THREE.Vector3();
+const _rvC = new THREE.Vector3();
 const _bv1 = new THREE.Vector3(), _bv2 = new THREE.Vector3(), _bv3 = new THREE.Vector3();
 
 function refitLift(spec, key) {
@@ -3590,6 +3716,12 @@ function refitBayScale(size) {
 
 // ---- garage: shell, mech bay and component cabinets ----
 function buildRefitRoom() {
+  // bay floor slab with a front apron, hazard edges and a threshold at the door
+  addBox(world, 'metal_dark', 0, 0, 1.15, 21.4, 0.02, 12.5);
+  addBox(world, 'mech_frame', 0, 0.02, 6.3, 20.6, 0.012, 2.0);
+  for (const s of [-1, 1]) addBox(world, 'mech_hazard', s * 10.52, 0.02, 1.15, 0.16, 0.025, 12.4);
+  addBox(world, 'mech_frame', 0, 0.02, 7.24, 20.6, 0.05, 0.32);
+  addBox(world, 'mech_hazard', 0, 0.02, 7.42, 20.6, 0.055, 0.08);
   // back wall with a closed roller door behind the mech bay
   addBox(world, 'mech_dark', 0, 0, -4.95, 21.4, 9.8, 0.3);
   addBox(world, 'mech_frame', 0, 9.5, -4.95, 21.6, 0.3, 0.5);
@@ -3610,10 +3742,21 @@ function buildRefitRoom() {
     addBox(world, 'mech_hazard', s * 10.58, 1.0, 1.1, 0.06, 0.22, 12.2);
     addBox(world, 'mech_frame', s * 10.6, 9.5, 1.1, 0.5, 0.3, 12.6);
   }
+  // front roll-up door: open, with the shutter rolled up under the header
+  for (const s of [-1, 1]) {
+    addBox(world, 'mech_dark', s * 10.45, 0.02, 7.3, 0.6, 9.78, 0.55);
+    addBox(world, 'mech_hazard', s * 10.45, 1.0, 7.585, 0.62, 0.24, 0.05);
+    addBox(world, 'mech_steel', s * 10.08, 0.02, 7.16, 0.14, 9.28, 0.3);
+  }
+  addBox(world, 'mech_frame', 0, 9.3, 7.3, 21.5, 0.5, 0.55);
+  addBox(world, 'mech_hazard', 0, 9.34, 7.585, 21.4, 0.1, 0.04);
+  const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 19.9, 18), matFor('mech_steel'));
+  roll.rotation.z = Math.PI / 2; roll.position.set(0, 9.12, 7.02); roll.castShadow = true; world.add(roll);
+  addBox(world, 'mech_dark', 0, 8.76, 7.02, 19.9, 0.1, 0.16);
   // painted bay outline on the floor
   for (const s of [-1, 1]) {
-    addBox(world, 'mech_hazard', s * 4.5, 0.01, 0.4, 0.16, 0.02, 7.6);
-    addBox(world, 'mech_hazard', 0, 0.01, 0.4 + s * 3.8, 9.16, 0.02, 0.16);
+    addBox(world, 'mech_hazard', s * 4.5, 0.02, 0.4, 0.16, 0.025, 7.6);
+    addBox(world, 'mech_hazard', 0, 0.02, 0.4 + s * 3.8, 9.16, 0.025, 0.16);
   }
   // mech bay: round service pad with a hazard ring and corner blocks
   const pad = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.4, 0.05, 40), matFor('mech_dark'));
@@ -3626,6 +3769,8 @@ function buildRefitRoom() {
     const dir = Math.sign(rx);
     const inner = rx - dir * 1.45;
     const outer = rx + dir * 1.45;
+    addBox(world, 'metal', rx, 0, 0, 3.5, 0.09, 7.6);
+    addBox(world, 'mech_hazard', rx, 0.07, 3.72, 3.3, 0.025, 0.12);
     addBox(world, 'mech_dark', rx, 0, 0, 3.1, 0.22, 6.9);
     addBox(world, 'mech_dark', outer, 0.2, 0, 0.16, 6.9, 6.9);
     addBox(world, 'mech_frame', rx, 0.2, -3.42, 3.0, 6.9, 0.16);
@@ -3817,12 +3962,13 @@ function refitBuildMech() {
   for (const c of [...r.root.children]) r.root.remove(c);
   r.slots = {};
   r.clickRoots = [];
-  for (const s of REFIT_SLOTS) {
+  for (const s of MECH_SLOTS) {
     const id = refitSlotId(r.spec, s.key);
     if (!id || !KIT[id]) continue;
     const viz = refitPartViz(id, refitLift(r.spec, s.key));
     viz.group.userData.refit = { kind: 'slot', slotKey: s.key };
     r.root.add(viz.group);
+    refitPrepGlow(viz.group);
     r.slots[s.key] = { id, viz, slotKey: s.key };
   }
   for (const s of Object.values(r.slots)) r.clickRoots.push(s.viz.group);
@@ -3833,7 +3979,6 @@ function refitBuildMech() {
     (mech.skills.length ? '<br>★ ' + mech.skills.map((k) => k.name).join(' · ') : '');
   r.mechLabel = addLabel(r.mode === 'config' ? CONFIG.name : 'Refit bay mech', sub, 0, mech.height + 0.75, 0);
   r.mechLabel.el.classList.add('narrow');
-  r.height = mech.height;
   r.dirty = true;
 }
 function refitShelfLabel(id, bay) {
@@ -3894,6 +4039,11 @@ function mechStand(point) {
 function bayStand(bay) {
   return { x: bay.side * (REFIT.rackX - 1.95), z: bay.z };
 }
+// target point of a new part on the mech: its build centre lifted to mount height
+function refitMount(r, slotKey, viz) {
+  const c = viz.center, lift = refitLift(r.spec, slotKey);
+  return new THREE.Vector3(c.x, c.y + lift, c.z);
+}
 function startRefit(slotKey, newId) {
   const r = refit;
   if (!r || r.job) return;
@@ -3908,22 +4058,12 @@ function startRefit(slotKey, newId) {
     const item = r.shelfItems.get(newId);
     if (!item) return;
     bay = r.bays[item.bayIndex];
-    if (old) {
-      r.job = { slotKey, newId, oldId, bay, salvage, oldViz: old.viz, newViz: item.viz, phase: 'fetch', t: 0, weld: 0 };
-      const st = bayStand(bay);
-      buddyGo(b, st.x, st.z, bay.x, bay.y, bay.z);
-      hl.target = new THREE.Vector3(bay.x, bay.y, bay.z);
-      hr.target = null;
-    } else {
-      // empty mount: just fetch the new part and install it
-      const lift = refitLift(r.spec, slotKey);
-      const tx = item.viz.center.x, ty = item.viz.center.y + lift, tz = item.viz.center.z;
-      const st = bayStand(bay);
-      r.job = { slotKey, newId, oldId, bay, salvage, oldViz: null, newViz: item.viz, phase: 'fetch', t: 0, weld: 0, skipCut: true };
-      buddyGo(b, st.x, st.z, bay.x, bay.y, bay.z);
-      hl.target = new THREE.Vector3(bay.x, bay.y, bay.z);
-      hr.target = null;
-    }
+    // fetch the new part first; the job skips the cut step when the mount is empty
+    r.job = { slotKey, newId, oldId, bay, salvage, oldViz: old ? old.viz : null, newViz: item.viz, phase: 'fetch', t: 0, weld: 0 };
+    const st = bayStand(bay);
+    buddyGo(b, st.x, st.z, bay.x, bay.y, bay.z);
+    hl.target = new THREE.Vector3(bay.x, bay.y, bay.z);
+    hr.target = null;
   } else {
     // cut off only: park the old part beside the racks
     const c = old.viz.center;
@@ -3963,11 +4103,10 @@ function stepRefitJob(dt) {
         j.phase = 'cut'; j.t = 0;
       } else {
         // install the new part straight away
-        const lift = refitLift(r.spec, j.slotKey);
-        const tx = newV.center.x, ty = newV.center.y + lift, tz = newV.center.z;
-        const st = mechStand({ x: tx, y: ty, z: tz });
-        buddyGo(b, st.x, st.z, tx, ty, tz);
-        hl.target = new THREE.Vector3(tx, ty, tz);
+        const t = refitMount(r, j.slotKey, newV);
+        const st = mechStand(t);
+        buddyGo(b, st.x, st.z, t.x, t.y, t.z);
+        hl.target = t;
         hr.target = null;
         j.phase = 'install'; j.weld = 0;
       }
@@ -4005,27 +4144,23 @@ function stepRefitJob(dt) {
     const bay = j.bay;
     if (handAt(hr, bay.x, bay.y, bay.z)) {
       const s = refitBayScale(oldV.size);
-      oldV.group.scale.setScalar(s);
-      oldV.group.position.set(bay.x - oldV.center.x * s, bay.y - oldV.center.y * s, bay.z - oldV.center.z * s);
+      refitPlaceOnBay(oldV, bay, s);
       hr.hold = null;
       hr.target = null;
-      const label = refitShelfLabel(j.oldId, bay);
-      r.bayItems[bay.index] = { id: j.oldId, viz: oldV, scale: s, label };
+      r.bayItems[bay.index] = { id: j.oldId, viz: oldV, scale: s, label: refitShelfLabel(j.oldId, bay) };
       // carry the new part to its mount
-      const lift = refitLift(r.spec, j.slotKey);
-      const tx = newV.center.x, ty = newV.center.y + lift, tz = newV.center.z;
-      const st = mechStand({ x: tx, y: ty, z: tz });
-      buddyGo(b, st.x, st.z, tx, ty, tz);
-      hl.target = new THREE.Vector3(tx, ty, tz);
+      const t = refitMount(r, j.slotKey, newV);
+      const st = mechStand(t);
+      buddyGo(b, st.x, st.z, t.x, t.y, t.z);
+      hl.target = t;
       j.phase = 'install'; j.weld = 0;
       r.dirty = true;
     }
   } else if (j.phase === 'install') {
-    const lift = refitLift(r.spec, j.slotKey);
-    const tx = newV.center.x, ty = newV.center.y + lift, tz = newV.center.z;
-    if (handAt(hl, tx, ty, tz)) {
+    const t = refitMount(r, j.slotKey, newV);
+    if (handAt(hl, t.x, t.y, t.z)) {
       j.weld += dt;
-      refitSparks(tx, ty, tz, dt, 36);
+      refitSparks(t.x, t.y, t.z, dt, 36);
       if (j.weld >= 0.6) {
         hl.hold = null;
         if (newV.group.parent) newV.group.parent.remove(newV.group);
@@ -4039,9 +4174,7 @@ function stepRefitJob(dt) {
   } else if (j.phase === 'salvage') {
     const sv = j.salvage;
     if (handAt(hr, sv.x, sv.y, sv.z)) {
-      const s = 0.8;
-      oldV.group.scale.setScalar(s);
-      oldV.group.position.set(sv.x - oldV.center.x * s, sv.y - oldV.center.y * s, sv.z - oldV.center.z * s);
+      refitPlaceOnBay(oldV, sv, 0.8);
       hr.hold = null;
       buddyHome(b);
       r.job = null;
@@ -4083,34 +4216,36 @@ function refitStartSandpiper() {
 }
 function refitAutoPick() {
   const r = refit; if (!r || r.job) return;
-  const g = REFIT_SLOTS[Math.floor(Math.random() * REFIT_SLOTS.length)].group;
-  const ids = refitGroupIds(g);
+  const slot = MECH_SLOTS[Math.floor(Math.random() * MECH_SLOTS.length)];
+  const ids = refitGroupIds(slot.group);
   if (!ids.length) return;
   const id = ids[Math.floor(Math.random() * ids.length)];
-  const key = REFIT_GROUP_TO_SLOT[g];
-  if (refitSlotId(r.spec, key) === id) return;
-  if (r.group !== g || !r.shelfItems.has(id)) refitSetShelf(g, Math.floor(ids.indexOf(id) / REFIT.perPage));
-  startRefit(key, id);
+  if (refitSlotId(r.spec, slot.key) === id) return;
+  if (r.group !== slot.group || !r.shelfItems.has(id)) refitSetShelf(slot.group, Math.floor(ids.indexOf(id) / REFIT.perPage));
+  startRefit(slot.key, id);
 }
 function refitPanel() {
   const el = document.getElementById('refit');
-  const groups = REFIT_SLOTS.map((s) => s.group).filter((g) => Object.values(KIT).some((c) => c.group === g));
-  el.innerHTML = `<h3>Refit bay · storage</h3>
-    <div class="tabs" id="refitTabs">${groups.map((g) => `<button type="button" data-group="${g}">${KIT_GROUPS.find((k) => k.id === g)?.label || g}</button>`).join('')}</div>
-    <div class="row"><button type="button" id="refitPrev">◀ Prev</button><span id="refitPage"></span><button type="button" id="refitNext">Next ▶</button></div>
-    <div class="row"><button type="button" id="refitCut">Cut off</button><button type="button" id="refitAuto">Auto refit: off</button><button type="button" id="refitReset">Reset mech</button></div>
-    <div class="row presets"><button type="button" id="refitPresetSandpiper">SandPiper preset</button><button type="button" id="refitStartSandpiper">Start SandPiper ▸</button></div>
+  const groups = MECH_SLOTS.map((s) => s.group).filter((g) => Object.values(KIT).some((c) => c.group === g));
+  el.innerHTML = `<h3>Refit bay</h3>
+    <div class="row pick">
+      <select id="refitGroup" aria-label="Kit group">${groups.map((g) => `<option value="${g}">${KIT_GROUPS.find((k) => k.id === g)?.label || g}</option>`).join('')}</select>
+      <button type="button" id="refitPrev" title="Previous page" aria-label="Previous page">◀</button><span id="refitPage"></span><button type="button" id="refitNext" title="Next page" aria-label="Next page">▶</button>
+    </div>
+    <div class="row"><button type="button" id="refitCut">Cut off</button><button type="button" id="refitAuto">Auto: off</button><button type="button" id="refitReset">Reset</button></div>
+    <div class="row presets"><button type="button" id="refitPresetSandpiper">Load SandPiper</button><button type="button" id="refitStartSandpiper" title="Start the SandPiper test yard">Start ▸</button></div>
     <div class="meta" id="refitMeta"></div>`;
   document.getElementById('refitPresetSandpiper').addEventListener('click', refitLoadSandpiper);
   document.getElementById('refitStartSandpiper').addEventListener('click', refitStartSandpiper);
-  el.querySelectorAll('#refitTabs button').forEach((b) => b.addEventListener('click', () => {
-    if (refit) refitSetShelf(b.dataset.group, 0);
-  }));
+  document.getElementById('refitGroup').addEventListener('change', (e) => {
+    if (refit) { refitSetShelf(e.target.value, 0); e.target.value = refit.group; }
+    e.target.blur();
+  });
   document.getElementById('refitPrev').addEventListener('click', () => { if (refit) refitSetShelf(refit.group, refit.page - 1); });
   document.getElementById('refitNext').addEventListener('click', () => { if (refit) refitSetShelf(refit.group, refit.page + 1); });
   document.getElementById('refitCut').addEventListener('click', () => {
     if (!refit) return;
-    const key = REFIT_GROUP_TO_SLOT[refit.group];
+    const key = SLOT_BY_GROUP[refit.group];
     if (!refitSlotId(refit.spec, key)) { refitFlash('Nothing on the mech to cut in ' + refit.group); return; }
     startRefit(key, null);
   });
@@ -4131,20 +4266,24 @@ function refitUi() {
   const r = refit; if (!r || r.mode !== 'refit') return;
   const el = document.getElementById('refit');
   if (!el || el.style.display === 'none') return;
-  el.querySelectorAll('#refitTabs button').forEach((b) => b.classList.toggle('active', b.dataset.group === r.group));
-  document.getElementById('refitPage').textContent = `page ${r.page + 1} / ${r.pages}`;
-  document.getElementById('refitAuto').textContent = `Auto refit: ${r.auto ? 'on' : 'off'}`;
-  const key = REFIT_GROUP_TO_SLOT[r.group];
+  const gsel = document.getElementById('refitGroup');
+  if (gsel && gsel.value !== r.group) gsel.value = r.group;
+  document.getElementById('refitPage').textContent = `${r.page + 1}/${r.pages}`;
+  document.getElementById('refitAuto').textContent = `Auto: ${r.auto ? 'on' : 'off'}`;
+  const key = SLOT_BY_GROUP[r.group];
   const curId = refitSlotId(r.spec, key);
-  document.getElementById('refitCut').textContent = curId ? `Cut off ${KIT[curId].name}` : 'Cut off (empty)';
+  const cut = document.getElementById('refitCut');
+  cut.textContent = 'Cut off';
+  cut.title = curId ? `Cut off ${KIT[curId].name}` : 'Nothing on the mech to cut in this group';
   const mech = assembleMech(r.spec);
   const parts = mech.parts.map((p) => (KIT[p.id]?.rarity === 'legendary' ? '★ ' : '') + p.name).join(' · ');
   const skills = mech.skills.length ? `<br>★ Skills: ${mech.skills.map((s) => s.name).join(' · ')}` : '';
-  const gl = KIT_GROUPS.find((k) => k.id === r.group)?.label || r.group;
   const info = r.flash && r.flash.t > 0 ? `<br>${r.flash.msg}` : '';
   if (r.flash && r.flash.t > 0) r.flash.t = 0;
   document.getElementById('refitMeta').innerHTML =
-    `${mech.parts.length} parts · ${mech.height.toFixed(2)} m tall · ${gl} ${refitGroupIds(r.group).length} in store${info}<small>${parts}${skills}</small>`;
+    `${mech.parts.length} parts · ${mech.height.toFixed(2)} m · ${refitGroupIds(r.group).length} in store${info}<details class="more"${r.moreOpen ? ' open' : ''}><summary>Parts &amp; skills</summary><small>${parts}${skills}</small></details>`;
+  const det = document.querySelector('#refitMeta details.more');
+  if (det) det.addEventListener('toggle', () => { if (refit) refit.moreOpen = det.open; });
 }
 // build the bay scene (racks, buddy, mech) for the refit bay or the configurator
 function refitSetup(spec, mode) {
@@ -4156,8 +4295,8 @@ function refitSetup(spec, mode) {
     spec: JSON.parse(JSON.stringify(spec)),
     root: new THREE.Group(), bays: refitBays(),
     shelfItems: new Map(), bayItems: {}, slots: {}, clickRoots: [],
-    buddy: null, sparks: [], job: null, auto: false, autoT: 0, dirty: true,
-    group: 'handWeapon', page: 0, pages: 1, mechLabel: null, flash: null,
+    buddy: null, sparks: [], job: null, hover: null, auto: false, autoT: 0, dirty: true,
+    group: 'handWeapon', page: 0, pages: 1, mechLabel: null, flash: null, moreOpen: false,
   };
   world.add(refit.root);
   buildRefitRoom();
@@ -4166,14 +4305,14 @@ function refitSetup(spec, mode) {
   refit.rackLabelR = addLabel('', '', REFIT.rackX, 7.6, 0);
   refit.rackLabelL.el.classList.add('narrow');
   refit.rackLabelR.el.classList.add('narrow');
-  refit.garageLabel = addLabel('IRONHOLD MECHA GARAGE · BAY 1', 'service bay · component cabinets · robot buddy on duty', 0, 9.15, -4.7);
+  addLabel('IRONHOLD MECHA GARAGE · BAY 1', 'service bay · component cabinets · robot buddy on duty', 0, 9.15, -4.7);
   if (mode === 'refit') refitPanel();
   refitBuildMech();
   refitSetShelf('handWeapon', 0);
   fitCamera([
-    new THREE.Vector3(-10.8, 0, -5.0), new THREE.Vector3(-10.8, 9.8, 7.0),
-    new THREE.Vector3(10.8, 9.8, -5.0), new THREE.Vector3(10.8, 0, 7.0),
-  ], new THREE.Vector3(0.34, 0.52, 0.78), 0.88);
+    new THREE.Vector3(-10.8, 0, -5.0), new THREE.Vector3(-10.8, 9.8, 7.6),
+    new THREE.Vector3(10.8, 9.8, -5.0), new THREE.Vector3(10.8, 0, 7.6),
+  ], new THREE.Vector3(0.38, 0.30, 0.88), 0.88);
   document.getElementById('legend').style.display = 'none';
 }
 function showRefitBay(spec = null) {
@@ -4201,7 +4340,7 @@ function refitClickAt(clientX, clientY) {
     while (o && !info) { info = o.userData && o.userData.refit; o = o.parent; }
     if (!info) continue;
     if (info.kind === 'shelf') {
-      const key = REFIT_GROUP_TO_SLOT[info.group];
+      const key = SLOT_BY_GROUP[info.group];
       if (key) startRefit(key, info.id);
     } else if (info.kind === 'slot') startRefit(info.slotKey, null);
     if (r.mode === 'config' && r.job) document.getElementById('status').innerHTML = 'Mech configurator<br>robot buddy is refitting the mech';
@@ -4215,17 +4354,258 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   refitDown = null;
   if (dx * dx + dy * dy <= 36) refitClickAt(e.clientX, e.clientY);
 });
+// hover over the mech: the part under the cursor gets the orange glow
+function refitHoverAt(clientX, clientY, drag) {
+  const r = refit; if (!r) return;
+  let key = null;
+  if (!drag && !r.job) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    refitNdc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+    refitRay.setFromCamera(refitNdc, camera);
+    const roots = Object.values(r.slots).map((s) => s.viz.group);
+    for (const h of refitRay.intersectObjects(roots, true)) {
+      let o = h.object, info = null;
+      while (o && !info) { info = o.userData && o.userData.refit; o = o.parent; }
+      if (info && info.kind === 'slot') { key = info.slotKey; break; }
+    }
+  }
+  if (key !== r.hover) {
+    r.hover = key;
+    renderer.domElement.style.cursor = key ? 'pointer' : '';
+  }
+}
+renderer.domElement.addEventListener('pointermove', (e) => { if (refit) refitHoverAt(e.clientX, e.clientY, e.buttons); });
+renderer.domElement.addEventListener('pointerleave', () => {
+  if (!refit) return;
+  if (refit.hover) { refit.hover = null; renderer.domElement.style.cursor = ''; }
+});
+renderer.domElement.addEventListener('pointerdown', (e) => { if (legsLine) legsDown = { x: e.clientX, y: e.clientY }; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!legsLine || !legsDown) return;
+  const dx = e.clientX - legsDown.x, dy = e.clientY - legsDown.y;
+  legsDown = null;
+  if (dx * dx + dy * dy <= 36) legsLineClickAt(e.clientX, e.clientY);
+});
+const REFIT_GLOW = new THREE.Color('#ff8a1c');
+// give each mech part its own material copies so a hover glow does not touch other parts
+function refitPrepGlow(group) {
+  group.traverse((o) => {
+    if (!o.isMesh || !o.material || !o.material.emissive || !o.material.emissive.isColor) return;
+    const m = o.material.clone();
+    m.userData.glowBase = { emissive: o.material.emissive.clone(), intensity: o.material.emissiveIntensity ?? 1 };
+    o.userData.glowMat = m;
+    o.material = m;
+  });
+}
+// orange flashes that fade in and out on the hovered part; a fast flicker and a per-mesh phase make it shimmer
+function updateRefitGlow(dt) {
+  const r = refit; if (!r) return;
+  const now = performance.now() / 1000;
+  for (const s of Object.values(r.slots)) {
+    const want = !r.job && r.hover === s.slotKey ? 1 : 0;
+    const t0 = s.glowT || 0;
+    if (t0 === 0 && want === 0) continue;
+    const t = t0 + Math.max(-dt * 7, Math.min(dt * 7, want - t0));
+    s.glowT = t;
+    let i = 0;
+    s.viz.group.traverse((o) => {
+      const m = o.isMesh && o.userData.glowMat;
+      const b = m && m.userData.glowBase;
+      if (!b) return;
+      if (t <= 0) {
+        m.emissive.copy(b.emissive);
+        m.emissiveIntensity = b.intensity;
+      } else {
+        const pulse = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(now * 5.6 + i * 0.9));
+        const shimmer = 0.8 + 0.2 * Math.sin(now * 29 + i * 2.3);
+        m.emissive.copy(b.emissive).lerp(REFIT_GLOW, Math.min(1, t * 1.15));
+        m.emissiveIntensity = b.intensity + t * 1.7 * pulse * shimmer;
+      }
+      i++;
+    });
+  }
+}
 function updateRefit(dt) {
   const r = refit; if (!r) return;
   stepBuddy(r.buddy, dt);
   stepRefitJob(dt);
   updateRefitSparks(dt);
+  updateRefitGlow(dt);
   if (r.auto && !r.job) {
     r.autoT -= dt;
     if (r.autoT <= 0) { r.autoT = 0.5; refitAutoPick(); }
   }
   if (r.flash && r.flash.t > 0) { r.flash.t -= dt; if (r.flash.t <= 0) { r.flash = null; r.dirty = true; } }
   if (r.dirty) { r.dirty = false; refitUi(); }
+}
+
+// ---- legs line: a shop row of every leg part; arrows scroll, Enter or a click buys ----
+const LEGS_SHOP = { credits: 1000, owned: new Set() };
+const LEGS_LINE = { spacing: 4.6, fit: { x: 3.6, y: 4.4, z: 3.6 } };
+let legsLine = null;
+let legsDown = null;
+function legPrice(c) {
+  if (c.rarity === 'legendary') return 420;
+  return c.mass === 'heavy' ? 220 : c.mass === 'medium' ? 150 : c.mass === 'light' ? 90 : 120;
+}
+function legSetLabel(c) {
+  return KIT_GROUPS.find((k) => k.id === (c.set || 'core'))?.label || c.set || 'Core';
+}
+function legsPartSize(baked) {
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (const b of baked.boxes) {
+    x0 = Math.min(x0, b.x - b.w / 2); x1 = Math.max(x1, b.x + b.w / 2);
+    y0 = Math.min(y0, b.y); y1 = Math.max(y1, b.y + b.h);
+    z0 = Math.min(z0, b.z - b.d / 2); z1 = Math.max(z1, b.z + b.d / 2);
+  }
+  for (const c of baked.cyls) {
+    x0 = Math.min(x0, c.x - c.r); x1 = Math.max(x1, c.x + c.r);
+    y0 = Math.min(y0, c.y0); y1 = Math.max(y1, c.y1);
+    z0 = Math.min(z0, c.z - c.r); z1 = Math.max(z1, c.z + c.r);
+  }
+  return { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, y0, size: new THREE.Vector3(x1 - x0, y1 - y0, z1 - z0) };
+}
+function showLegsLine() {
+  clearWorld();
+  const ids = refitGroupIds('legs');
+  const fit = LEGS_LINE.fit;
+  // showroom floor, dark back wall with a hazard stripe, and a front floor line
+  addBox(world, 'metal_dark', 0, -0.12, 0, 90, 0.12, 42);
+  addBox(world, 'mech_dark', 0, 0, -10, 90, 13, 0.5);
+  addBox(world, 'mech_hazard', 0, 0.9, -9.7, 90, 0.14, 0.06);
+  addBox(world, 'mech_hazard', 0, 0, 3.0, 90, 0.04, 0.12);
+  const items = ids.map((id, i) => {
+    const c = KIT[id];
+    const baked = bakeComponent(c, id);
+    const info = legsPartSize(baked);
+    const scale = Math.min(1, fit.x / Math.max(info.size.x, 0.01), fit.z / Math.max(info.size.z, 0.01), fit.y / Math.max(info.size.y, 0.01));
+    const base = new THREE.Group(); world.add(base);
+    const pad = new THREE.Mesh(cylGeo(2.0, 0.12, 28), matFor('mech_frame'));
+    pad.position.y = 0.06; pad.receiveShadow = true; base.add(pad);
+    const inlay = new THREE.Mesh(cylGeo(1.7, 0.03, 28), matFor('mech_dark'));
+    inlay.position.y = 0.13; base.add(inlay);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.02, 0.05, 6, 36), matFor('screen'));
+    ring.rotation.x = Math.PI / 2; ring.position.y = 0.14; ring.visible = false; base.add(ring);
+    const group = new THREE.Group();
+    addBaked(baked, -info.cx, -info.y0, -info.cz, group);
+    group.position.y = 0.15;
+    group.scale.setScalar(scale);
+    group.userData.lineIndex = i;
+    world.add(group);
+    return { id, base, group, ring, x: i * LEGS_LINE.spacing, scale };
+  });
+  const sel = Math.max(0, ids.indexOf('hu_walker_02'));
+  items.forEach((it, i) => { it.x = (i - sel) * LEGS_LINE.spacing; });
+  legsLine = { items, sel, flash: null };
+  const strip = document.getElementById('legsStrip');
+  strip.innerHTML = `<div class="rail">${items.map((it, i) => {
+    const c = KIT[it.id];
+    return `<button type="button" class="card${LEGS_SHOP.owned.has(it.id) ? ' owned' : ''}" data-i="${i}"><em>Owned</em><b>${c.rarity === 'legendary' ? '★ ' : ''}${c.name}</b><i>${legSetLabel(c)} · ${legPrice(c)} cr</i></button>`;
+  }).join('')}</div>`;
+  strip.classList.add('open');
+  strip.querySelectorAll('.card').forEach((card) => card.addEventListener('click', () => {
+    if (!legsLine) return;
+    const i = Number(card.dataset.i);
+    if (i === legsLine.sel) legsLineBuy(); else legsLineSelect(i);
+  }));
+  const ui = document.getElementById('legsUi');
+  ui.innerHTML = `<h3>Legs line <span id="legsCount"></span></h3>
+    <div id="legName"></div>
+    <div class="meta" id="legMeta"></div>
+    <div class="row"><button type="button" id="legsPrev" title="Previous leg" aria-label="Previous leg">◀</button><button type="button" id="legsBuy">Buy</button><button type="button" id="legsNext" title="Next leg" aria-label="Next leg">▶</button></div>
+    <div class="meta" id="legsWallet"></div>`;
+  ui.style.display = 'block';
+  document.getElementById('legsPrev').addEventListener('click', () => { legsLineStep(-1); });
+  document.getElementById('legsNext').addEventListener('click', () => { legsLineStep(1); });
+  document.getElementById('legsBuy').addEventListener('click', () => { legsLineBuy(); });
+  fitCamera([
+    new THREE.Vector3(-9.0, 0, -2.0), new THREE.Vector3(-9.0, 6.2, 2.4),
+    new THREE.Vector3(9.0, 6.2, -2.0), new THREE.Vector3(9.0, 0, 2.4),
+  ], new THREE.Vector3(0.03, 0.27, 0.96), 0.86);
+  document.getElementById('legend').style.display = 'none';
+  setActive('legsline');
+  syncLegsUI(true);
+  updateLegsLine(0);
+}
+function legsLineStep(d) {
+  const L = legsLine; if (!L) return;
+  const n = L.items.length;
+  legsLineSelect((L.sel + d + n) % n);
+}
+function legsLineSelect(i) {
+  const L = legsLine; if (!L) return;
+  const n = L.items.length;
+  L.sel = ((i % n) + n) % n;
+  L.flash = null;
+  syncLegsUI();
+}
+function legsFlash(msg) { if (legsLine) legsLine.flash = { msg, t: 2.4 }; syncLegsUI(); }
+function legsLineBuy() {
+  const L = legsLine; if (!L) return;
+  const it = L.items[L.sel], c = KIT[it.id], price = legPrice(c);
+  if (LEGS_SHOP.owned.has(it.id)) { legsFlash(`${c.name} is already owned`); return; }
+  if (LEGS_SHOP.credits < price) { legsFlash(`Not enough credits: ${c.name} costs ${price} cr`); return; }
+  LEGS_SHOP.credits -= price;
+  LEGS_SHOP.owned.add(it.id);
+  legsFlash(`Bought ${c.name} for ${price} cr`);
+}
+function syncLegsUI(instant = false) {
+  const L = legsLine; if (!L) return;
+  const it = L.items[L.sel], c = KIT[it.id], price = legPrice(c), owned = LEGS_SHOP.owned.has(it.id);
+  document.getElementById('legsCount').textContent = `${L.sel + 1} / ${L.items.length}`;
+  document.getElementById('legName').textContent = `${c.rarity === 'legendary' ? '★ ' : ''}${c.name}`;
+  document.getElementById('legMeta').innerHTML = `${legSetLabel(c)} · ${c.mass || 'standard'} mass · ${price} cr${c.note ? `<small>${c.note}</small>` : ''}`;
+  const buy = document.getElementById('legsBuy');
+  buy.textContent = owned ? 'Owned ✓' : `Buy · ${price} cr`;
+  buy.classList.toggle('owned', owned);
+  buy.disabled = !owned && LEGS_SHOP.credits < price;
+  const wallet = document.getElementById('legsWallet');
+  const msg = L.flash && L.flash.t > 0 ? `<br>${L.flash.msg}` : '';
+  wallet.innerHTML = `Credits: ${LEGS_SHOP.credits} cr${msg}`;
+  const strip = document.getElementById('legsStrip');
+  strip.querySelectorAll('.card').forEach((card) => {
+    const i = Number(card.dataset.i);
+    card.classList.toggle('sel', i === L.sel);
+    card.classList.toggle('owned', LEGS_SHOP.owned.has(L.items[i].id));
+  });
+  const rail = strip.querySelector('.rail');
+  const card = rail && rail.querySelector('.card.sel');
+  if (card) {
+    const left = card.offsetLeft - (rail.clientWidth - card.offsetWidth) / 2;
+    if (instant) rail.scrollLeft = left; else rail.scrollTo({ left, behavior: 'smooth' });
+  }
+  document.getElementById('status').innerHTML = `Legs line · ${L.items.length} legs · ${LEGS_SHOP.credits} cr<br>← → scroll · Enter or click the lit leg to buy`;
+}
+function updateLegsLine(dt) {
+  const L = legsLine; if (!L) return;
+  if (L.flash && L.flash.t > 0) { L.flash.t -= dt; if (L.flash.t <= 0) { L.flash = null; syncLegsUI(true); } }
+  const S = LEGS_LINE.spacing;
+  for (let i = 0; i < L.items.length; i++) {
+    const it = L.items[i], d = i - L.sel, off = Math.abs(d);
+    it.x += (d * S - it.x) * Math.min(1, dt * 9);
+    it.base.position.x = it.x;
+    it.group.position.x = it.x;
+    const vis = off <= 2;
+    it.base.visible = vis; it.group.visible = vis;
+    it.group.rotation.y = d === 0 ? it.group.rotation.y + dt * 0.55 : it.group.rotation.y * Math.max(0, 1 - dt * 7);
+    it.ring.visible = d === 0;
+  }
+}
+function legsLineClickAt(clientX, clientY) {
+  const L = legsLine; if (!L) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  refitNdc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+  refitRay.setFromCamera(refitNdc, camera);
+  const roots = L.items.filter((it) => it.group.visible).map((it) => it.group);
+  const hits = refitRay.intersectObjects(roots, true);
+  for (const h of hits) {
+    let o = h.object;
+    while (o && o.userData.lineIndex === undefined) o = o.parent;
+    if (!o) continue;
+    const i = o.userData.lineIndex;
+    if (i === L.sel) legsLineBuy(); else legsLineSelect(i);
+    return;
+  }
 }
 
 // ---- one menu label opens the mega menu: body part -> objects, sets and views ----
@@ -4263,8 +4643,10 @@ function setMenu(open) {
   btn.setAttribute('aria-expanded', String(open));
   if (!open && mega.contains(document.activeElement)) btn.focus();
 }
+let currentRoute = null;
 function menuGo(key, fn) {
   if (location.hash !== '#' + key) history.pushState(null, '', '#' + key);
+  currentRoute = key;
   setMenu(false);
   fn();
 }
@@ -4306,6 +4688,13 @@ function menuColumn() {
   });
   bar.appendChild(b);
   bar.appendChild(searchBox);
+  const lb = document.createElement('button');
+  lb.type = 'button'; lb.id = 'labelsBtn';
+  lb.innerHTML = 'Labels <kbd>L</kbd>';
+  lb.title = 'Show 3D labels: hold L, or click to keep them on';
+  lb.setAttribute('aria-pressed', 'false');
+  lb.addEventListener('click', () => { labelsLatch = !labelsLatch; syncLabelsBtn(); lb.blur(); });
+  bar.appendChild(lb);
   const vn = document.createElement('span');
   vn.id = 'viewNow';
   bar.appendChild(vn);
@@ -4460,6 +4849,7 @@ function menuColumn() {
   const items = document.createElement('div'); items.className = 'items';
   menuButton(items, 'Configurator', 'config', showConfigurator);
   menuButton(items, 'Refit bay', 'refit', showRefitBay);
+  menuButton(items, 'Legs line', 'legsline', showLegsLine);
   menuButton(items, 'Part catalog', 'catalog', showCatalog);
   menuButton(items, 'Dismount mode', 'dismount', showDismount);
   menuButton(items, 'Transit', 'transit', showTransit);
@@ -4543,6 +4933,8 @@ syncPanelSpace();
 
 function routeHash() {
   const key = location.hash.slice(1);
+  if (key === currentRoute) return;
+  currentRoute = key;
   const set = Object.entries(SETS).find(([, s]) => s.key === key);
   if (set) showGallery(null, set[0]);
   else if (key === 'samples') showSamples();
@@ -4556,7 +4948,8 @@ function routeHash() {
   else if (key === 'sandpiper') showRefitBay(REFIT_SANDPIPER_SPEC);
   else if (key === 'refit') showRefitBay();
   else if (key === 'config') showConfigurator();
-  else if (key === 'catalog') showCatalog();
+  else if (key === 'catalog') showCatalog(true);
+  else if (key === 'legsline') showLegsLine();
   else if (key === 'all') showGallery(null);
   else if (key === 'demo') showDemo();
   else if (key === 'arena') startArena();
@@ -4567,10 +4960,11 @@ function routeHash() {
     const id = key.slice(2);
     pickMenuPart(KIT[id].group);
     showGallery(KIT[id].group, null, id);
-  } else showConfigurator();
+  } else startArena();
 }
 routeHash();
 addEventListener('popstate', routeHash);
+addEventListener('hashchange', routeHash);
 
 addEventListener('keydown', (e) => {
   if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
@@ -4578,6 +4972,16 @@ addEventListener('keydown', (e) => {
   if (e.key === 'm' || e.key === 'M') {
     const box = document.getElementById('muzzleToggleBox');
     if (box) { box.checked = !box.checked; for (const m of muzzleMarkers) m.visible = box.checked; }
+  }
+  if (e.key === 'l' || e.key === 'L') {
+    if (!e.repeat) { labelsHeld = true; syncLabelsBtn(); }
+    e.preventDefault();
+    return;
+  }
+  if (legsLine) {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); legsLineStep(-1); return; }
+    if (e.key === 'ArrowRight') { e.preventDefault(); legsLineStep(1); return; }
+    if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) legsLineBuy(); return; }
   }
   if (sand) {
     const k = e.key.toLowerCase();
@@ -4588,8 +4992,11 @@ addEventListener('keydown', (e) => {
     }
   }
 });
-addEventListener('keyup', (e) => { if (sand) sand.keys[e.key.toLowerCase()] = false; });
-addEventListener('blur', () => { if (sand) sand.keys = {}; if (sand) sand.mouseFocus = false; });
+addEventListener('keyup', (e) => {
+  if (sand) sand.keys[e.key.toLowerCase()] = false;
+  if (e.key === 'l' || e.key === 'L') { labelsHeld = false; syncLabelsBtn(); }
+});
+addEventListener('blur', () => { if (sand) sand.keys = {}; if (sand) sand.mouseFocus = false; labelsHeld = false; syncLabelsBtn(); });
 sandEl('sandBtn').addEventListener('click', () => { toggleSandDeploy(); sandEl('sandBtn').blur(); });
 sandEl('sandBack').addEventListener('click', () => {
   if (!sand) return;
@@ -4645,14 +5052,16 @@ function frame() {
   updateBattle(dt);
   updateWalkers(dt);
   if (refit) updateRefit(dt);
+  if (legsLine) updateLegsLine(dt);
   if (sand) updateSandView(dt);
   lastT = now;
   for (const g of spinGroups) g.rotation[g.userData.axis] += 0.085;
   if (!sand) controls.update();
   renderer.render(scene, camera);
   if (range) updatePerf(now, dt);
+  const showLabels = labelsOn();
   for (const it of labelItems) {
-    if (it.owner && it.owner.hidden) { it.el.style.display = 'none'; continue; }
+    if (!showLabels || (it.owner && it.owner.hidden)) { it.el.style.display = 'none'; continue; }
     if (it.follow) it.pos.set(it.follow.body.position.x, it.baseY + it.follow.body.position.y, it.follow.body.position.z);
     v.copy(it.pos).project(camera);
     const on = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
@@ -4716,7 +5125,9 @@ window.__refit = () => refit && ({
   spec: JSON.parse(JSON.stringify(refit.spec)),
   slots: Object.fromEntries(Object.entries(refit.slots).map(([k, v]) => [k, v.id])),
   shelf: [...refit.shelfItems.keys()],
-  job: refit.job && { oldCut: refit.job.oldCut, oldStored: refit.job.oldStored, fetched: refit.job.fetched, installed: refit.job.installed, weld: refit.job.weld },
+  job: refit.job && { phase: refit.job.phase, t: refit.job.t, weld: refit.job.weld, newId: refit.job.newId, oldId: refit.job.oldId },
+  hover: refit.hover,
+  glow: Object.fromEntries(Object.entries(refit.slots).map(([k, v]) => [k, +(v.glowT || 0).toFixed(2)])),
   buddy: { x: refit.buddy.x, z: refit.buddy.z, yaw: refit.buddy.yaw, bodyY: refit.buddy.bodyY, spot: { ...refit.buddy.spot }, atSpot: refit.buddy.atSpot },
   hands: refit.buddy.hands.map((h) => ({ side: h.side, tip: [h.tip.x, h.tip.y, h.tip.z], target: h.target ? [h.target.x, h.target.y, h.target.z] : null, hold: h.hold ? h.hold.id : null })),
   sparks: refit.sparks.length,
