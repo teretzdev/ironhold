@@ -21,6 +21,10 @@ export default {
     { p: [-82.5, 5.0, 0], c: 0xa3e635, i: 320 },     // 8 PRACTICE LANE
     { p: [102.5, 5.0, -47.5], c: 0xfb7185, i: 300 }, // 9 ARMORY WORKSHOP & VAULT
     { p: [-82.5, 5.0, -47.5], c: 0xcbd5e1, i: 320 }, // 10 WAREHOUSE
+    { p: [-92.5, 5.0, 32.5], c: 0xf472b6, i: 320 },   // 11 STAFF BARRACKS
+    { p: [-65, 5.0, 32.5], c: 0xfbbf24, i: 300 },     // 12 MESS HALL
+    { p: [-40, 5.0, 32.5], c: 0x22d3ee, i: 300 },     // 13 MEDBAY
+    { p: [-17.5, 5.0, 35], c: 0x818cf8, i: 300 },     // 14 COMMAND OFFICE
   ],
   cams: {
     topdown: { label: 'Top-down', type: 'ortho', halfH: 78, pos: [10, 220, -20], up: [0, 0, -1], look: [10, 0, -20] },
@@ -35,6 +39,10 @@ export default {
     'eye-practice': { label: 'Practice lane', fov: 62, near: 0.1, far: 400, pos: [-62.5, 2.2, 2.5], look: [-101.0, 2.0, -1.0] },
     'eye-armory': { label: 'Armory', fov: 70, near: 0.1, far: 400, pos: [83.5, 2.2, -41.5], look: [118.0, 2.0, -50.0] },
     'eye-warehouse': { label: 'Warehouse', fov: 72, near: 0.1, far: 400, pos: [-78.0, 2.2, -29.5], look: [-89.0, 2.0, -66.0] },
+    'eye-barracks': { label: 'Staff barracks', fov: 70, near: 0.1, far: 400, pos: [-100.0, 2.2, 24.5], look: [-90.0, 1.6, 39.0] },
+    'eye-messhall': { label: 'Mess hall', fov: 70, near: 0.1, far: 400, pos: [-72.0, 2.2, 24.5], look: [-63.0, 1.4, 39.0] },
+    'eye-medbay': { label: 'Medbay', fov: 70, near: 0.1, far: 400, pos: [-47.0, 2.2, 24.5], look: [-38.0, 1.4, 39.0] },
+    'eye-command': { label: 'Command office', fov: 70, near: 0.1, far: 400, pos: [-23.5, 2.2, 29.5], look: [-16.0, 1.4, 41.0] },
   },
   // room labels with info-card data (from map item 54; area key in the root README.md)
   rooms: [
@@ -48,6 +56,10 @@ export default {
     { id: 'practice', num: 8, name: 'PRACTICE LANE', sub: 'Area 8', center: [-82.5, 0], size: [45, 30], ceilingY: 6, labelY: 4.2, note: 'Striped lanes and target dummies' },
     { id: 'armory', num: 9, name: 'ARMORY WORKSHOP & VAULT', sub: 'Area 9', center: [102.5, -47.5], size: [45, 25], ceilingY: 6, labelY: 4.2, note: 'Benches, loader arm, racks, vault cage' },
     { id: 'warehouse', num: 10, name: 'WAREHOUSE', sub: 'Area 10', center: [-82.5, -47.5], size: [35, 45], ceilingY: 6, labelY: 4.2, note: 'Stacked crates and shelves' },
+    { id: 'barracks', num: 11, name: 'STAFF BARRACKS', sub: 'Area 11', center: [-92.5, 32.5], size: [25, 25], ceilingY: 6, labelY: 4.2, note: 'South annex; bunks and lockers' },
+    { id: 'messhall', num: 12, name: 'MESS HALL', sub: 'Area 12', center: [-65, 32.5], size: [20, 25], ceilingY: 6, labelY: 4.2, note: 'South annex; tables and food counter' },
+    { id: 'medbay', num: 13, name: 'MEDBAY', sub: 'Area 13', center: [-40, 32.5], size: [20, 25], ceilingY: 6, labelY: 4.2, note: 'South annex; cots, cabinets, trauma care' },
+    { id: 'command', num: 14, name: 'COMMAND OFFICE', sub: 'Area 14', center: [-17.5, 35], size: [15, 20], ceilingY: 6, labelY: 4.2, note: 'South annex; desks, screens, files' },
   ],
   doors: [
     { id: 'door-1', name: 'Door 1 (The Pit / Bay ring)', short: 'DOOR 1', kind: 'door', from: 'THE PIT', to: 'BAY RING & BELT', center: [2.5, -22.5], width: 5, headerY: 5.3, fromCenter: [0, 0] },
@@ -61,6 +73,10 @@ export default {
     { id: 'hall-1', name: 'Hall 1 (Practice lane / Warehouse)', short: 'HALL 1', kind: 'hall', from: 'PRACTICE LANE', to: 'WAREHOUSE', center: [-82.5, -20], width: 5, headerY: 5.3, fromCenter: [-82.5, 0] },
     { id: 'blast-west', name: 'West arena blast door', short: 'BLAST W', kind: 'blast door', from: 'ARENA DOORS', to: 'THE PIT', center: [25, 0], width: 4.6, headerY: 5.3, fromCenter: [47.5, 0], note: 'Red arena blast door' },
     { id: 'blast-east', name: 'East arena blast door', short: 'BLAST E', kind: 'blast door', from: 'ARENA DOORS', to: 'STAGING HALL & CRANES', center: [70, 0], width: 4.6, headerY: 5.3, fromCenter: [47.5, 0], note: 'Red arena blast door' },
+    { id: 'door-9', name: 'Door 9 (Practice lane / Staff barracks)', short: 'DOOR 9', kind: 'door', from: 'PRACTICE LANE', to: 'STAFF BARRACKS', center: [-92.5, 17.5], width: 5, headerY: 5.3, fromCenter: [-82.5, 0] },
+    { id: 'door-10', name: 'Door 10 (Practice lane / Mess hall)', short: 'DOOR 10', kind: 'door', from: 'PRACTICE LANE', to: 'MESS HALL', center: [-67.5, 17.5], width: 5, headerY: 5.3, fromCenter: [-82.5, 0] },
+    { id: 'door-11', name: 'Door 11 (Gallery / Medbay)', short: 'DOOR 11', kind: 'door', from: 'GALLERY & MECH DISPLAY', to: 'MEDBAY', center: [-42.5, 17.5], width: 5, headerY: 5.3, fromCenter: [-40, 2.5] },
+    { id: 'door-12', name: 'Door 12 (The Pit / Command office)', short: 'DOOR 12', kind: 'door', from: 'THE PIT', to: 'COMMAND OFFICE', center: [-17.5, 22.5], width: 5, headerY: 5.3, fromCenter: [0, 0] },
   ],
   // mech display names in the order of ring-collision.json mechs
   mechNames: [
@@ -81,6 +97,14 @@ export default {
     { kind: 'rect', min: [-105, -15], max: [-60, 15], floorY: 0 },             // room 8 practice lane
     { kind: 'rect', min: [80, -60], max: [125, -35], floorY: 0 },              // room 9 armory
     { kind: 'rect', min: [-100, -70], max: [-65, -25], floorY: 0 },            // room 10 warehouse
+    { kind: 'rect', min: [-105, 20], max: [-80, 45], floorY: 0 },              // room 11 staff barracks
+    { kind: 'rect', min: [-75, 20], max: [-55, 45], floorY: 0 },               // room 12 mess hall
+    { kind: 'rect', min: [-50, 20], max: [-30, 45], floorY: 0 },               // room 13 medbay
+    { kind: 'rect', min: [-25, 25], max: [-10, 45], floorY: 0 },               // room 14 command office
+    { kind: 'rect', min: [-95, 10], max: [-90, 25], floorY: 0 },               // door-9
+    { kind: 'rect', min: [-70, 10], max: [-65, 25], floorY: 0 },               // door-10
+    { kind: 'rect', min: [-45, 10], max: [-40, 25], floorY: 0 },               // door-11
+    { kind: 'rect', min: [-20, 15], max: [-15, 30], floorY: 0 },               // door-12
     { kind: 'rect', min: [0, -30], max: [5, -15], floorY: 0 },                 // door-1
     { kind: 'rect', min: [15, 0], max: [30, 5], floorY: 0 },                   // door-2
     { kind: 'rect', min: [-30, 0], max: [-15, 5], floorY: 0 },                 // door-3

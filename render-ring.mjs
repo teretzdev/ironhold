@@ -12,7 +12,7 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(ROOT, 'worldsmith/mecha-depot/3d-ring/renders');
 const BASE = (process.env.RENDER_BASE || 'http://127.0.0.1:4180').replace(/\/$/, '');
 const W = 1600, H = 1000;
-const CAMS = ['topdown', 'overview', 'overview2', 'eye-pit', 'eye-ring', 'eye-gallery', 'eye-construction', 'eye-maintenance', 'eye-staging', 'eye-practice', 'eye-armory', 'eye-warehouse'];
+const CAMS = ['topdown', 'overview', 'overview2', 'eye-pit', 'eye-ring', 'eye-gallery', 'eye-construction', 'eye-maintenance', 'eye-staging', 'eye-practice', 'eye-armory', 'eye-warehouse', 'eye-barracks', 'eye-medbay', 'eye-messhall', 'eye-command'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function httpGet(url, asBuffer = false) {

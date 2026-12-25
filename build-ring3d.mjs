@@ -10,7 +10,10 @@ import { MECH_ROSTER, assembleMech } from './mech-components.mjs';
 /* Build the IRONHOLD MECHA DEPOT ring level from the floorplan map generated
    on worldsmith.io (raw/54_procgenMap_ironhold-mecha-depot-ring-floorplan-
    worldsmith-generated.json), in metres, Y-up. Every room, door, hall and the
-   entrance stairs come from mapDefinition.objects of that WorldSmith map. */
+   entrance stairs come from mapDefinition.objects of that WorldSmith map.
+   Rooms 10-13 of the map (11-14 in the depot key) are the staff annex rooms
+   added by hand to the south side of map 54: barracks, mess hall, medbay and
+   command office. */
 const OUT_DIR = 'worldsmith/mecha-depot/3d-ring';
 const ASSET_DIR = 'assets/ring';
 const GLB_FILE = path.join(OUT_DIR, 'ironhold-mecha-depot-ring.glb');
@@ -46,8 +49,12 @@ const ZONES = {
   8: { name: 'PRACTICE LANE', lines: ['PRACTICE LANE'], sub: 'Striped lane from the ring to the armory', color: '#a3e635' },
   9: { name: 'ARMORY WORKSHOP & VAULT', lines: ['ARMORY WORKSHOP', '& VAULT'], sub: 'Lower right; benches, loader arm, racks', color: '#fb7185' },
   10: { name: 'WAREHOUSE', lines: ['WAREHOUSE'], sub: 'Bottom-right store room; stacked crates', color: '#cbd5e1' },
+  11: { name: 'STAFF BARRACKS', lines: ['STAFF BARRACKS'], sub: 'South annex; bunks and lockers', color: '#f472b6' },
+  12: { name: 'MESS HALL', lines: ['MESS HALL'], sub: 'South annex; tables and food counter', color: '#fbbf24' },
+  13: { name: 'MEDBAY', lines: ['MEDBAY'], sub: 'South annex; cots, cabinets, trauma care', color: '#22d3ee' },
+  14: { name: 'COMMAND OFFICE', lines: ['COMMAND OFFICE'], sub: 'South annex; desks, screens, files', color: '#818cf8' },
 };
-const SIGN_WORLD = { 1: 5.2, 2: 6.0, 3: 4.8, 4: 5.6, 5: 4.6, 6: 4.6, 7: 5.6, 8: 5.4, 9: 5.0, 10: 4.8 };
+const SIGN_WORLD = { 1: 5.2, 2: 6.0, 3: 4.8, 4: 5.6, 5: 4.6, 6: 4.6, 7: 5.6, 8: 5.4, 9: 5.0, 10: 4.8, 11: 6.0, 12: 5.6, 13: 5.6, 14: 4.8 };
 
 // --------------------------------------------------------------- materials ---
 const MATS = {};
@@ -1063,6 +1070,112 @@ function buildWarehouse() {
   for (const z of [-14.0, -5.0, 4.0, 13.0]) trussX(cx - hw + 1.0, cx + hw - 1.0, cz + z, 10, [0.25, 0.75]);
 }
 
+// ------------------------------------------------------------ staff annex ---
+function buildStaffRooms() {
+  // room 11: staff barracks (map room-10)
+  {
+    const r = ROOM[11];
+    for (const bz of [26.0, 29.0, 32.0, 35.0, 38.0, 41.0]) {
+      const bx = r.x0 + 1.9;
+      obox(B('metal_dark'), bx, 0, bz, 1.0, 0.3, 2.0, 0);
+      obox(B('mech_dark'), bx, 0.3, bz, 0.94, 0.18, 1.94, 0);
+      obox(B('crate_metal'), bx, 0.48, bz - 0.76, 0.7, 0.12, 0.36, 0);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) obox(B('metal_dark'), bx + sx * 0.46, 0.48, bz + sz * 0.94, 0.07, 1.45, 0.07, 0);
+      obox(B('metal_dark'), bx, 1.93, bz, 1.0, 0.08, 2.0, 0);
+      obox(B('mech_dark'), bx, 2.01, bz, 0.94, 0.16, 1.94, 0);
+      obox(B('crate_metal'), bx, 2.17, bz - 0.76, 0.7, 0.12, 0.36, 0);
+      obox(B('trim_11'), bx, 1.86, bz + 1.04, 1.0, 0.07, 0.07, 0);
+      obox(B('crate_metal'), bx + 1.5, 0, bz + 1.0, 0.8, 0.6, 0.7, 0.05);
+    }
+    for (let i = 0; i < 6; i++) {
+      const lx = r.x1 - 4.9 - i * 1.0;
+      obox(B('metal_dark'), lx, 0, r.z1 - 0.75, 0.9, 2.0, 0.55, 0);
+      obox(B('trim_11'), lx, 2.0, r.z1 - 0.75, 0.92, 0.08, 0.57, 0);
+      obox(B('hazard'), lx, 1.0, r.z1 - 1.04, 0.1, 0.3, 0.04, 0);
+    }
+    obox(B('metal'), r.x1 - 0.75, 0, r.cz - 2.0, 0.6, 0.9, 3.0, 0);
+    obox(B('screen'), r.x1 - 0.44, 1.35, r.cz - 2.0, 0.05, 0.7, 1.6, 0);
+    obox(B('lamp'), r.cx, 4.9, r.cz - 6.0, 2.4, 0.12, 0.6, 0);
+    obox(B('lamp'), r.cx, 4.9, r.cz + 6.0, 2.4, 0.12, 0.6, 0);
+    floorSign(11, r.cx, r.cz - 5.6, signs);
+    for (const z of [r.z0 + 3.5, r.cz, r.z1 - 3.5]) trussX(r.x0 + 1.0, r.x1 - 1.0, z, 11, [0.25, 0.75]);
+  }
+  // room 12: mess hall (map room-11)
+  {
+    const r = ROOM[12];
+    for (const tz of [28.0, 32.5, 37.0]) {
+      const tx = r.cx - 1.5;
+      obox(B('metal'), tx, 0.74, tz, 3.0, 0.08, 0.95, 0);
+      for (const sx of [-1, 1]) {
+        obox(B('metal_dark'), tx + sx * 1.15, 0, tz, 0.1, 0.74, 0.8, 0);
+        obox(B('mech_dark'), tx, 0.42, tz + sx * 0.8, 3.0, 0.08, 0.32, 0);
+        for (const bx of [-1.3, 0, 1.3]) obox(B('metal_dark'), tx + bx, 0, tz + sx * 0.8, 0.08, 0.42, 0.28, 0);
+      }
+      obox(B('crate_metal'), tx - 0.8, 0.82, tz, 0.5, 0.14, 0.54, 0);
+      obox(B('mech_light'), tx + 0.5, 0.82, tz - 0.12, 0.55, 0.06, 0.36, 0);
+    }
+    const kx = r.x1 - 1.0;
+    obox(B('metal_dark'), kx, 0, r.cz, 0.7, 1.0, 18.0, 0);
+    obox(B('metal'), kx, 1.0, r.cz, 0.78, 0.08, 18.2, 0);
+    obox(B('crate_metal'), kx, 1.08, r.cz - 5.0, 0.55, 0.4, 0.9, 0);
+    obox(B('screen'), kx, 1.08, r.cz - 2.8, 0.55, 0.32, 0.8, 0);
+    obox(B('crate_metal'), kx, 1.08, r.cz + 1.2, 0.55, 0.45, 1.1, 0);
+    obox(B('crate_dark'), kx, 1.08, r.cz + 4.2, 0.55, 0.36, 0.9, 0);
+    obox(B('lamp'), r.cx - 1.5, 4.9, r.cz - 4.6, 2.2, 0.12, 0.6, 0);
+    obox(B('lamp'), r.cx - 1.5, 4.9, r.cz + 4.6, 2.2, 0.12, 0.6, 0);
+    floorSign(12, r.cx + 3.2, r.z0 + 4.2, signs);
+    for (const z of [r.z0 + 3.2, r.cz, r.z1 - 3.2]) trussX(r.x0 + 1.0, r.x1 - 1.0, z, 12, [0.25, 0.75]);
+  }
+  // room 13: medbay (map room-12)
+  {
+    const r = ROOM[13];
+    for (const cz of [24.5, 27.5, 30.5, 33.5, 36.5, 39.5]) {
+      const cx = r.x0 + 2.0;
+      obox(B('metal_dark'), cx, 0, cz, 1.0, 0.42, 2.1, 0);
+      obox(B('mech_light'), cx, 0.42, cz, 0.92, 0.16, 2.0, 0);
+      obox(B('crate_metal'), cx, 0.58, cz - 0.85, 0.66, 0.1, 0.4, 0);
+      obox(B('trim_13'), cx, 0.1, cz + 1.07, 1.02, 0.08, 0.08, 0);
+      obox(B('screen'), r.x0 + 0.22, 2.0, cz - 0.6, 0.05, 0.34, 0.5, 0);
+    }
+    for (const cz of [27.0, 31.0, 35.0]) {
+      obox(B('metal_dark'), r.x1 - 1.0, 0, cz, 0.6, 2.1, 3.2, 0);
+      obox(B('glass'), r.x1 - 1.0, 1.15, cz, 0.62, 0.55, 2.9, 0);
+      obox(B('crate_metal'), r.x1 - 1.0, 0.33, cz, 0.5, 0.45, 2.6, 0);
+      obox(B('trim_13'), r.x1 - 1.0, 2.1, cz, 0.62, 0.08, 3.24, 0);
+    }
+    obox(B('metal'), r.cx, 0, r.cz, 1.1, 0.8, 0.7, 0.2);
+    obox(B('crate_metal'), r.cx, 0.8, r.cz, 0.65, 0.22, 0.45, 0.2);
+    obox(B('lamp'), r.cx, 4.9, r.z0 + 5.2, 2.6, 0.12, 0.7, 0);
+    obox(B('lamp'), r.cx, 4.9, r.z1 - 5.2, 2.6, 0.12, 0.7, 0);
+    floorSign(13, r.cx + 1.5, r.z0 + 6.0, signs);
+    for (const z of [r.z0 + 3.2, r.cz, r.z1 - 3.2]) trussX(r.x0 + 1.0, r.x1 - 1.0, z, 13, [0.25, 0.75]);
+  }
+  // room 14: command office (map room-13)
+  {
+    const r = ROOM[14];
+    for (const dx of [r.cx - 3.2, r.cx + 3.0]) {
+      obox(B('metal_dark'), dx, 0, r.z1 - 1.6, 2.6, 0.78, 1.1, 0);
+      obox(B('metal'), dx, 0.78, r.z1 - 1.6, 2.7, 0.08, 1.2, 0);
+      obox(B('screen'), dx - 0.55, 0.86, r.z1 - 1.7, 0.8, 0.5, 0.06, 0);
+      obox(B('screen'), dx + 0.55, 0.86, r.z1 - 1.7, 0.8, 0.5, 0.06, 0);
+      officeChair(dx, r.z1 - 3.1, Math.PI, 'trim_14');
+    }
+    for (const sx of [-3.4, 0, 3.4]) obox(B('screen'), r.cx + sx, 2.3, r.z1 - 0.22, 2.2, 0.9, 0.06, 0);
+    obox(B('trim_14'), r.cx, 3.05, r.z1 - 0.22, 11.0, 0.08, 0.08, 0);
+    obox(B('metal_dark'), r.cx, 0, r.cz + 3.2, 3.2, 0.9, 1.8, 0);
+    obox(B('metal'), r.cx, 0.9, r.cz + 3.2, 3.3, 0.06, 1.9, 0);
+    obox(B('screen'), r.cx, 0.96, r.cz + 3.2, 2.6, 0.04, 1.3, 0);
+    for (const fz of [r.z0 + 4.0, r.z0 + 5.2, r.z0 + 6.4, r.z0 + 9.0]) {
+      obox(B('metal_dark'), r.x1 - 0.95, 0, fz, 0.55, 1.9, 1.0, 0);
+      obox(B('trim_14'), r.x1 - 1.24, 1.1, fz, 0.04, 0.1, 0.5, 0);
+    }
+    obox(B('lamp'), r.cx, 4.9, r.z0 + 4.5, 2.2, 0.12, 0.6, 0);
+    obox(B('lamp'), r.cx, 4.9, r.z1 - 4.5, 2.2, 0.12, 0.6, 0);
+    floorSign(14, r.cx, r.z0 + 6.2, signs);
+    for (const z of [r.z0 + 3.5, r.cz, r.z1 - 3.5]) trussX(r.x0 + 1.0, r.x1 - 1.0, z, 14, [0.25, 0.75]);
+  }
+}
+
 // --------------------------------------------------------------- exterior ---
 function buildExterior() {
   const rocks = [
@@ -1115,6 +1228,7 @@ buildStaging();
 buildPracticeLane();
 buildArmory();
 buildWarehouse();
+buildStaffRooms();
 
 floorSign(1, 0, 4.5, signs, -0.875);
 floorSign(2, -15.4, 0, signs);

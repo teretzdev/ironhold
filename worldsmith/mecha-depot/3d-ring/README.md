@@ -20,14 +20,20 @@ The map was made with the WorldSmith map generator (algorithm `worldsmith-dungeo
 | 8 | PRACTICE LANE |
 | 9 | ARMORY WORKSHOP & VAULT |
 | 10 | WAREHOUSE |
+| 11 | STAFF BARRACKS (south annex, map `room-10`) |
+| 12 | MESS HALL (south annex, map `room-11`) |
+| 13 | MEDBAY (south annex, map `room-12`) |
+| 14 | COMMAND OFFICE (south annex, map `room-13`) |
 
-`build-ring3d.mjs` reads the raw map JSON and builds the level from it: the 10 rooms (`room-0`..`room-9`), the doors `door-1`..`door-8`, `hall-1` and the entrance stairs. Grid scale is 5.0 m per cell; the map origin sits at the hub centre. Room floors, walls, door openings with jambs and headers, the round hall, stairs, props and mechs are all placed from the map shapes. Mechs come from the component kit (`mech-components.mjs`, `MECH_ROSTER`) as in pass 7. The old hand-placed ring floorplan is no longer the source of the 3D level.
+Rooms 11-14 and doors `door-9`..`door-12` were added by hand to the south side of the map for the staff buildings.
+
+`build-ring3d.mjs` reads the raw map JSON and builds the level from it: the 14 rooms (`room-0`..`room-13`), the doors `door-1`..`door-12`, `hall-1` and the entrance stairs. Grid scale is 5.0 m per cell; the map origin sits at the hub centre. Room floors, walls, door openings with jambs and headers, the round hall, stairs, props and mechs are all placed from the map shapes. Mechs come from the component kit (`mech-components.mjs`, `MECH_ROSTER`) as in pass 7. The old hand-placed ring floorplan is no longer the source of the 3D level.
 
 ## Contents
 
-- `ironhold-mecha-depot-ring.glb` — the model, in metres, Y-up: 150,432 vertices, 75,216 triangles, 4 materials, 5,447,436 bytes. Footprint 234 m by 104 m (x -107..127, z -72..32).
-- `ring-collision.json` — 203 boxes, 1,353 oriented boxes, 58 cylinders and 3 arcs, 18 mechs with sizes and door-header clearance for gameplay.
-- `renders/` — 1600x1000 stills: `topdown`, `overview`, `overview2`, `eye-pit`, `eye-ring`, `eye-gallery`, `eye-construction`, `eye-maintenance`, `eye-staging`, `eye-practice`, `eye-armory`, `eye-warehouse`. `manifest.json` lists them.
+- `ironhold-mecha-depot-ring.glb` — the model, in metres, Y-up: 164,124 vertices, 82,062 triangles, 4 materials, 5,900,712 bytes. Footprint 234 m by 119 m (x -107..127, z -72..47).
+- `ring-collision.json` — 272 boxes, 1,493 oriented boxes, 58 cylinders and 3 arcs, 18 mechs with sizes and door-header clearance for gameplay.
+- `renders/` — 1600x1000 stills: `topdown`, `overview`, `overview2`, `eye-pit`, `eye-ring`, `eye-gallery`, `eye-construction`, `eye-maintenance`, `eye-staging`, `eye-practice`, `eye-armory`, `eye-warehouse`, `eye-barracks`, `eye-medbay`, `eye-messhall`, `eye-command`. `manifest.json` lists them.
 
 ## Passes
 
@@ -39,17 +45,18 @@ The map was made with the WorldSmith map generator (algorithm `worldsmith-dungeo
 | 6 | Quantized mesh attributes (`KHR_mesh_quantization`: normalized 16-bit positions, 8-bit normals and tangents) and the shared viewer module with walk-through, labels, orbit, maps, quality panel, collision overlay and deep links. Size drops from 5.5 MB to 4.0 MB |
 | 7 | Mechs rebuilt from the component kit (`mech-components.mjs`, `mech-part-helpers.mjs`, `mech-parts-*.mjs`): each mech is a `MECH_ROSTER` spec assembled by `assembleMech`, and the `mech()` helper scales it under its height limit. The kit page `mech-kit.html` shows the 8 mech classes walking and fighting. Size grows from 4.0 MB to 5.5 MB (5,459,504 bytes), 151,328 vertices, 75,664 triangles. The kit now has 367 parts (27 hero, 4 Simian), 17 `MECH_ROSTER` specs (including `simian`), and 14 kit samples. Pass 8 reuses the kit with 18 mechs and lowers the GLB to 5,447,436 bytes |
 | 8 | Rebuilt from the WorldSmith generated map (item 54): walls, floors, door openings, the round hall, stairs and props all come from the map rooms and doors; 18 kit mechs placed from the map; new viewer config with map rooms, doors, walkable shapes, cameras and 10 area lights (30 lamps); collision export rebuilt |
+| 9 | Staff annex: map 54 gets rooms 11-14 (staff barracks, mess hall, medbay, command office) and doors 9-12 with props, signs and lights; GLB 164,124 vertices, 82,062 triangles, 5,900,712 bytes; collision 272 boxes, 1,493 oriented boxes; renders add four eye-level views |
 
 ## Materials
 
 | Material | Source materials | Maps |
 | --- | --- | --- |
-| `ring_world` | 10 floors, corridor floor, 2 walls, 3 crates, hazard, 7 mech armours | base + normal + roughness atlas |
-| `ring_emissive` | 10 zone trims, `trim_2_glow`, `screen`, `lamp`, `spark`, `door_red`, 10 signs, 13 nameplates | emissive atlas |
+| `ring_world` | 14 floors, corridor floor, 2 walls, 3 crates, hazard, 7 mech armours | base + normal + roughness atlas |
+| `ring_emissive` | 14 zone trims, `trim_2_glow`, `screen`, `lamp`, `spark`, `door_red`, 14 signs, 13 nameplates | emissive atlas |
 | `ring_solids` | `ground`, `concrete`, `metal`, `metal_dark`, `hazard_dark`, `rock`, `panel`, `pipe`, `belt` | none (vertex colour only) |
 | `glass` | display-case glass, kept separate because it is translucent | none (alpha blend) |
 
-Base textures and colours are stored as per-vertex colour (`COLOR_0`, normalized bytes) that multiplies the base atlas. The surface atlas is 2048x1024 (six 504 px cells at 512 px pitch with a 4 px wrapped gutter); the emissive atlas is 4096x2048. The PNG files in `assets/ring/tex/` are the source images; `ring-glb.mjs` embeds each atlas as whichever is smaller: the PNG or a JPEG at quality 90 with 4:4:4 colour. That keeps the base, normal and roughness maps as JPEG and the flat emissive map as PNG. Primitive indices use 16 bits when a primitive has at most 65,535 vertices. The Khronos validator reports 0 errors, 0 warnings, 0 infos, 0 hints.
+Base textures and colours are stored as per-vertex colour (`COLOR_0`, normalized bytes) that multiplies the base atlas. The surface atlas is 2048x1024 (six 504 px cells at 512 px pitch with a 4 px wrapped gutter); the emissive atlas is 4096x4096. The PNG files in `assets/ring/tex/` are the source images; `ring-glb.mjs` embeds each atlas as whichever is smaller: the PNG or a JPEG at quality 90 with 4:4:4 colour. That keeps the base, normal and roughness maps as JPEG and the flat emissive map as PNG. Primitive indices use 16 bits when a primitive has at most 65,535 vertices. The Khronos validator reports 0 errors, 0 warnings, 0 infos, 0 hints.
 
 ## Collision export
 
@@ -74,7 +81,7 @@ From the repo root:
 npm install
 npm run ring:build      # textures, atlases, GLB, ring-collision.json
 npm run ring:validate   # Khronos glTF validator on the GLB
-npm run ring:render     # 12 stills into renders/ (starts serve.mjs itself)
+npm run ring:render     # 16 stills into renders/ (starts serve.mjs itself)
 npm run ring:all        # build + validate + render
 npm run serve           # then open http://127.0.0.1:4180/ring-3d.html
 ```
@@ -83,11 +90,11 @@ npm run serve           # then open http://127.0.0.1:4180/ring-3d.html
 
 ## Viewer
 
-`ring-3d.html` uses the shared viewer module `level-viewer.mjs` with the config `ring-viewer.config.mjs` (cameras, lights, room and door labels, walkable shapes, spawn point, all from map item 54). It shows 30 lights (one main lamp and two softer fill lamps per area, 10 areas).
+`ring-3d.html` uses the shared viewer module `level-viewer.mjs` with the config `ring-viewer.config.mjs` (cameras, lights, room and door labels, walkable shapes, spawn point, all from map item 54). It shows 42 lights (one main lamp and two softer fill lamps per area, 14 areas).
 
-- Camera preset buttons along the bottom switch between the 12 cameras (`[` and `]` cycle).
+- Camera preset buttons along the bottom switch between the 16 cameras (`[` and `]` cycle).
 - `Free orbit` (`o`): drag to rotate, wheel or pinch to zoom, shift-drag or right-drag to pan.
-- `Walk-through` (`w`): first-person at 1.7 m eye height; WASD or arrows move, Shift runs, drag or click to lock the mouse to look, Esc exits. Movement uses the collision shapes in `ring-collision.json` and the walkable shapes in the config (10 rooms, 8 doors, hall 1 and the 5 steps of the entrance stairs, which go down to y = -0.55 m).
+- `Walk-through` (`w`): first-person at 1.7 m eye height; WASD or arrows move, Shift runs, drag or click to lock the mouse to look, Esc exits. Movement uses the collision shapes in `ring-collision.json` and the walkable shapes in the config (14 rooms, 12 doors, hall 1 and the 5 steps of the entrance stairs, which go down to y = -0.55 m).
 - `Labels: on/off` (`l`): room, door and mech labels over the level. Click one to jump the camera to it and open an info card (area, centre, ceiling, size; door clear width and header height; mech height, width and radius).
 - `Surface textures: on/off` (`t`) and the Surface maps panel: base colour, normal, roughness and emissive maps switch separately, with a normal-strength slider (0 to 2).
 - Quality & speed panel: FPS, draw calls, triangles, and High / Medium / Low presets (shadows, pixel ratio, fill lamps).

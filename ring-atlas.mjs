@@ -7,7 +7,7 @@ import sharp from 'sharp';
    1. Surface atlas (base, normal, rough): the six tiling textures in a 3x2 grid
       inside a power-of-two 2048x1024 image. Cell 504 px, 4 px wrapped gutter
       round each cell so mip levels do not bleed into the neighbour; pitch 512.
-   2. Emissive atlas 4096x2048: 10 room signs (1024x512, 4 per row), 13 mech
+   2. Emissive atlas 4096x4096: 14 room signs (1024x512, 4 per row), 13 mech
       nameplates (512x256, 8 per row) and solid 128x128 colour swatches for the
       zone trim, glow lamps and the red arena doors. The swatches go in the free
       corner next to the last, partly filled sign row. */
@@ -17,7 +17,7 @@ export const TEX_CELLS = {
   floor_deck: [0, 0], wall_panel: [1, 0], crate_wood: [2, 0],
   crate_metal: [0, 1], hazard_stripes: [1, 1], mech_armor: [2, 1],
 };
-export const EMIS = { W: 4096, H: 2048 };
+export const EMIS = { W: 4096, H: 4096 };
 
 // world tiling UV (u, v in tile units) -> surface atlas UV in [0, 1]
 export function atlasUV(texKey, u, v) {

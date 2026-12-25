@@ -14,9 +14,9 @@
 
 # Generated 6:01:23 PM
 
-**Map:** Generated 6:01:23 PM — grid 40 (square), 30 objects
+**Map:** Generated 6:01:23 PM — grid 40 (square), 42 objects
 
-Object counts: shape:polygon×1, shape:rectangle×19, text:prop×10
+Object counts: shape:polygon×1, shape:rectangle×27, text:prop×14
 
 | Room | Shape | x | y | w | h | Depot area |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -30,6 +30,10 @@ Object counts: shape:polygon×1, shape:rectangle×19, text:prop×10
 | room-7 | rectangle | 2 | 13 | 9 | 6 | 8. PRACTICE LANE |
 | room-8 | rectangle | 39 | 4 | 9 | 5 | 9. ARMORY WORKSHOP & VAULT |
 | room-9 | rectangle | 3 | 2 | 7 | 9 | 10. WAREHOUSE |
+| room-10 | rectangle | 2 | 20 | 5 | 5 | 11. STAFF BARRACKS |
+| room-11 | rectangle | 8 | 20 | 4 | 5 | 12. MESS HALL |
+| room-12 | rectangle | 13 | 20 | 4 | 5 | 13. MEDBAY |
+| room-13 | rectangle | 18 | 21 | 3 | 4 | 14. COMMAND OFFICE |
 | hall-1 | rectangle | 6 | 11 | 1 | 2 | hallway |
 | door-1 | rectangle | 23 | 10 | 1 | 3 | door |
 | door-2 | rectangle | 26 | 16 | 3 | 1 | door |
@@ -39,6 +43,10 @@ Object counts: shape:polygon×1, shape:rectangle×19, text:prop×10
 | door-6 | rectangle | 17 | 6 | 3 | 1 | door |
 | door-7 | rectangle | 10 | 16 | 3 | 1 | door |
 | door-8 | rectangle | 37 | 6 | 3 | 1 | door |
+| door-9 | rectangle | 4 | 18 | 1 | 3 | door |
+| door-10 | rectangle | 9 | 18 | 1 | 3 | door |
+| door-11 | rectangle | 14 | 18 | 1 | 3 | door |
+| door-12 | rectangle | 19 | 19 | 1 | 3 | door |
 | dungeon-entrance-stairs | rectangle | 22 | 20 | 2 | 2 | stairs |
 
 - text room-label-0: {"id": "room-label-0", "kind": "text", "x": 22.6, "y": 15.55, "w": 1.2, "h": 1, "rotation": 0, "text": "1", "locked": false, "meta": {"semanticType": "prop", "generatedLabel": true, "roomId": 0}}
@@ -51,11 +59,17 @@ Object counts: shape:polygon×1, shape:rectangle×19, text:prop×10
 - text room-label-7: {"id": "room-label-7", "kind": "text", "x": 6.1, "y": 15.55, "w": 1.2, "h": 1, "rotation": 0, "text": "8", "locked": false, "meta": {"semanticType": "prop", "generatedLabel": true, "roomId": 7}}
 - text room-label-8: {"id": "room-label-8", "kind": "text", "x": 43.1, "y": 6.05, "w": 1.2, "h": 1, "rotation": 0, "text": "9", "locked": false, "meta": {"semanticType": "prop", "generatedLabel": true, "roomId": 8}}
 - text room-label-9: {"id": "room-label-9", "kind": "text", "x": 6.1, "y": 6.05, "w": 1.2, "h": 1, "rotation": 0, "text": "10", "locked": false, "meta": {"semanticType": "prop", "generatedLabel": true, "roomId": 9}}
+- text room-label-10: {"id":"room-label-10","kind":"text","x":4.1,"y":22.05,"w":1.2,"h":1,"rotation":0,"text":"11","locked":false,"meta":{"semanticType":"prop","generatedLabel":true,"roomId":10}}
+- text room-label-11: {"id":"room-label-11","kind":"text","x":9.6,"y":22.05,"w":1.2,"h":1,"rotation":0,"text":"12","locked":false,"meta":{"semanticType":"prop","generatedLabel":true,"roomId":11}}
+- text room-label-12: {"id":"room-label-12","kind":"text","x":14.6,"y":22.05,"w":1.2,"h":1,"rotation":0,"text":"13","locked":false,"meta":{"semanticType":"prop","generatedLabel":true,"roomId":12}}
+- text room-label-13: {"id":"room-label-13","kind":"text","x":19.1,"y":22.55,"w":1.2,"h":1,"rotation":0,"text":"14","locked":false,"meta":{"semanticType":"prop","generatedLabel":true,"roomId":13}}
 
 ## Generation
 
 - Source: generated (worldsmith-dungeon-v1), seed 1837835159
 - Map: medium (64x46), layout classic, 10 rooms, room size 5-9, chaos 30, corridor intensity 15, circular chance 20, great hall chance 15
+
+Staff annexes: four rooms and four doors were added by hand to the south side for the depot staff buildings: room-10 (11 STAFF BARRACKS), room-11 (12 MESS HALL), room-12 (13 MEDBAY), room-13 (14 COMMAND OFFICE), with doors door-9..door-12.
 
 ## Room mapping (depot areas)
 
@@ -71,3 +85,7 @@ Object counts: shape:polygon×1, shape:rectangle×19, text:prop×10
 | 8 | PRACTICE LANE |
 | 9 | ARMORY WORKSHOP & VAULT |
 | 10 | WAREHOUSE |
+| 11 | STAFF BARRACKS |
+| 12 | MESS HALL |
+| 13 | MEDBAY |
+| 14 | COMMAND OFFICE |

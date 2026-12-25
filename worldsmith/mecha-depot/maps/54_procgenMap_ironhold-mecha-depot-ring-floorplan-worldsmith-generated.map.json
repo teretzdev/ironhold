@@ -5,7 +5,7 @@
     "gridSize": 40,
     "gridMode": "square",
     "createdAt": "2026-12-23T00:01:23.644Z",
-    "updatedAt": "2026-12-23T00:01:23.644Z",
+    "updatedAt": "2026-12-24T00:00:00.000Z",
     "version": 1
   },
   "viewport": {
@@ -1155,6 +1155,438 @@
       "meta": {
         "semanticType": "stairs",
         "stairsDirection": "south"
+      }
+    },
+    {
+      "id": "room-10",
+      "kind": "shape",
+      "shapeType": "rectangle",
+      "x": 2,
+      "y": 20,
+      "w": 5,
+      "h": 5,
+      "rotation": 0,
+      "locked": false,
+      "style": {
+        "floor": {
+          "textureImage": "",
+          "textureScale": 1,
+          "textureRotation": 0,
+          "fillColor": "#F3EDE3",
+          "fillOpacity": 1,
+          "blendMode": "source-over"
+        },
+        "border": {
+          "strokeColor": "#333333",
+          "strokeWidth": 0.08,
+          "strokeOpacity": 1,
+          "dash": [],
+          "cornerRadius": 0
+        },
+        "wall": {
+          "strokeColor": "#333333",
+          "strokeWidth": 0.1,
+          "roughness": 0.2,
+          "cap": "round",
+          "join": "round",
+          "shadow": 0
+        }
+      },
+      "meta": {
+        "semanticType": "room",
+        "depth": 3,
+        "isGreatHall": false
+      }
+    },
+    {
+      "id": "room-11",
+      "kind": "shape",
+      "shapeType": "rectangle",
+      "x": 8,
+      "y": 20,
+      "w": 4,
+      "h": 5,
+      "rotation": 0,
+      "locked": false,
+      "style": {
+        "floor": {
+          "textureImage": "",
+          "textureScale": 1,
+          "textureRotation": 0,
+          "fillColor": "#F3EDE3",
+          "fillOpacity": 1,
+          "blendMode": "source-over"
+        },
+        "border": {
+          "strokeColor": "#333333",
+          "strokeWidth": 0.08,
+          "strokeOpacity": 1,
+          "dash": [],
+          "cornerRadius": 0
+        },
+        "wall": {
+          "strokeColor": "#333333",
+          "strokeWidth": 0.1,
+          "roughness": 0.2,
+          "cap": "round",
+          "join": "round",
+          "shadow": 0
+        }
+      },
+      "meta": {
+        "semanticType": "room",
+        "depth": 3,
+        "isGreatHall": false
+      }
+    },
+    {
+      "id": "room-12",
+      "kind": "shape",
+      "shapeType": "rectangle",
+      "x": 13,
+      "y": 20,
+      "w": 4,
+      "h": 5,
+      "rotation": 0,
+      "locked": false,
+      "style": {
+        "floor": {
+          "textureImage": "",
+          "textureScale": 1,
+          "textureRotation": 0,
+          "fillColor": "#F3EDE3",
+          "fillOpacity": 1,
+          "blendMode": "source-over"
+        },
+        "border": {
+          "strokeColor": "#333333",
+          "strokeWidth": 0.08,
+          "strokeOpacity": 1,
+          "dash": [],
+          "cornerRadius": 0
+        },
+        "wall": {
+          "strokeColor": "#333333",
+          "strokeWidth": 0.1,
+          "roughness": 0.2,
+          "cap": "round",
+          "join": "round",
+          "shadow": 0
+        }
+      },
+      "meta": {
+        "semanticType": "room",
+        "depth": 3,
+        "isGreatHall": false
+      }
+    },
+    {
+      "id": "room-13",
+      "kind": "shape",
+      "shapeType": "rectangle",
+      "x": 18,
+      "y": 21,
+      "w": 3,
+      "h": 4,
+      "rotation": 0,
+      "locked": false,
+      "style": {
+        "floor": {
+          "textureImage": "",
+          "textureScale": 1,
+          "textureRotation": 0,
+          "fillColor": "#F3EDE3",
+          "fillOpacity": 1,
+          "blendMode": "source-over"
+        },
+        "border": {
+          "strokeColor": "#333333",
+          "strokeWidth": 0.08,
+          "strokeOpacity": 1,
+          "dash": [],
+          "cornerRadius": 0
+        },
+        "wall": {
+          "strokeColor": "#333333",
+          "strokeWidth": 0.1,
+          "roughness": 0.2,
+          "cap": "round",
+          "join": "round",
+          "shadow": 0
+        }
+      },
+      "meta": {
+        "semanticType": "room",
+        "depth": 3,
+        "isGreatHall": false
+      }
+    },
+    {
+      "id": "door-9",
+      "kind": "shape",
+      "shapeType": "rectangle",
+      "x": 4,
+      "y": 18,
+      "w": 1,
+      "h": 3,
+      "rotation": 0,
+      "locked": false,
+      "style": {
+        "floor": {
+          "textureImage": "",
+          "textureScale": 1,
+          "textureRotation": 0,
+          "fillColor": "#F3EDE3",
+          "fillOpacity": 1,
+          "blendMode": "source-over"
+        },
+        "border": {
+          "strokeColor": "#333333",
+          "strokeWidth": 0.08,
+          "strokeOpacity": 1,
+          "dash": [],
+          "cornerRadius": 0
+        },
+        "wall": {
+          "strokeColor": "#333333",
+          "strokeWidth": 0.1,
+          "roughness": 0,
+          "cap": "round",
+          "join": "round",
+          "shadow": 0
+        }
+      },
+      "meta": {
+        "semanticType": "door",
+        "doorType": "unlocked",
+        "doorOrientation": "vertical"
+      }
+    },
+    {
+      "id": "door-10",
+      "kind": "shape",
+      "shapeType": "rectangle",
+      "x": 9,
+      "y": 18,
+      "w": 1,
+      "h": 3,
+      "rotation": 0,
+      "locked": false,
+      "style": {
+        "floor": {
+          "textureImage": "",
+          "textureScale": 1,
+          "textureRotation": 0,
+          "fillColor": "#F3EDE3",
+          "fillOpacity": 1,
+          "blendMode": "source-over"
+        },
+        "border": {
+          "strokeColor": "#333333",
+          "strokeWidth": 0.08,
+          "strokeOpacity": 1,
+          "dash": [],
+          "cornerRadius": 0
+        },
+        "wall": {
+          "strokeColor": "#333333",
+          "strokeWidth": 0.1,
+          "roughness": 0,
+          "cap": "round",
+          "join": "round",
+          "shadow": 0
+        }
+      },
+      "meta": {
+        "semanticType": "door",
+        "doorType": "unlocked",
+        "doorOrientation": "vertical"
+      }
+    },
+    {
+      "id": "door-11",
+      "kind": "shape",
+      "shapeType": "rectangle",
+      "x": 14,
+      "y": 18,
+      "w": 1,
+      "h": 3,
+      "rotation": 0,
+      "locked": false,
+      "style": {
+        "floor": {
+          "textureImage": "",
+          "textureScale": 1,
+          "textureRotation": 0,
+          "fillColor": "#F3EDE3",
+          "fillOpacity": 1,
+          "blendMode": "source-over"
+        },
+        "border": {
+          "strokeColor": "#333333",
+          "strokeWidth": 0.08,
+          "strokeOpacity": 1,
+          "dash": [],
+          "cornerRadius": 0
+        },
+        "wall": {
+          "strokeColor": "#333333",
+          "strokeWidth": 0.1,
+          "roughness": 0,
+          "cap": "round",
+          "join": "round",
+          "shadow": 0
+        }
+      },
+      "meta": {
+        "semanticType": "door",
+        "doorType": "unlocked",
+        "doorOrientation": "vertical"
+      }
+    },
+    {
+      "id": "door-12",
+      "kind": "shape",
+      "shapeType": "rectangle",
+      "x": 19,
+      "y": 19,
+      "w": 1,
+      "h": 3,
+      "rotation": 0,
+      "locked": false,
+      "style": {
+        "floor": {
+          "textureImage": "",
+          "textureScale": 1,
+          "textureRotation": 0,
+          "fillColor": "#F3EDE3",
+          "fillOpacity": 1,
+          "blendMode": "source-over"
+        },
+        "border": {
+          "strokeColor": "#333333",
+          "strokeWidth": 0.08,
+          "strokeOpacity": 1,
+          "dash": [],
+          "cornerRadius": 0
+        },
+        "wall": {
+          "strokeColor": "#333333",
+          "strokeWidth": 0.1,
+          "roughness": 0,
+          "cap": "round",
+          "join": "round",
+          "shadow": 0
+        }
+      },
+      "meta": {
+        "semanticType": "door",
+        "doorType": "unlocked",
+        "doorOrientation": "vertical"
+      }
+    },
+    {
+      "id": "room-label-10",
+      "kind": "text",
+      "x": 4.1,
+      "y": 22.05,
+      "w": 1.2,
+      "h": 1,
+      "rotation": 0,
+      "text": "11",
+      "locked": false,
+      "style": {
+        "text": {
+          "fontFamily": "Georgia, serif",
+          "fontSize": 0.95,
+          "fontWeight": 600,
+          "align": "center",
+          "color": "#333333",
+          "background": "transparent"
+        }
+      },
+      "meta": {
+        "semanticType": "prop",
+        "generatedLabel": true,
+        "roomId": 10
+      }
+    },
+    {
+      "id": "room-label-11",
+      "kind": "text",
+      "x": 9.6,
+      "y": 22.05,
+      "w": 1.2,
+      "h": 1,
+      "rotation": 0,
+      "text": "12",
+      "locked": false,
+      "style": {
+        "text": {
+          "fontFamily": "Georgia, serif",
+          "fontSize": 0.95,
+          "fontWeight": 600,
+          "align": "center",
+          "color": "#333333",
+          "background": "transparent"
+        }
+      },
+      "meta": {
+        "semanticType": "prop",
+        "generatedLabel": true,
+        "roomId": 11
+      }
+    },
+    {
+      "id": "room-label-12",
+      "kind": "text",
+      "x": 14.6,
+      "y": 22.05,
+      "w": 1.2,
+      "h": 1,
+      "rotation": 0,
+      "text": "13",
+      "locked": false,
+      "style": {
+        "text": {
+          "fontFamily": "Georgia, serif",
+          "fontSize": 0.95,
+          "fontWeight": 600,
+          "align": "center",
+          "color": "#333333",
+          "background": "transparent"
+        }
+      },
+      "meta": {
+        "semanticType": "prop",
+        "generatedLabel": true,
+        "roomId": 12
+      }
+    },
+    {
+      "id": "room-label-13",
+      "kind": "text",
+      "x": 19.1,
+      "y": 22.55,
+      "w": 1.2,
+      "h": 1,
+      "rotation": 0,
+      "text": "14",
+      "locked": false,
+      "style": {
+        "text": {
+          "fontFamily": "Georgia, serif",
+          "fontSize": 0.95,
+          "fontWeight": 600,
+          "align": "center",
+          "color": "#333333",
+          "background": "transparent"
+        }
+      },
+      "meta": {
+        "semanticType": "prop",
+        "generatedLabel": true,
+        "roomId": 13
       }
     }
   ],
