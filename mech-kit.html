@@ -14,6 +14,11 @@
   #bar button:hover { border-color: #7fb6ca; color: #fff; }
   #bar #menuBtn { font-size: 13px; padding: 9px 14px; letter-spacing: .04em; }
   #bar #menuBtn.open { background: #ff9f1c; border-color: #ff9f1c; color: #081016; }
+  #bar #kitClose { margin-left: auto; }
+  #kitOpen { position: fixed; right: 18px; top: 14px; z-index: 7; display: none; font: 600 12px/1 "Segoe UI", Arial, sans-serif; color: #d7e8f0; background: rgba(10, 18, 24, .86); border: 1px solid #2a3d4d; border-radius: 6px; padding: 8px 11px; cursor: pointer; }
+  #kitOpen:hover { border-color: #ff9f1c; color: #fff; }
+  body.kit-closed #title, body.kit-closed #status, body.kit-closed #legend, body.kit-closed #bar, body.kit-closed #mega, body.kit-closed #searchPanel, body.kit-closed #config, body.kit-closed #catalog, body.kit-closed #catalogBack, body.kit-closed #refit, body.kit-closed #legsUi, body.kit-closed #legsStrip, body.kit-closed #hud, body.kit-closed #banner, body.kit-closed #rangeFocus, body.kit-closed #muzzleToggle, body.kit-closed #perf, body.kit-closed #sandHud, body.kit-closed #sandReticle, body.kit-closed #labels { display: none !important; }
+  body.kit-closed #kitOpen { display: block; }
   #bar #labelsBtn { display: inline-flex; align-items: center; gap: 6px; }
   #bar #labelsBtn kbd { font: 700 10px/1 ui-monospace, Consolas, monospace; background: rgba(127, 182, 202, .18); border: 1px solid #2a3d4d; border-radius: 3px; padding: 2px 5px; }
   #bar #labelsBtn.on { background: #ff9f1c; border-color: #ff9f1c; color: #081016; }
@@ -184,6 +189,7 @@
 </style>
 </head>
 <body>
+<button type="button" id="kitOpen">Mech component kit ▸</button>
 <div id="title">MECH COMPONENT KIT<small>drag to orbit · wheel to zoom · right-drag to pan</small></div>
 <div id="status"></div>
 <div id="legend"></div>
@@ -4698,6 +4704,20 @@ function menuColumn() {
   const vn = document.createElement('span');
   vn.id = 'viewNow';
   bar.appendChild(vn);
+  const kb = document.createElement('button');
+  kb.type = 'button'; kb.id = 'kitClose'; kb.textContent = '✕ Close';
+  kb.title = 'Close the kit panels';
+  kb.setAttribute('aria-label', 'Close the mech component kit panels');
+  kb.addEventListener('click', () => {
+    setMenu(false); clearSearch();
+    document.body.classList.add('kit-closed');
+    document.getElementById('kitOpen').focus();
+  });
+  bar.appendChild(kb);
+  document.getElementById('kitOpen').addEventListener('click', () => {
+    document.body.classList.remove('kit-closed');
+    document.getElementById('menuBtn').focus();
+  });
   document.addEventListener('pointerdown', (e) => {
     if (mega.classList.contains('open') && !mega.contains(e.target) && !bar.contains(e.target)) setMenu(false);
   });
