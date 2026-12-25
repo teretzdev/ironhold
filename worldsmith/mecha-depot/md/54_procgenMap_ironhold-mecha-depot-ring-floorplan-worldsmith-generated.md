@@ -3,7 +3,7 @@
 - Type: procgenMap
 - WorldSmith id: `6b2b10dcb1086f459281a858`
 - Created: 2026-12-23T00:07:56.673Z
-- Updated: 2026-12-25T06:25:57.688Z
+- Updated: 2026-12-25T07:18:58.434Z
 - Raw: `raw/54_procgenMap_ironhold-mecha-depot-ring-floorplan-worldsmith-generated.json`
 - Map file: `maps/54_procgenMap_ironhold-mecha-depot-ring-floorplan-worldsmith-generated.map.json`
 - Image: `images/54_procgenMap_ironhold-mecha-depot-ring-floorplan-worldsmith-generated.png`
