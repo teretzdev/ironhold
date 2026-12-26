@@ -16,8 +16,22 @@ stay free of three.js and Node imports.
   focus (Tab to a heading to open it). The search box next to `☰ Menu` searches
   every part (name, note, set, body part, skill) and every menu view, and opens
   the chosen result. Escape clears the search or the part filter.
+- 3D labels are hidden by default. Hold `L` to show them while the key is
+  down; the `Labels` button in the bottom bar lights up with the key and a
+  click on it keeps the labels on.
 - View hashes still work: `#g:<groupId>` for a body part, `#p:<partId>` for one
   part, and the old keys (`#range`, `#refit`, `#config`, set keys, ...).
+
+## Gallery icon strip
+
+- When a body part group opens (for example **All hand weapons**), a row of
+  small part icons shows along the bottom. One icon for each part in the group;
+  the images are rendered from the part meshes (`iconBuild`) and cached.
+- The chosen icon is in the middle, larger and clear. The icons away from the
+  middle are smaller and more see-through. Mouse wheel over the row, Left /
+  Right arrow keys, or a click on an icon move the choice and show that part
+  alone. `galleryStripShow`, `galleryStripLayout`, `galleryStripSelect`
+  hold the state, and `window.__galleryStrip()` returns it.
 
 ## Frames and units
 
@@ -135,28 +149,84 @@ stay free of three.js and Node imports.
 - W/S walk, A/D turn the legs, and the mouse or arrow keys aim. The HUD shows
   mode, speed, zoom, aim rate and hits.
 
-## Refit bay: storage racks and a robot buddy
+## Legs line: shop row of legs
+
+- Open `mech-kit.html#legsline` or press **Legs line** in the menu. All 45
+  leg parts stand in a row on round pads in front of a dark wall. The chosen
+  leg sits in the middle and turns slowly, with a lit ring on its pad. The
+  cards under the row show name, set and price.
+- Left / Right arrow keys (or the ◀ ▶ buttons, or a click on a card) scrub the
+  line. `Enter`, the **Buy** button, or a click on the lit leg buys it: the
+  credits go down and the card gets an **Owned** tag. A legendary leg costs
+  420 cr, heavy 220, medium 150, standard 120, light 90. Credits and owned legs
+  stay in memory for the browser session. `LEGS_SHOP` holds both.
+
+## Refit bay: storage racks and a ceiling ring robot
 
 - Open `mech-kit.html#refit` or press **Refit bay**. The garage has a back wall
-  with a roller door, side walls, wall lamps, a painted bay outline and a mech
-  on a round service pad. Two component cabinets stand on the sides
-  (Cabinet A left, Cabinet B right, 3 shelves x 2 bays = 12 bays), plus a
-  tracked robot buddy with a lifting column and two IK arms, and two salvage
+  with a roller door, side walls, wall lamps, a raised bay floor slab with
+  hazard edges, a painted bay outline and a mech on a round service pad. The
+  front edge has an open roll-up door: two corner posts with guide rails, a
+  header beam and the shutter rolled up under it, over a steel threshold. Two
+  component cabinets stand against the side walls on floor plinths (Cabinet A
+  left, Cabinet B right, 3 shelves x 2 bays = 12 bays, at x = ±8.8), plus the
+  ceiling ring robot (ring track, trolley, two IK arms), and two salvage
   pallets at the front corners.
+- Hover the mouse over a part on the mech: the part under the cursor gets
+  orange flashes that fade in and out, with a fast flicker that shifts from
+  mesh to mesh (`refitPrepGlow`, `updateRefitGlow`). Each mech part has its
+  own material copies so the glow touches only that part. The cursor turns to a
+  pointer while a part is hovered. Hover is off during a refit job.
 - The cabinets show one kit group at a time, 12 parts per page (`REFIT.perPage`).
-  The panel tabs pick the group, Prev/Next flip pages. Small parts sit full
-  size; big parts are scaled down to fit a bay (`refitBayScale`).
+  The panel has a group select and Prev/Next page buttons on one row, one row
+  of Cut off / Auto / Reset, one row of SandPiper buttons, and a one line
+  summary. The parts and skills list sits in a folded "Parts & skills" line.
+  Small parts sit full size; big parts are scaled down to fit a bay
+  (`refitBayScale`). In the bay the two cabinet name labels always show.
+  Up / Down arrow keys change the kit group and Left / Right arrow keys change
+  the page. A banner at the top of the bay (`#shelfToast`) names the group and
+  page on each change for about 2.5 s. The shelf bays that hold the parts of
+  the current page are marked with a pulsing amber glow: a plate on the shelf
+  floor, a bar on the front hazard lip and a glow on the back panel
+  (`refitBayHighlight`, material `refit.hiMat`).
+- The robot is a ring track hung from the ceiling over the bay by roof beams and
+  four hanger rods (`RING` in `mech-kit.html`). A trolley runs around the ring
+  and carries two long IK arms: the left arm has a gripper claw, the right arm a
+  saw disc. It is idle at the front right of the ring (`RING.home`). At rest
+  the gripper hand tucks in and up (`RING.restIn`, `RING.restDrop`) and both
+  elbows swing along the ring track, clear of the cabinets. When an arm gets a
+  target, the elbow eases back out beside it (`RING.restEase`). Each arm
+  target is clamped to the arm reach (`(RING.l1 + RING.l2) * 0.985`, about
+  9.5 m); if a point is out of reach, the job goes on once the trolley is in
+  place and the tip sits at the closest point it can reach (`handAt`).
+- The elbows stay out of the cabinets during a job. The guard `ringElbow` tests
+  the upper arm, forearm and hand head against the rack solids
+  (`REFIT_RACK_BOXES`, built from `refitCabinetParts`, the same part list
+  that builds the cabinet meshes, so the guard follows any shelf or panel
+  change; exact segment-to-box distance, with pads
+  `RING.armPad`, `RING.forePad`, `RING.headPad` for the gripper and
+  `RING.sawPad` for the saw). The elbow stays out of the rack footprint unless
+  it is in front of or above the racks (`RING.zoneX`, `zoneZ`, `zoneY`) or
+  outside the room. When the natural IK elbow pose is not clear, the elbow turns
+  round its IK circle to the nearest clear angle, holds that angle while it stays
+  clear, and eases back to the natural pose (`RING.elbowEase`) when it is clear
+  again. The hand also enters and leaves a bay in line with its opening: it goes
+  to a point in front of the bay (`REFIT.holdX`) first, then straight in, and
+  backs out the same way.
 - Click a shelf part in 3D (or use Auto refit / Cut off) to refit the mech. The
-  buddy drives to the rack, takes the new part in its left hand, drives beside
-  the mech, cuts the old part off with the saw on its right arm (sparks, 0.8 s),
-  parks the old part in the rack bay the new part came from, then carries the
-  new part to the mount and welds it on (0.6 s). The spec updates and the mech
-  rebuilds. Click a mech part to cut it off and park it beside the racks
-  (`salvage` spot). The body lifts on its column to reach high mounts.
-- The **Configurator** is the default view (no hash). It uses the same bay
-  scene and robot buddy: when a part select changes, the buddy fetches the new
-  part from the rack, cuts the old part off and installs the new one. The spec
-  is synced to `CONFIG` when the buddy finishes. Preset changes rebuild the
+  trolley swings to the part, the saw arm cuts it off (sparks, 0.8 s) and the
+  part drops to the floor (phase `fall`). Then the gripper takes the new part
+  from the cabinet, carries it to the mount and welds it on (0.6 s, phase
+  `install`); the spec updates and the mech rebuilds. Last, the gripper picks
+  the fallen old part up from the floor (phase `pick`) and parks it in the rack
+  bay the new part came from (phase `park`). Click a mech part to cut it off
+  only: cut, fall, pick, then park it on a salvage pallet (also `park`). An
+  empty mount skips the cut and fetches the new part straight away.
+- The **Configurator** is hidden by default. Open it from the menu or with
+  `#config`; the default view (no hash) is the 1v1 arena. It uses the same bay
+  scene and ring robot: when a part select changes, the ring robot cuts the old
+  part off, fetches the new part from the rack and installs it. The spec
+  is synced to `CONFIG` when the ring robot finishes. Preset changes rebuild the
   scene at once. Clicking a shelf part or a mech part works here too.
 - `REFIT_DEFAULT_SPEC` is the starting mech and `REFIT_SANDPIPER_SPEC` is the
   SandPiper preset. `window.__refit()` shows the bay state,
@@ -164,7 +234,9 @@ stay free of three.js and Node imports.
   `window.__refitPresetSandpiper()` loads the SandPiper preset,
   `window.__refitStartSandpiper()` starts its deploy-and-fire mode,
   `window.__refitShelf(group, page)` sets the racks and
-  `window.__stepRefit(dt, n)` steps the buddy animation.
+  `window.__stepRefit(dt, n)` steps the ring robot and job animation. The
+  `__refit()` readout also has `bot` (ring angle, trolley) and `arms`
+  (tips, elbows, targets, holds).
 
 ## Checks
 
