@@ -5,7 +5,7 @@ WorldSmith conversion of the Mega Funhouse work in this repo: the 146-room black
 ## Live WorldSmith project
 
 - Platform: worldsmith.io (saved under the signed-in account)
-- Status: live on worldsmith.io. All 42 entries are saved and sorted into 21 folders named "Funhouse - <type>" under My Creations > Saved Items (folder ids in `folders.json`)
+- Status: live on worldsmith.io. All 42 entries are saved in one folder named "Funhouse" under My Creations > Saved Items (folder id in `folders.json`)
 - Index: `index.json` (item ids, types, raw file stems) and `manifest.json` (Markdown export summary)
 - Raw API JSON: `raw/` (42 full getItem wrappers, each with `_id`, `name`, dates, and `data`)
 - Markdown mirror: `md/` (42 files, 42 real entries, 208 KB total; no unhandled block types)

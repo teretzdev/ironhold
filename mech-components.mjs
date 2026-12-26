@@ -1316,15 +1316,18 @@ export const LEGENDARY_CLASSES = [
   },
 ];
 
+// slot order for spec parts; an equipped part with a skill uses the slot as its range muzzle key
+const SPEC_KEYS = ['legs', 'torso', 'shoulders', 'arms', 'back', 'shoulderWeapon', 'handWeapon', 'shield'];
+// skill record for an equipped part, or null
+function partSkill(slot, id) {
+  const comp = id && KIT[id];
+  return comp && comp.skill ? { slot, partId: id, partName: comp.name, rarity: comp.rarity || null, ...comp.skill } : null;
+}
 // Skills granted by the parts in a spec, in slot order. Pure data, no baking.
 export function specSkills(spec) {
   const out = [];
-  const add = (slot, id) => {
-    const comp = id && KIT[id];
-    if (comp && comp.skill) out.push({ slot, partId: id, partName: comp.name, rarity: comp.rarity || null, ...comp.skill });
-  };
-  for (const key of ['legs', 'torso', 'shoulders', 'arms', 'back', 'shoulderWeapon', 'handWeapon', 'shield']) add(key, spec[key]);
-  for (const id of spec.extras || []) add('extra', id);
+  for (const key of SPEC_KEYS) { const s = partSkill(key, spec[key]); if (s) out.push(s); }
+  for (const id of spec.extras || []) { const s = partSkill('extra', id); if (s) out.push(s); }
   return out;
 }
 
@@ -1414,17 +1417,14 @@ export function assembleMech(spec) {
       const ss = baked.sockets.map((s) => ({ name: s.name, x: s.x, y: s.y + lift, z: s.z }));
       mechSockets[id] = (mechSockets[id] || []).concat(ss);
     }
-    // equipped parts that grant a special attack add their skill here (slot is the range muzzle key)
-    if (comp.skill) skills.push({ slot: key, partId: id, partName: comp.name, rarity: comp.rarity || null, ...comp.skill });
+    const skill = partSkill(key, id);
+    if (skill) skills.push(skill);
     parts.push({ slot: key, id, name: comp.name, group: comp.group });
   };
   const legs = spec.legs ? KIT[spec.legs] : null;
   if (spec.legs && !legs) throw new Error(`unknown kit part: ${spec.legs}`);
   const mountY = legs ? (legs.mountY ?? 3.3) : 3.3;
-  if (legs) add('legs', spec.legs, 0);
-  for (const slot of ['torso', 'shoulders', 'arms', 'back', 'shoulderWeapon', 'handWeapon', 'shield']) {
-    if (spec[slot]) add(slot, spec[slot], mountY);
-  }
+  for (const slot of SPEC_KEYS) if (spec[slot]) add(slot, spec[slot], slot === 'legs' ? 0 : mountY);
   for (const id of spec.extras || []) add('extra', id, mountY);
 
   let height = 0, radius = 0;
