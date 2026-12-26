@@ -43,10 +43,11 @@ export default {
     'eye-messhall': { label: 'Mess hall', fov: 70, near: 0.1, far: 400, pos: [-72.0, 2.2, 24.5], look: [-63.0, 1.4, 39.0] },
     'eye-medbay': { label: 'Medbay', fov: 70, near: 0.1, far: 400, pos: [-47.0, 2.2, 24.5], look: [-38.0, 1.4, 39.0] },
     'eye-command': { label: 'Command office', fov: 70, near: 0.1, far: 400, pos: [-23.5, 2.2, 29.5], look: [-16.0, 1.4, 41.0] },
+    'eye-hall': { label: 'Staff hallway', fov: 72, near: 0.1, far: 400, pos: [-101.0, 2.2, 17.5], look: [-40.0, 1.6, 17.5] },
   },
   // room labels with info-card data (from map item 54; area key in the root README.md)
   rooms: [
-    { id: 'pit', num: 1, name: 'THE PIT', sub: 'Area 1', center: [0, 0], size: [40, 40], ceilingY: 6, labelY: 4.2, note: 'Hub room THE PIT; entrance stairs at the south side' },
+    { id: 'pit', num: 1, name: 'THE PIT', sub: 'Area 1', center: [0, 0], size: [40, 40], ceilingY: 6, labelY: 4.2, note: 'Hub room THE PIT; arena floor lift with six sunken spaces; entrance stairs at the south side' },
     { id: 'ring', num: 2, name: 'BAY RING & BELT', sub: 'Area 2', center: [2.5, -47.5], radius: 22.5, ceilingY: 6, labelY: 4.2, note: 'Round bay hall: eight bays round the belt transport' },
     { id: 'arena', num: 3, name: 'ARENA DOORS', sub: 'Area 3', center: [47.5, 0], size: [45, 30], ceilingY: 6, labelY: 4.2, note: 'Red arena blast doors on the west and east walls' },
     { id: 'gallery', num: 4, name: 'GALLERY & MECH DISPLAY', sub: 'Area 4', center: [-40, 2.5], size: [30, 25], ceilingY: 6, labelY: 4.2, note: 'Mechs in glass display cases' },
@@ -73,10 +74,14 @@ export default {
     { id: 'hall-1', name: 'Hall 1 (Practice lane / Warehouse)', short: 'HALL 1', kind: 'hall', from: 'PRACTICE LANE', to: 'WAREHOUSE', center: [-82.5, -20], width: 5, headerY: 5.3, fromCenter: [-82.5, 0] },
     { id: 'blast-west', name: 'West arena blast door', short: 'BLAST W', kind: 'blast door', from: 'ARENA DOORS', to: 'THE PIT', center: [25, 0], width: 4.6, headerY: 5.3, fromCenter: [47.5, 0], note: 'Red arena blast door' },
     { id: 'blast-east', name: 'East arena blast door', short: 'BLAST E', kind: 'blast door', from: 'ARENA DOORS', to: 'STAGING HALL & CRANES', center: [70, 0], width: 4.6, headerY: 5.3, fromCenter: [47.5, 0], note: 'Red arena blast door' },
-    { id: 'door-9', name: 'Door 9 (Practice lane / Staff barracks)', short: 'DOOR 9', kind: 'door', from: 'PRACTICE LANE', to: 'STAFF BARRACKS', center: [-92.5, 17.5], width: 5, headerY: 5.3, fromCenter: [-82.5, 0] },
-    { id: 'door-10', name: 'Door 10 (Practice lane / Mess hall)', short: 'DOOR 10', kind: 'door', from: 'PRACTICE LANE', to: 'MESS HALL', center: [-67.5, 17.5], width: 5, headerY: 5.3, fromCenter: [-82.5, 0] },
-    { id: 'door-11', name: 'Door 11 (Gallery / Medbay)', short: 'DOOR 11', kind: 'door', from: 'GALLERY & MECH DISPLAY', to: 'MEDBAY', center: [-42.5, 17.5], width: 5, headerY: 5.3, fromCenter: [-40, 2.5] },
-    { id: 'door-12', name: 'Door 12 (The Pit / Command office)', short: 'DOOR 12', kind: 'door', from: 'THE PIT', to: 'COMMAND OFFICE', center: [-17.5, 22.5], width: 5, headerY: 5.3, fromCenter: [0, 0] },
+    { id: 'door-9', name: 'Door 9 (Practice lane / Staff hallway)', short: 'DOOR 9', kind: 'door', from: 'PRACTICE LANE', to: 'STAFF HALLWAY', center: [-82.5, 15], width: 5, headerY: 5.3, fromCenter: [-82.5, 0] },
+    { id: 'door-10', name: 'Door 10 (Gallery / Staff hallway)', short: 'DOOR 10', kind: 'door', from: 'GALLERY & MECH DISPLAY', to: 'STAFF HALLWAY', center: [-37.5, 15], width: 5, headerY: 5.3, fromCenter: [-40, 2.5] },
+    { id: 'door-11', name: 'Door 11 (Staff hallway / Staff barracks)', short: 'DOOR 11', kind: 'door', from: 'STAFF HALLWAY', to: 'STAFF BARRACKS', center: [-92.5, 25], width: 5, headerY: 5.3, fromCenter: [-82.5, 15] },
+    { id: 'door-12', name: 'Door 12 (Staff hallway / Mess hall)', short: 'DOOR 12', kind: 'door', from: 'STAFF HALLWAY', to: 'MESS HALL', center: [-62.5, 25], width: 5, headerY: 5.3, fromCenter: [-82.5, 15] },
+    { id: 'door-13', name: 'Door 13 (Staff hallway / Medbay)', short: 'DOOR 13', kind: 'door', from: 'STAFF HALLWAY', to: 'MEDBAY', center: [-42.5, 25], width: 5, headerY: 5.3, fromCenter: [-82.5, 15] },
+    { id: 'door-14', name: 'Door 14 (Staff hallway / Command office)', short: 'DOOR 14', kind: 'door', from: 'STAFF HALLWAY', to: 'COMMAND OFFICE', center: [-22.5, 25], width: 5, headerY: 5.3, fromCenter: [-82.5, 15] },
+    { id: 'door-15', name: 'Door 15 (Staff hallway / The Pit)', short: 'DOOR 15', kind: 'door', from: 'STAFF HALLWAY', to: 'THE PIT', center: [-17.5, 17.5], width: 5, headerY: 5.3, fromCenter: [-82.5, 15] },
+    { id: 'hall-2', name: 'Hall 2 (Staff hallway)', short: 'HALL 2', kind: 'hall', from: 'PRACTICE LANE / GALLERY', to: 'THE PIT / STAFF ROOMS', center: [-62.5, 17.5], width: 5, headerY: 5.3, fromCenter: [-82.5, 15] },
   ],
   // mech display names in the order of ring-collision.json mechs
   mechNames: [
@@ -85,7 +90,7 @@ export default {
     'IRONCLAD (GALLERY)', 'PROJECT CHIMERA', 'COLOSSUS FRAME', 'PHANTOM STEALTH UNIT', 'HAMMERMILL',
     'STRIPPED HULL', 'STAGED FRAME A (SAW FIEND)', 'STAGED FRAME B (FIRESTORM)', 'TRAINING FRAME',
   ],
-  // walkable floor shapes for walk-through mode (rooms, doors, hall and stairs of map item 54)
+  // walkable floor shapes for walk-through mode (rooms, doors, halls and stairs of map item 54)
   walkable: [
     { kind: 'rect', min: [-20, -20], max: [20, 20], floorY: 0 },               // room 1 THE PIT (hub)
     { kind: 'circle', center: [2.5, -47.5], radius: 22.5, floorY: 0 },         // room 2 bay ring (round)
@@ -101,10 +106,14 @@ export default {
     { kind: 'rect', min: [-75, 20], max: [-55, 45], floorY: 0 },               // room 12 mess hall
     { kind: 'rect', min: [-50, 20], max: [-30, 45], floorY: 0 },               // room 13 medbay
     { kind: 'rect', min: [-25, 25], max: [-10, 45], floorY: 0 },               // room 14 command office
-    { kind: 'rect', min: [-95, 10], max: [-90, 25], floorY: 0 },               // door-9
-    { kind: 'rect', min: [-70, 10], max: [-65, 25], floorY: 0 },               // door-10
-    { kind: 'rect', min: [-45, 10], max: [-40, 25], floorY: 0 },               // door-11
-    { kind: 'rect', min: [-20, 15], max: [-15, 30], floorY: 0 },               // door-12
+    { kind: 'rect', min: [-85, 10], max: [-80, 20], floorY: 0 },               // door-9
+    { kind: 'rect', min: [-40, 10], max: [-35, 20], floorY: 0 },               // door-10
+    { kind: 'rect', min: [-95, 20], max: [-90, 30], floorY: 0 },               // door-11
+    { kind: 'rect', min: [-65, 20], max: [-60, 30], floorY: 0 },               // door-12
+    { kind: 'rect', min: [-45, 20], max: [-40, 30], floorY: 0 },               // door-13
+    { kind: 'rect', min: [-25, 20], max: [-20, 30], floorY: 0 },               // door-14
+    { kind: 'rect', min: [-20, 15], max: [-15, 20], floorY: 0 },               // door-15
+    { kind: 'rect', min: [-105, 15], max: [-20, 20], floorY: 0 },              // hall-2 staff hallway
     { kind: 'rect', min: [0, -30], max: [5, -15], floorY: 0 },                 // door-1
     { kind: 'rect', min: [15, 0], max: [30, 5], floorY: 0 },                   // door-2
     { kind: 'rect', min: [-30, 0], max: [-15, 5], floorY: 0 },                 // door-3

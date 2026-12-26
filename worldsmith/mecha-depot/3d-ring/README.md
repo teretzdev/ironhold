@@ -25,15 +25,15 @@ The map was made with the WorldSmith map generator (algorithm `worldsmith-dungeo
 | 13 | MEDBAY (south annex, map `room-12`) |
 | 14 | COMMAND OFFICE (south annex, map `room-13`) |
 
-Rooms 11-14 and doors `door-9`..`door-12` were added by hand to the south side of the map for the staff buildings.
+Rooms 11-14, the staff hallway `hall-2` and doors `door-9`..`door-15` were added by hand to the south side of the map for the staff buildings. `hall-2` runs along the north side of the staff rooms: door-9 (practice lane), door-10 (gallery) and door-15 (THE PIT) open the hallway to the rest of the depot; door-11..door-14 open each staff room onto it.
 
-`build-ring3d.mjs` reads the raw map JSON and builds the level from it: the 14 rooms (`room-0`..`room-13`), the doors `door-1`..`door-12`, `hall-1` and the entrance stairs. Grid scale is 5.0 m per cell; the map origin sits at the hub centre. Room floors, walls, door openings with jambs and headers, the round hall, stairs, props and mechs are all placed from the map shapes. Mechs come from the component kit (`mech-components.mjs`, `MECH_ROSTER`) as in pass 7. The old hand-placed ring floorplan is no longer the source of the 3D level.
+`build-ring3d.mjs` reads the raw map JSON and builds the level from it: the 14 rooms (`room-0`..`room-13`), the doors `door-1`..`door-15`, `hall-1`, `hall-2` and the entrance stairs. Grid scale is 5.0 m per cell; the map origin sits at the hub centre. Room floors, walls, door openings with jambs and headers, the round hall, stairs, props and mechs are all placed from the map shapes. Mechs come from the component kit (`mech-components.mjs`, `MECH_ROSTER`) as in pass 7. The old hand-placed ring floorplan is no longer the source of the 3D level.
 
 ## Contents
 
-- `ironhold-mecha-depot-ring.glb` — the model, in metres, Y-up: 164,124 vertices, 82,062 triangles, 4 materials, 5,900,712 bytes. Footprint 234 m by 119 m (x -107..127, z -72..47).
-- `ring-collision.json` — 272 boxes, 1,493 oriented boxes, 58 cylinders and 3 arcs, 18 mechs with sizes and door-header clearance for gameplay.
-- `renders/` — 1600x1000 stills: `topdown`, `overview`, `overview2`, `eye-pit`, `eye-ring`, `eye-gallery`, `eye-construction`, `eye-maintenance`, `eye-staging`, `eye-practice`, `eye-armory`, `eye-warehouse`, `eye-barracks`, `eye-medbay`, `eye-messhall`, `eye-command`. `manifest.json` lists them.
+- `ironhold-mecha-depot-ring.glb` — the model, in metres, Y-up: 168,208 vertices, 84,104 triangles, 4 materials, 6,004,028 bytes. Footprint 234 m by 119 m (x -107..127, z -72..47).
+- `ring-collision.json` — 319 boxes, 1,493 oriented boxes, 58 cylinders and 3 arcs, 18 mechs with sizes and door-header clearance for gameplay.
+- `renders/` — 1600x1000 stills: `topdown`, `overview`, `overview2`, `eye-pit`, `eye-ring`, `eye-gallery`, `eye-construction`, `eye-maintenance`, `eye-staging`, `eye-practice`, `eye-armory`, `eye-warehouse`, `eye-barracks`, `eye-medbay`, `eye-messhall`, `eye-command`, `eye-hall`. `manifest.json` lists them.
 
 ## Passes
 
@@ -46,6 +46,7 @@ Rooms 11-14 and doors `door-9`..`door-12` were added by hand to the south side o
 | 7 | Mechs rebuilt from the component kit (`mech-components.mjs`, `mech-part-helpers.mjs`, `mech-parts-*.mjs`): each mech is a `MECH_ROSTER` spec assembled by `assembleMech`, and the `mech()` helper scales it under its height limit. The kit page `mech-kit.html` shows the 8 mech classes walking and fighting. Size grows from 4.0 MB to 5.5 MB (5,459,504 bytes), 151,328 vertices, 75,664 triangles. The kit now has 367 parts (27 hero, 4 Simian), 17 `MECH_ROSTER` specs (including `simian`), and 14 kit samples. Pass 8 reuses the kit with 18 mechs and lowers the GLB to 5,447,436 bytes |
 | 8 | Rebuilt from the WorldSmith generated map (item 54): walls, floors, door openings, the round hall, stairs and props all come from the map rooms and doors; 18 kit mechs placed from the map; new viewer config with map rooms, doors, walkable shapes, cameras and 10 area lights (30 lamps); collision export rebuilt |
 | 9 | Staff annex: map 54 gets rooms 11-14 (staff barracks, mess hall, medbay, command office) and doors 9-12 with props, signs and lights; GLB 164,124 vertices, 82,062 triangles, 5,900,712 bytes; collision 272 boxes, 1,493 oriented boxes; renders add four eye-level views |
+| 10 | Staff hallway (`hall-2`) replaces the direct annex doors: doors 9-15 open the hallway to the practice lane, the gallery and THE PIT and to each staff room; hallway end caps, ceiling strip and lamps. THE PIT arena floor lift, shown lowered: six sunken spaces in two rows of three with a hazard frame, rib lines, a glow line under each rim and a piston boss. New `eye-hall` camera. GLB 168,208 vertices, 84,104 triangles, 6,004,028 bytes; collision 319 boxes, 1,493 oriented boxes; renders add `eye-hall` |
 
 ## Materials
 
@@ -92,9 +93,9 @@ npm run serve           # then open http://127.0.0.1:4180/ring-3d.html
 
 `ring-3d.html` uses the shared viewer module `level-viewer.mjs` with the config `ring-viewer.config.mjs` (cameras, lights, room and door labels, walkable shapes, spawn point, all from map item 54). It shows 42 lights (one main lamp and two softer fill lamps per area, 14 areas).
 
-- Camera preset buttons along the bottom switch between the 16 cameras (`[` and `]` cycle).
+- Camera preset buttons along the bottom switch between the 17 cameras (`[` and `]` cycle).
 - `Free orbit` (`o`): drag to rotate, wheel or pinch to zoom, shift-drag or right-drag to pan.
-- `Walk-through` (`w`): first-person at 1.7 m eye height; WASD or arrows move, Shift runs, drag or click to lock the mouse to look, Esc exits. Movement uses the collision shapes in `ring-collision.json` and the walkable shapes in the config (14 rooms, 12 doors, hall 1 and the 5 steps of the entrance stairs, which go down to y = -0.55 m).
+- `Walk-through` (`w`): first-person at 1.7 m eye height; WASD or arrows move, Shift runs, drag or click to lock the mouse to look, Esc exits. Movement uses the collision shapes in `ring-collision.json` and the walkable shapes in the config (14 rooms, 15 doors, hall 1, hall 2 staff hallway and the 5 steps of the entrance stairs, which go down to y = -0.55 m).
 - `Labels: on/off` (`l`): room, door and mech labels over the level. Click one to jump the camera to it and open an info card (area, centre, ceiling, size; door clear width and header height; mech height, width and radius).
 - `Surface textures: on/off` (`t`) and the Surface maps panel: base colour, normal, roughness and emissive maps switch separately, with a normal-strength slider (0 to 2).
 - Quality & speed panel: FPS, draw calls, triangles, and High / Medium / Low presets (shadows, pixel ratio, fill lamps).

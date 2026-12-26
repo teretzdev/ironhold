@@ -21,88 +21,94 @@
     "eye-barracks",
     "eye-medbay",
     "eye-messhall",
-    "eye-command"
+    "eye-command",
+    "eye-hall"
   ],
   "renders": [
     {
       "cam": "topdown",
       "file": "renders/topdown.png",
-      "bytes": 771851
+      "bytes": 785248
     },
     {
       "cam": "overview",
       "file": "renders/overview.png",
-      "bytes": 838953
+      "bytes": 853183
     },
     {
       "cam": "overview2",
       "file": "renders/overview2.png",
-      "bytes": 961530
+      "bytes": 977652
     },
     {
       "cam": "eye-pit",
       "file": "renders/eye-pit.png",
-      "bytes": 382871
+      "bytes": 556329
     },
     {
       "cam": "eye-ring",
       "file": "renders/eye-ring.png",
-      "bytes": 755330
+      "bytes": 755432
     },
     {
       "cam": "eye-gallery",
       "file": "renders/eye-gallery.png",
-      "bytes": 745956
+      "bytes": 771567
     },
     {
       "cam": "eye-construction",
       "file": "renders/eye-construction.png",
-      "bytes": 483797
+      "bytes": 483524
     },
     {
       "cam": "eye-maintenance",
       "file": "renders/eye-maintenance.png",
-      "bytes": 559470
+      "bytes": 559366
     },
     {
       "cam": "eye-staging",
       "file": "renders/eye-staging.png",
-      "bytes": 646782
+      "bytes": 644657
     },
     {
       "cam": "eye-practice",
       "file": "renders/eye-practice.png",
-      "bytes": 603062
+      "bytes": 608717
     },
     {
       "cam": "eye-armory",
       "file": "renders/eye-armory.png",
-      "bytes": 500101
+      "bytes": 498965
     },
     {
       "cam": "eye-warehouse",
       "file": "renders/eye-warehouse.png",
-      "bytes": 558851
+      "bytes": 559736
     },
     {
       "cam": "eye-barracks",
       "file": "renders/eye-barracks.png",
-      "bytes": 645001
+      "bytes": 527749
     },
     {
       "cam": "eye-medbay",
       "file": "renders/eye-medbay.png",
-      "bytes": 499299
+      "bytes": 413974
     },
     {
       "cam": "eye-messhall",
       "file": "renders/eye-messhall.png",
-      "bytes": 573520
+      "bytes": 551714
     },
     {
       "cam": "eye-command",
       "file": "renders/eye-command.png",
-      "bytes": 661348
+      "bytes": 654303
+    },
+    {
+      "cam": "eye-hall",
+      "file": "renders/eye-hall.png",
+      "bytes": 726979
     }
   ]
 }

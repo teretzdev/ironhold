@@ -46,6 +46,7 @@
 !/ring-glb.mjs
 !/ring-textures.mjs
 !/serve.mjs
+!/check-preview.mjs
 !/validate-glb.mjs
 !/yard3d-geom.mjs
 

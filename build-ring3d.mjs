@@ -644,11 +644,46 @@ const mapZ1 = Math.max(...ROOMS.map((r) => r.z1), ...CONNS.map((c) => c.z1));
 const FOOT = { x0: Math.floor(mapX0 - 2), x1: Math.ceil(mapX1 + 2), z0: Math.floor(mapZ0 - 2), z1: Math.ceil(mapZ1 + 2), ch: 8 };
 
 // --------------------------------------------------------------- ground & slabs ---
+// THE PIT arena floor lift: the centre plate covers six sunken spaces in two rows of
+// three. Raised, the plate is level and a mech can walk left to right over it. The
+// level shows the lowered state: six sunken spaces that a fallen mech can only leave
+// by going up (climb out) or down (drop to the belt tunnel).
+const PIT_LIFT = { cell: 3.0, rib: 0.4, cols: 3, rows: 2, depth: 1.8, lip: 0.32 };
+PIT_LIFT.hw = (PIT_LIFT.cols * PIT_LIFT.cell + (PIT_LIFT.cols - 1) * PIT_LIFT.rib) / 2; // 4.9 m
+PIT_LIFT.hd = (PIT_LIFT.rows * PIT_LIFT.cell + (PIT_LIFT.rows - 1) * PIT_LIFT.rib) / 2; // 3.2 m
+function pitLiftCells() {
+  const out = [];
+  for (let i = 0; i < PIT_LIFT.cols; i++) for (let j = 0; j < PIT_LIFT.rows; j++) {
+    const x0 = -PIT_LIFT.hw + i * (PIT_LIFT.cell + PIT_LIFT.rib);
+    const z0 = -PIT_LIFT.hd + j * (PIT_LIFT.cell + PIT_LIFT.rib);
+    out.push([x0, z0, x0 + PIT_LIFT.cell, z0 + PIT_LIFT.cell]);
+  }
+  return out;
+}
+// floor of THE PIT with the six lift spaces cut out
+function buildPitFloor(r) {
+  const { hw, hd, cell, rib, cols, rows } = PIT_LIFT;
+  const U = (x0, z0, x1, z1) => upQuad(B(`floor_${r.num}`), r.cx + x0, r.cz + z0, r.cx + x1, r.cz + z1, 0.006);
+  U(-r.halfW, -r.halfD, -hw, r.halfD);
+  U(hw, -r.halfD, r.halfW, r.halfD);
+  U(-hw, -r.halfD, hw, -hd);
+  U(-hw, hd, hw, r.halfD);
+  for (let i = 1; i < cols; i++) { const x = -hw + i * (cell + rib) - rib; U(x, -hd, x + rib, hd); }
+  for (let j = 1; j < rows; j++) { const z = -hd + j * (cell + rib) - rib; U(-hw, z, hw, z + rib); }
+}
 function buildBase() {
   upQuad(B('ground'), -260, -220, 280, 190, -0.55);
-  B('concrete').box(FOOT.x0 - 0.6, -0.55, FOOT.z0 - 0.6, FOOT.x1 + 0.6, -0.02, FOOT.z1 + 0.6);
+  const pit = ROOM[1], lip = PIT_LIFT.lip;
+  const px0 = pit.cx - PIT_LIFT.hw - lip, px1 = pit.cx + PIT_LIFT.hw + lip;
+  const pz0 = pit.cz - PIT_LIFT.hd - lip, pz1 = pit.cz + PIT_LIFT.hd + lip;
+  const sx0 = FOOT.x0 - 0.6, sx1 = FOOT.x1 + 0.6, sz0 = FOOT.z0 - 0.6, sz1 = FOOT.z1 + 0.6;
+  B('concrete').box(sx0, -0.55, sz0, px0, -0.02, sz1);
+  B('concrete').box(px1, -0.55, sz0, sx1, -0.02, sz1);
+  B('concrete').box(px0, -0.55, sz0, px1, -0.02, pz0);
+  B('concrete').box(px0, -0.55, pz1, px1, -0.02, sz1);
   for (const r of ROOMS) {
     if (r.circle) discUp(B(`floor_${r.num}`), r.cx, r.cz, r.halfW + 0.06, 0.006, 96);
+    else if (r.idx === 0) buildPitFloor(r);
     else upQuad(B(`floor_${r.num}`), r.x0, r.z0, r.x1, r.z1, 0.006);
   }
   for (const c of CONNS) if (c.kind !== 'stairs') upQuad(B('corridor_floor'), c.x0, c.z0, c.x1, c.z1, 0.010);
@@ -749,13 +784,77 @@ function buildWalls() {
     const alongX = (c.x1 - c.x0) >= (c.z1 - c.z0);
     const accent = c.type === 'locked' ? 'trim_3' : 'trim_2';
     const yTop = 5.3;
-    const jamb = (x0, z0, x1, z1) => {
-      B('wall_dark').box(x0, 0, z0, x1, yTop, z1);
-      B('metal_dark').box(x0 - 0.05, yTop, z0 - 0.05, x1 + 0.05, yTop + 0.16, z1 + 0.05);
-      B(accent).box(x0 - 0.04, 2.2, z0 - 0.04, x1 + 0.04, 2.32, z1 + 0.04);
+    // a hallway wall is cut open where a door or other link crosses it
+    const holesFor = (low) => {
+      if (c.kind !== 'hall') return [];
+      const out = [];
+      for (const d of CONNS) {
+        if (d === c || d.kind === 'stairs') continue;
+        if (alongX) {
+          const z = low ? c.z0 : c.z1;
+          if (d.z0 - 0.06 > z || d.z1 + 0.06 < z) continue;
+          const a = Math.max(d.x0, c.x0), b = Math.min(d.x1, c.x1);
+          if (b - a > 0.2) out.push([a, b]);
+        } else {
+          const x = low ? c.x0 : c.x1;
+          if (d.x0 - 0.06 > x || d.x1 + 0.06 < x) continue;
+          const a = Math.max(d.z0, c.z0), b = Math.min(d.z1, c.z1);
+          if (b - a > 0.2) out.push([a, b]);
+        }
+      }
+      return out;
     };
-    if (alongX) { jamb(c.x0, c.z0 - T, c.x1, c.z0); jamb(c.x0, c.z1, c.x1, c.z1 + T); }
-    else { jamb(c.x0 - T, c.z0, c.x0, c.z1); jamb(c.x1, c.z0, c.x1 + T, c.z1); }
+    const jambRun = (axis, lo, hi, a, b, holes) => {
+      for (const [s0, s1] of closedIntervals(a, b, holes)) {
+        if (axis === 'x') {
+          B('wall_dark').box(s0, 0, lo, s1, yTop, hi);
+          B('metal_dark').box(s0 - 0.05, yTop, lo - 0.05, s1 + 0.05, yTop + 0.16, hi + 0.05);
+          B(accent).box(s0 - 0.04, 2.2, lo - 0.04, s1 + 0.04, 2.32, hi + 0.04);
+        } else {
+          B('wall_dark').box(lo, 0, s0, hi, yTop, s1);
+          B('metal_dark').box(lo - 0.05, yTop, s0 - 0.05, hi + 0.05, yTop + 0.16, s1 + 0.05);
+          B(accent).box(lo - 0.04, 2.2, s0 - 0.04, hi + 0.04, 2.32, s1 + 0.04);
+        }
+      }
+    };
+    if (alongX) {
+      jambRun('x', c.z0 - T, c.z0, c.x0, c.x1, holesFor(true));
+      jambRun('x', c.z1, c.z1 + T, c.x0, c.x1, holesFor(false));
+    } else {
+      jambRun('z', c.x0 - T, c.x0, c.z0, c.z1, holesFor(true));
+      jambRun('z', c.x1, c.x1 + T, c.z0, c.z1, holesFor(false));
+    }
+    if (c.kind === 'hall') {
+      // close a hallway end that does not open into a room; add a ceiling strip and lamps
+      const openEndX = (x) => ROOMS.some((r) => x >= r.x0 - 0.06 && x <= r.x1 + 0.06 && Math.min(c.z1, r.z1) - Math.max(c.z0, r.z0) > 0.2);
+      const openEndZ = (z) => ROOMS.some((r) => z >= r.z0 - 0.06 && z <= r.z1 + 0.06 && Math.min(c.x1, r.x1) - Math.max(c.x0, r.x0) > 0.2);
+      const caps = alongX ? [c.x0, c.x1].filter((x) => !openEndX(x)) : [c.z0, c.z1].filter((z) => !openEndZ(z));
+      for (const v of caps) {
+        if (alongX) {
+          const wz0 = v === c.z0 ? v - T : v;
+          B('wall').box(c.x0, 0, wz0, c.x1, yTop, wz0 + T);
+          B('metal_dark').box(c.x0 - 0.05, yTop, wz0 - 0.05, c.x1 + 0.05, yTop + 0.16, wz0 + T + 0.05);
+          B(accent).box(c.x0 - 0.04, 0.18, wz0 - 0.04, c.x1 + 0.04, 0.42, wz0 + T + 0.04);
+        } else {
+          const wx0 = v === c.x0 ? v - T : v;
+          B('wall').box(wx0, 0, c.z0, wx0 + T, yTop, c.z1);
+          B('metal_dark').box(wx0 - 0.05, yTop, c.z0 - 0.05, wx0 + T + 0.05, yTop + 0.16, c.z1 + 0.05);
+          B(accent).box(wx0 - 0.04, 0.18, c.z0 - 0.04, wx0 + T + 0.04, 0.42, c.z1 + 0.04);
+        }
+      }
+      const n = Math.max(1, Math.floor((alongX ? c.x1 - c.x0 : c.z1 - c.z0) / 12));
+      if (alongX) {
+        const z = (c.z0 + c.z1) / 2;
+        B('metal_dark').box(c.x0, 5.62, z - 0.12, c.x1, 5.9, z + 0.12);
+        B(accent).box(c.x0, 5.68, z - 0.14, c.x1, 5.74, z + 0.14);
+        for (let k = 0; k < n; k++) obox(B('lamp'), c.x0 + ((k + 0.5) * (c.x1 - c.x0)) / n, 5.46, z, 0.5, 0.14, 0.5);
+      } else {
+        const x = (c.x0 + c.x1) / 2;
+        B('metal_dark').box(x - 0.12, 5.62, c.z0, x + 0.12, 5.9, c.z1);
+        B(accent).box(x - 0.14, 5.68, c.z0, x + 0.14, 5.74, c.z1);
+        for (let k = 0; k < n; k++) obox(B('lamp'), x, 5.46, c.z0 + ((k + 0.5) * (c.z1 - c.z0)) / n, 0.5, 0.14, 0.5);
+      }
+    }
   }
 }
 function buildStairs() {
@@ -795,11 +894,47 @@ function displayCase(x, z, spec, height, key) {
 }
 
 // ------------------------------------------------------------- the ten areas ---
+function buildPitLift(cx, cz) {
+  const { cell, hw, hd, depth, lip } = PIT_LIFT;
+  const y0 = -depth;
+  // hazard frame and rib lines on the arena floor around the six lift spaces
+  upQuad(B('hazard'), cx - hw - lip, cz - hd - lip, cx + hw + lip, cz - hd, 0.009);
+  upQuad(B('hazard'), cx - hw - lip, cz + hd, cx + hw + lip, cz + hd + lip, 0.009);
+  upQuad(B('hazard'), cx - hw - lip, cz - hd, cx - hw, cz + hd, 0.009);
+  upQuad(B('hazard'), cx + hw, cz - hd, cx + hw + lip, cz + hd, 0.009);
+  for (let i = 1; i < PIT_LIFT.cols; i++) {
+    const x = -hw + i * (cell + PIT_LIFT.rib) - PIT_LIFT.rib / 2;
+    upQuad(B('hazard'), cx + x - 0.06, cz - hd, cx + x + 0.06, cz + hd, 0.009);
+  }
+  for (let j = 1; j < PIT_LIFT.rows; j++) {
+    const z = -hd + j * (cell + PIT_LIFT.rib) - PIT_LIFT.rib / 2;
+    upQuad(B('hazard'), cx - hw, cz + z - 0.06, cx + hw, cz + z + 0.06, 0.009);
+  }
+  for (const [dx0, dz0, dx1, dz1] of pitLiftCells()) {
+    const x0 = cx + dx0, x1 = cx + dx1, z0 = cz + dz0, z1 = cz + dz1;
+    // sunken floor and inner walls
+    upQuad(B('hazard_dark'), x0, z0, x1, z1, y0);
+    B('metal_dark').box(x0, y0 - 0.02, z0, x0 + 0.12, 0.02, z1);
+    B('metal_dark').box(x1 - 0.12, y0 - 0.02, z0, x1, 0.02, z1);
+    B('metal_dark').box(x0 + 0.12, y0 - 0.02, z0, x1 - 0.12, 0.02, z0 + 0.12);
+    B('metal_dark').box(x0 + 0.12, y0 - 0.02, z1 - 0.12, x1 - 0.12, 0.02, z1);
+    // lift frame glow line just under the rim
+    const gy0 = -0.32, gy1 = -0.22, g = 0.05;
+    B('trim_1').box(x0 + 0.12, gy0, z0 + 0.12, x0 + 0.12 + g, gy1, z1 - 0.12);
+    B('trim_1').box(x1 - 0.12 - g, gy0, z0 + 0.12, x1 - 0.12, gy1, z1 - 0.12);
+    B('trim_1').box(x0 + 0.12, gy0, z0 + 0.12, x1 - 0.12, gy1, z0 + 0.12 + g);
+    B('trim_1').box(x0 + 0.12, gy0, z1 - 0.12 - g, x1 - 0.12, gy1, z1 - 0.12);
+    // centre piston boss on the sunken floor
+    solidCyl(B('metal'), x0 + cell / 2, z0 + cell / 2, 0.42, y0, y0 + 0.18, 14);
+  }
+}
+
 function buildPit() {
   const r = ROOM[1], cx = r.cx, cz = r.cz, hw = r.halfW, hd = r.halfD;
   ringUp(B('trim_1'), cx, cz, 10.0, 10.6, 0.028, 84);
   ringUp(B('hazard'), cx, cz, 8.6, 8.85, 0.03, 84);
-  const c = [cx - 6.4, cz + 0.4], x = [cx + 6.4, cz - 0.4];
+  buildPitLift(cx, cz);
+  const c = [cx - 7.6, cz + 0.4], x = [cx + 7.6, cz - 0.4];
   mech(c[0], c[1], faceRot(c[0], c[1], cx, cz), 4.6, { key: 'champion', spec: 'champion' });
   mech(x[0], x[1], faceRot(x[0], x[1], cx, cz), 4.5, { key: 'challenger', spec: 'challenger' });
   placeNameplate('champion', c[0], c[1] + 3.2, 2.6);

@@ -3,7 +3,7 @@
 - Type: procgenMap
 - WorldSmith id: `6b2b10dcb1086f459281a858`
 - Created: 2026-12-23T00:07:56.673Z
-- Updated: 2026-12-25T07:18:58.434Z
+- Updated: 2026-12-25T12:12:02.915Z
 - Raw: `raw/54_procgenMap_ironhold-mecha-depot-ring-floorplan-worldsmith-generated.json`
 - Map file: `maps/54_procgenMap_ironhold-mecha-depot-ring-floorplan-worldsmith-generated.map.json`
 - Image: `images/54_procgenMap_ironhold-mecha-depot-ring-floorplan-worldsmith-generated.png`
@@ -14,9 +14,9 @@
 
 # Generated 6:01:23 PM
 
-**Map:** Generated 6:01:23 PM — grid 40 (square), 42 objects
+**Map:** Generated 6:01:23 PM — grid 40 (square), 46 objects
 
-Object counts: shape:polygon×1, shape:rectangle×27, text:prop×14
+Object counts: shape:polygon×1, shape:rectangle×31, text:prop×14
 
 | Room | Shape | x | y | w | h | Depot area |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -35,6 +35,7 @@ Object counts: shape:polygon×1, shape:rectangle×27, text:prop×14
 | room-12 | rectangle | 13 | 20 | 4 | 5 | 13. MEDBAY |
 | room-13 | rectangle | 18 | 21 | 3 | 4 | 14. COMMAND OFFICE |
 | hall-1 | rectangle | 6 | 11 | 1 | 2 | hallway |
+| hall-2 | rectangle | 2 | 19 | 17 | 1 | staff hallway |
 | door-1 | rectangle | 23 | 10 | 1 | 3 | door |
 | door-2 | rectangle | 26 | 16 | 3 | 1 | door |
 | door-3 | rectangle | 17 | 16 | 3 | 1 | door |
@@ -43,10 +44,13 @@ Object counts: shape:polygon×1, shape:rectangle×27, text:prop×14
 | door-6 | rectangle | 17 | 6 | 3 | 1 | door |
 | door-7 | rectangle | 10 | 16 | 3 | 1 | door |
 | door-8 | rectangle | 37 | 6 | 3 | 1 | door |
-| door-9 | rectangle | 4 | 18 | 1 | 3 | door |
-| door-10 | rectangle | 9 | 18 | 1 | 3 | door |
-| door-11 | rectangle | 14 | 18 | 1 | 3 | door |
-| door-12 | rectangle | 19 | 19 | 1 | 3 | door |
+| door-9 | rectangle | 6 | 18 | 1 | 2 | door |
+| door-10 | rectangle | 15 | 18 | 1 | 2 | door |
+| door-11 | rectangle | 4 | 20 | 1 | 2 | door |
+| door-12 | rectangle | 10 | 20 | 1 | 2 | door |
+| door-13 | rectangle | 14 | 20 | 1 | 2 | door |
+| door-14 | rectangle | 18 | 20 | 1 | 2 | door |
+| door-15 | rectangle | 19 | 19 | 1 | 1 | door |
 | dungeon-entrance-stairs | rectangle | 22 | 20 | 2 | 2 | stairs |
 
 - text room-label-0: {"id": "room-label-0", "kind": "text", "x": 22.6, "y": 15.55, "w": 1.2, "h": 1, "rotation": 0, "text": "1", "locked": false, "meta": {"semanticType": "prop", "generatedLabel": true, "roomId": 0}}
@@ -69,7 +73,7 @@ Object counts: shape:polygon×1, shape:rectangle×27, text:prop×14
 - Source: generated (worldsmith-dungeon-v1), seed 1837835159
 - Map: medium (64x46), layout classic, 10 rooms, room size 5-9, chaos 30, corridor intensity 15, circular chance 20, great hall chance 15
 
-Staff annexes: four rooms and four doors were added by hand to the south side for the depot staff buildings: room-10 (11 STAFF BARRACKS), room-11 (12 MESS HALL), room-12 (13 MEDBAY), room-13 (14 COMMAND OFFICE), with doors door-9..door-12.
+Staff annexes: four rooms and a hallway were added by hand to the south side for the depot staff buildings: room-10 (11 STAFF BARRACKS), room-11 (12 MESS HALL), room-12 (13 MEDBAY) and room-13 (14 COMMAND OFFICE), with hall-2 (staff hallway) along their north side. Doors door-9 (practice lane), door-10 (gallery) and door-15 (THE PIT) open the hallway to the rest of the depot; doors door-11..door-14 open each staff room onto the hallway.
 
 ## Room mapping (depot areas)
 

@@ -3,7 +3,7 @@
 - Type: world
 - WorldSmith id: `6b284df501fb3e1d5360aa2e`
 - Created: 2026-12-20T21:51:49.946Z
-- Updated: 2026-12-21T04:49:22.832Z
+- Updated: 2026-12-25T12:12:02.915Z
 - Raw: `raw/39_world_the-pit-arena-rules-stakes-match-tables.json`
 
 ---
@@ -56,6 +56,12 @@ Roll a d6 to pick the format for a pickup bout.
 ## Arena Hazards
 
 The shock walls deal 14 (4d6) lightning damage to any mech that touches them. A pilot can push a grappled mech into the wall with a successful Strength (Athletics) check against the target's Strength. The floor grates open onto the service level below; a mech that falls through takes 10 (3d6) bludgeoning damage and lands in the belt transport tunnel.
+
+## Arena Floor Lift
+
+The centre of THE PIT is a lift plate over six sunken spaces, set in two rows of three. Raised, the plate sits level with the arena floor, and mechs can walk left to right across it. Lowered, the six spaces sink into the floor. A mech that falls into a space cannot walk out sideways: it can only go up or down.
+
+Up: the pilot climbs out with a successful DC 15 Strength (Athletics) check, and the mech uses half its speed. Down: the mech drops through the service grate to the belt transport tunnel below and takes 10 (3d6) bludgeoning damage. The Arena Marshal picks the floor height before the doors open, and can raise or lower it between rounds.
 
 ## Rewards
 
