@@ -274,7 +274,68 @@ export function startLevelViewer(cfg) {
   let jumpLook = null;
   let walk = { x: 0, z: 0, y: 0, yaw: 0, pitch: 0, started: false };
 
+  // smooth camera tween between spots (presets, label jumps)
+  const flyCam = new THREE.PerspectiveCamera(55, W() / H(), 0.1, 1500);
+  const fly = {
+    on: false, t: 0, dur: 0.9,
+    fromPos: new THREE.Vector3(), toPos: new THREE.Vector3(),
+    fromLook: new THREE.Vector3(), toLook: new THREE.Vector3(),
+    fromFov: 55, toFov: 55, done: null,
+  };
+  const flyLook = new THREE.Vector3();
+  function presetView(name) {
+    const def = camDefs[name];
+    const cam = presetCamera(name);
+    const pos = cam.position.clone();
+    const look = new THREE.Vector3().fromArray(def.look || cfg.orbitTarget || [0, 0, 0]);
+    if (def.type === 'ortho') {
+      const dist = pos.distanceTo(look) || 1;
+      const fov = clamp(THREE.MathUtils.radToDeg(2 * Math.atan((def.halfH || 40) / dist)), 4, 75);
+      return { pos, look, fov };
+    }
+    return { pos, look, fov: def.fov ?? 55 };
+  }
+  function currentView() {
+    if (state.mode === 'cam' && !fly.on) return presetView(state.current);
+    const cam = activeCamera();
+    const pos = cam.position.clone();
+    const dir = cam.getWorldDirection(new THREE.Vector3());
+    const look = pos.clone().addScaledVector(dir, 20);
+    return { pos, look, fov: cam.isPerspectiveCamera ? cam.fov : 55 };
+  }
+  function startFlyFrom(from, to, done) {
+    fly.on = true; fly.t = 0;
+    fly.fromPos.copy(from.pos); fly.toPos.copy(to.pos);
+    fly.fromLook.copy(from.look); fly.toLook.copy(to.look);
+    fly.fromFov = from.fov; fly.toFov = to.fov;
+    fly.dur = clamp(0.55 + from.pos.distanceTo(to.pos) * 0.011, 0.6, 1.4);
+    fly.done = done || null;
+    flyCam.aspect = W() / H();
+    flyCam.position.copy(fly.fromPos);
+    flyCam.fov = fly.fromFov;
+    flyCam.updateProjectionMatrix();
+    flyCam.up.set(0, 1, 0);
+    flyCam.lookAt(fly.fromLook);
+  }
+  function stopFly() { fly.on = false; fly.done = null; }
+  function updateFly(dt) {
+    if (!fly.on) return;
+    fly.t = Math.min(1, fly.t + dt / fly.dur);
+    const k = fly.t < 0.5 ? 4 * fly.t * fly.t * fly.t : 1 - Math.pow(-2 * fly.t + 2, 3) / 2;
+    flyCam.position.lerpVectors(fly.fromPos, fly.toPos, k);
+    flyCam.fov = fly.fromFov + (fly.toFov - fly.fromFov) * k;
+    flyCam.updateProjectionMatrix();
+    flyCam.up.set(0, 1, 0);
+    flyCam.lookAt(flyLook.lerpVectors(fly.fromLook, fly.toLook, k));
+    if (fly.t >= 1) {
+      fly.on = false;
+      const d = fly.done; fly.done = null;
+      if (d) d();
+    }
+  }
+
   function activeCamera() {
+    if (fly.on) return flyCam;
     if (state.mode === 'walk') return walkCam;
     if (state.mode === 'orbit') return orbitCam;
     if (state.mode === 'jump' && jumpCam) return jumpCam;
@@ -356,9 +417,12 @@ export function startLevelViewer(cfg) {
   function setCam(name) {
     if (!camDefs[name]) return false;
     if (state.mode === 'walk') releaseLock();
+    const from = model ? currentView() : null;
     state.mode = 'cam';
     state.current = name;
     jumpCam = null; jumpLook = null;
+    if (from) startFlyFrom(from, presetView(name));
+    else stopFly();
     syncUI();
     writeUrl();
     return true;
@@ -385,6 +449,7 @@ export function startLevelViewer(cfg) {
     orbit.dist = clamp(off.length(), 2, 300);
     orbit.theta = Math.atan2(off.x, off.z);
     orbit.phi = clamp(Math.asin(clamp(off.y / (off.length() || 1), -1, 1)), 0.03, 1.52);
+    stopFly();
     state.mode = 'orbit';
     jumpCam = null;
     syncUI();
@@ -405,6 +470,7 @@ export function startLevelViewer(cfg) {
 
   function exitToCam() {
     if (state.mode === 'walk') releaseLock();
+    stopFly();
     state.mode = 'cam';
     jumpCam = null; jumpLook = null;
     syncUI();
@@ -546,11 +612,14 @@ export function startLevelViewer(cfg) {
     if (!model) return;
     if (state.mode === 'walk') releaseLock();
     const j = jumpFor(def);
+    const from = model ? currentView() : null;
     jumpCam = new THREE.PerspectiveCamera(52, W() / H(), 0.1, 900);
     jumpCam.position.fromArray(j.pos);
-    jumpCam.lookAt(new THREE.Vector3().fromArray(j.look));
     jumpLook = new THREE.Vector3().fromArray(j.look);
+    jumpCam.lookAt(jumpLook);
     state.mode = 'jump';
+    if (from) startFlyFrom(from, { pos: new THREE.Vector3().fromArray(j.pos), look: jumpLook.clone(), fov: 52 });
+    else stopFly();
     cardDef = def;
     cardKind.textContent = def.kind === 'room' ? 'ROOM / AREA' : def.kind === 'door' ? 'DOOR' : 'MECH';
     cardTitle.textContent = def.title;
@@ -864,6 +933,7 @@ export function startLevelViewer(cfg) {
         }
       }
     }
+    stopFly();
     state.mode = 'walk';
     jumpCam = null;
     walk.pitch = 0;
@@ -1031,7 +1101,7 @@ export function startLevelViewer(cfg) {
   function onResize() {
     renderer.setSize(W(), H());
     presetCams.clear();
-    for (const c of [walkCam, orbitCam, jumpCam]) {
+    for (const c of [walkCam, orbitCam, jumpCam, flyCam]) {
       if (!c) continue;
       c.aspect = W() / H();
       c.updateProjectionMatrix();
@@ -1117,6 +1187,7 @@ export function startLevelViewer(cfg) {
     lastT = now;
     if (!model) return;
     if (state.mode === 'walk') updateWalk(dt);
+    updateFly(dt);
     updateOrbitCamera();
     const cam = activeCamera();
     renderer.render(scene, cam);
@@ -1133,7 +1204,7 @@ export function startLevelViewer(cfg) {
   requestAnimationFrame(loop);
 
   window.__state = () => ({
-    mode: state.mode, cam: state.current, labels: state.labels, maps: { ...state.maps },
+    mode: state.mode, cam: state.current, flying: fly.on, flyT: fly.t, labels: state.labels, maps: { ...state.maps },
     normalStrength: state.normalStrength, quality: state.quality, collision: state.collision,
     walk: state.mode === 'walk' ? window.__walkState() : null,
     labelCount: labelEls.length,
