@@ -5,7 +5,8 @@ Run:  "D:/Blender 5.2/blender.exe" -b --factory-startup -P build-rooms.py -- <pr
 What it makes, per room:
   * a floor carved into stone terraces: every cell is a flat slab at one of four
     levels, joined by vertical risers, so the relief is real geometry with crisp
-    steps and pits instead of a smooth displacement of the painting
+    steps and pits. The slabs are textured with the real paving map, not the
+    painted plate: no painted floor, props or glow is drawn on the floor
   * four walls whose thickness is the manifest's painted wall band *capped* so a
     doorway is never at the end of a long tunnel
   * a stone reveal under every doorway, exactly as deep as its wall
@@ -475,37 +476,6 @@ def tex_material(name, base, normal=None, rough=None, uv_scale=(1.0, 1.0), metal
             mat.blend_method = 'BLEND'
         except Exception:
             pass
-    return mat
-
-
-def floor_material(path):
-    """The painted floor: the plate, multiplied by a sharp stone grain and
-    bumped by its normal map, so the upscaled paint holds up at arm's length."""
-    mat = bpy.data.materials.new('floor')
-    mat.use_nodes = True
-    nt = mat.node_tree
-    bsdf = nt.nodes['Principled BSDF']
-    tex = nt.nodes.new('ShaderNodeTexImage')
-    tex.image = bpy.data.images.load(path, check_existing=True)
-    tex.interpolation = 'Linear'
-    tc = nt.nodes.new('ShaderNodeTexCoord')
-    mp = nt.nodes.new('ShaderNodeMapping')
-    mp.inputs['Scale'].default_value = (11.0, 11.0, 1.0)
-    nt.links.new(tc.outputs['UV'], mp.inputs['Vector'])
-    dt = _tex_image(nt, mp, 'floor_detail.png')
-    mix = nt.nodes.new('ShaderNodeMixRGB')
-    mix.blend_type = 'MULTIPLY'
-    mix.inputs['Fac'].default_value = 0.62
-    nt.links.new(tex.outputs['Color'], mix.inputs['Color1'])
-    nt.links.new(dt.outputs['Color'], mix.inputs['Color2'])
-    nt.links.new(mix.outputs['Color'], bsdf.inputs['Base Color'])
-    dn = _tex_image(nt, mp, 'floor_detail_n.png', True)
-    nm = nt.nodes.new('ShaderNodeNormalMap')
-    nm.inputs['Strength'].default_value = 0.9
-    nt.links.new(dn.outputs['Color'], nm.inputs['Color'])
-    nt.links.new(nm.outputs['Normal'], bsdf.inputs['Normal'])
-    bsdf.inputs['Roughness'].default_value = 0.9
-    bsdf.inputs['Metallic'].default_value = 0.0
     return mat
 
 
@@ -1571,7 +1541,9 @@ def build_room(room, out_dir):
             print(f"RAW {room['n']} {b['kind']} u={b['cx'] / nx:.3f} v={b['cz'] / nz:.3f} cells={b['cells']}")
     sites = apply_plate(room, sites, levels, nz, nx)
 
-    floor_mat = floor_material(img_path)
+    # the floor is stone, not the plate: paving texture sampled in metres
+    FLOOR_TILE = 1.7
+    floor_mat = tex_material('floor', 'paving.png', 'paving_n.png', 'paving_r.png')
     rock_mat = plain_material('rock', (0.042, 0.037, 0.031), 0.9)
     # walls: tileable stone with normal and roughness maps, at three scales so
     # no two stones hand out the same patch of grain; the shared trim sheet
@@ -1587,11 +1559,11 @@ def build_room(room, out_dir):
     STONE_A, STONE_B, STONE_C, TRIM = 2, 3, 4, 5
     STONES = (STONE_A, STONE_B, STONE_C)
 
-    def art_u(x):
-        return (dW + (x - x0) / (x1 - x0) * (S_PX - dE - dW)) / S_PX
+    def floor_u(x):
+        return x / FLOOR_TILE
 
-    def art_v(z):
-        return 1.0 - (dN + (z - z0) / (z1 - z0) * (S_PX - dS - dN)) / S_PX
+    def floor_v(z):
+        return z / FLOOR_TILE
 
     # ---- paving: every cell is a flat stone slab set into a joint, so the
     # floor is real paving rather than one painted sheet with steps cut in it.
@@ -1619,8 +1591,8 @@ def build_room(room, out_dir):
             zhi = zb - (JOINT if ch['S'] else 0.0)
             mb.quad(
                 [(xlo, y, zlo), (xlo, y, zhi), (xhi, y, zhi), (xhi, y, zlo)], (0, 1, 0),
-                [(art_u(xlo), art_v(zlo)), (art_u(xlo), art_v(zhi)),
-                 (art_u(xhi), art_v(zhi)), (art_u(xhi), art_v(zlo))], FLOOR,
+                [(floor_u(xlo), floor_v(zlo)), (floor_u(xlo), floor_v(zhi)),
+                 (floor_u(xhi), floor_v(zhi)), (floor_u(xhi), floor_v(zlo))], FLOOR,
             )
             # chamfers run the full side so neighbouring chamfers cross at the
             # corners and no pinhole is left looking through the floor
@@ -1655,12 +1627,12 @@ def build_room(room, out_dir):
                 SHADE = LEVEL_SHADE[L] * 0.82
                 if axis == 'z':
                     pts = [(xa, lo, at), (xb, lo, at), (xb, hi, at), (xa, hi, at)]
-                    uv = [(art_u(xa), art_v(at)), (art_u(xb), art_v(at)),
-                          (art_u(xb), art_v(at)), (art_u(xa), art_v(at))]
+                    uv = [(floor_u(xa), floor_v(at)), (floor_u(xb), floor_v(at)),
+                          (floor_u(xb), floor_v(at)), (floor_u(xa), floor_v(at))]
                 else:
                     pts = [(at, lo, za), (at, lo, zb), (at, hi, zb), (at, hi, za)]
-                    uv = [(art_u(at), art_v(za)), (art_u(at), art_v(zb)),
-                          (art_u(at), art_v(zb)), (art_u(at), art_v(za))]
+                    uv = [(floor_u(at), floor_v(za)), (floor_u(at), floor_v(zb)),
+                          (floor_u(at), floor_v(zb)), (floor_u(at), floor_v(za))]
                 mb.quad(pts, want, uv, ROCK)
     SHADE = 1.0
 
@@ -1828,7 +1800,7 @@ def build_room(room, out_dir):
             for p in pts:
                 cx_ = min(x1, max(x0, p[0]))
                 cz_ = min(z1, max(z0, p[2]))
-                uv.append((art_u(cx_), art_v(cz_)))
+                uv.append((floor_u(cx_), floor_v(cz_)))
             SHADE = 0.74
             mb.quad(pts, (0, 1, 0), uv, FLOOR)
             SHADE = 0.92

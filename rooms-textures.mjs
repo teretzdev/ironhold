@@ -233,4 +233,21 @@ await writeTex('floor_detail', 512, (u, v, x, y) => {
   return { rgb: [d, d, d], h: clamp01(h), rough: 0.9 };
 }, null, { normal: 3.8, noRough: true });
 
+// ---- paving: worn stone grain for the carved floor slabs ----------------
+// The floor is real stone, not the plate: every slab samples this map in
+// metres, so the worn grain reads up close and old floor paint is gone.
+await writeTex('paving', 512, (u, v, x, y) => {
+  const mott = fbm(u, v, 3, 431, 5);
+  const fine = fbm(u, v, 24, 439, 3);
+  const worn = fbm(u, v, 2, 443, 3);
+  const pit = fbm(u, v, 46, 449, 2);
+  const vein = Math.abs(fbm(u, v, 5, 457, 3) - 0.5);
+  let l = 0.84 + (mott - 0.5) * 0.34 + (fine - 0.5) * 0.24 + (worn - 0.5) * 0.16;
+  let h = 0.55 + (mott - 0.5) * 0.42 + (fine - 0.5) * 0.34;
+  if (pit > 0.67) { const k = (pit - 0.67) * 3.8; l -= k * 0.20; h -= k * 0.28; }       // pits
+  if (vein < 0.03) { const k = 1 - vein / 0.03; l -= k * 0.14; h -= k * 0.20; }       // hairline cracks
+  const warm = fbm(u, v, 2, 461, 3) - 0.5;
+  return { rgb: [l * 0.40 + warm * 0.03, l * 0.385 + warm * 0.015, l * 0.345], h: clamp01(h), rough: 0.88 - (fine - 0.5) * 0.14 };
+}, null, { normal: 3.6 });
+
 console.log('all room textures written to', TEX_DIR);

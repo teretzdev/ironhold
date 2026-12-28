@@ -12,12 +12,14 @@ What was asked and done in this chat, in order:
    - `.gitignore`: added allow rules for the rooms files (`rooms-3d.html`, `build-rooms.py`, `rooms-textures.mjs`, `rooms/`, `tiles/`, stills, scripts, `HANDOFF.md`).
    - Commit `5d0de4e` (2026-12-28): add painted dungeon rooms 3D build, viewer and torch shadow lighting.
    - Commit `c239abc` (2026-12-28): add handoff for the painted dungeon rooms 3D work.
+3. Later in this chat: the floor was still the painted plate drawn over the stone slabs. Now the floor top is real stone: new `paving` texture set (`rooms/tex/paving.png`, `_n`, `_r`, made by `rooms-textures.mjs`), sampled in metres (`FLOOR_TILE = 1.7`) on every paved slab, riser and alcove floor in `build-rooms.py`. The plate is no longer put on the floor at all; it is only read to find painted props. All 16 rooms rebuilt, stills and contact sheet re-rendered. `floor_detail.*` is no longer used.
 
 ## 2. Task list
 
 No TASKS.md in the project. State of this work:
 
 - Done: 16 rooms built, textures, props, alcoves, baked AO, dark fill + torch mood + glow.
+- Done: floor uses real paving stone texture, not the painted plate (no painted props or glow under the 3D props).
 - Done: torch and brazier shadows (6 × 256 px cube maps, nearest to camera), frame rate measured (below).
 - Done: graphics quality score, 80/100 for every item (below).
 - Done: commit and push (see section 3).
@@ -28,15 +30,15 @@ No TASKS.md in the project. State of this work:
 
 - Repo: https://github.com/teretzdev/ironhold.git
 - Branch: `main`
-- HEAD after push: `62f34ee` (this line is one commit behind).
+- HEAD after push: the last commit of this chat (paving floor); see `git log -1`.
 - Unrelated modified files (`mech-kit.*`, `worldsmith/*`) were left unstaged and are not in these commits.
 
 ## 4. Graphics quality score — 80/100 for every item
 
 | Item | Score | Detail |
 | --- | --- | --- |
-| Geometry and scale | 80/100 | 16 rooms, 20.48 m square, walls 2.60–4.70 m high, 0.56 m wall cap, 1.12 × 2.30 m doors, closed edges thicker, alcove niches. `__check` passes, 0 bad. |
-| Textures and materials | 80/100 | Generated stone, wood, iron, trim and floor detail PBR sets (colour, normal, roughness) in `rooms/tex/`. Trim bands on coping, plinth, jambs and lintels. |
+| Geometry and scale | 80/100 | 16 rooms, 20.48 m square, walls 2.60–4.70 m high, 0.56 m wall cap, 1.12 × 2.30 m doors, closed edges thicker, alcove niches, 0.30 m chamfered slabs with steps and pits. `__check` passes, 0 bad. |
+| Textures and materials | 80/100 | Generated stone, wood, iron, trim and paving PBR sets (colour, normal, roughness) in `rooms/tex/`. Paving floor sampled in metres; trim bands on coping, plinth, jambs and lintels. |
 | Props and decor | 80/100 | 183 textured props, 17 kinds, themed per room, cobwebs, torches, braziers, statues, anvils. Props stay out of every open doorway lane. |
 | Baked ambient occlusion (AO) | 80/100 | Vertex AO in `build-rooms.py` (12 rays per vertex, reach 2.4 m, floor 0.24), folded into vertex colour. Mean AO 0.47–0.74 per room. |
 | Flame mood and glow | 80/100 | Hemi 0.20, ambient 0.045, sun 0.5, fill 0.06. Torch 38, brazier 32, alcove lamp 10, room lamp 13, flicker 0.80–1.00. Additive glow sprite on every flame. |
