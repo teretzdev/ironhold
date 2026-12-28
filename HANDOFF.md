@@ -12,6 +12,7 @@ What was asked and done in this chat, in order:
    - `.gitignore`: added allow rules for the rooms files (`rooms-3d.html`, `build-rooms.py`, `rooms-textures.mjs`, `rooms/`, `tiles/`, stills, scripts, `HANDOFF.md`).
    - Commit `5d0de4e` (2026-12-28): add painted dungeon rooms 3D build, viewer and torch shadow lighting.
    - Commit `c239abc` (2026-12-28): add handoff for the painted dungeon rooms 3D work.
+4. Later in this chat: a lot more props. 14 new prop kinds were added to `build-rooms.py`: cauldron, urn, sack, bucket, timbers, cart, altar, candlestand, mushroom, crystal, bones, shield, tree, ropecoil, trough (no new lights). Three new plain materials: `crystal` (ice, cold water), `jute` (sacking, rope, mushroom caps), `wax` (candles, stems). Every room's `plan` now lists themed pieces from the full set, the decor target rose to 26 props per room, wall slots multiplied, and shields hang on walls. Props went from 183 (17 kinds) to 368 (31 kinds), 22–25 per room. `sheet-rooms.mjs` now prints the top 6 kinds per tile plus a "+N more" count so the captions fit. All 16 rooms rebuilt, stills and sheet re-rendered.
 3. Later in this chat: the floor was still the painted plate drawn over the stone slabs. Now the floor top is real stone: new `paving` texture set (`rooms/tex/paving.png`, `_n`, `_r`, made by `rooms-textures.mjs`), sampled in metres (`FLOOR_TILE = 1.7`) on every paved slab, riser and alcove floor in `build-rooms.py`. The plate is no longer put on the floor at all; it is only read to find painted props. All 16 rooms rebuilt, stills and contact sheet re-rendered. `floor_detail.*` is no longer used.
 
 ## 2. Task list
@@ -19,6 +20,7 @@ What was asked and done in this chat, in order:
 No TASKS.md in the project. State of this work:
 
 - Done: 16 rooms built, textures, props, alcoves, baked AO, dark fill + torch mood + glow.
+- Done: many more props — 368 props, 31 kinds, 22–25 per room, 14 new kinds (cauldron, urn, sack, bucket, timbers, cart, altar, candlestand, mushroom, crystal, bones, shield, tree, ropecoil, trough).
 - Done: floor uses real paving stone texture, not the painted plate (no painted props or glow under the 3D props).
 - Done: torch and brazier shadows (6 × 256 px cube maps, nearest to camera), frame rate measured (below).
 - Done: graphics quality score, 80/100 for every item (below).
@@ -39,12 +41,12 @@ No TASKS.md in the project. State of this work:
 | --- | --- | --- |
 | Geometry and scale | 80/100 | 16 rooms, 20.48 m square, walls 2.60–4.70 m high, 0.56 m wall cap, 1.12 × 2.30 m doors, closed edges thicker, alcove niches, 0.30 m chamfered slabs with steps and pits. `__check` passes, 0 bad. |
 | Textures and materials | 80/100 | Generated stone, wood, iron, trim and paving PBR sets (colour, normal, roughness) in `rooms/tex/`. Paving floor sampled in metres; trim bands on coping, plinth, jambs and lintels. |
-| Props and decor | 80/100 | 183 textured props, 17 kinds, themed per room, cobwebs, torches, braziers, statues, anvils. Props stay out of every open doorway lane. |
+| Props and decor | 80/100 | 368 textured props, 31 kinds, themed per room: cauldrons, urns, sacks, buckets, timber stacks, mine carts, altars, candlestands, mushrooms, crystals, bone piles, wall shields, bare trees, rope coils, troughs, plus cobwebs, torches, braziers, statues, anvils. Props stay out of every open doorway lane. |
 | Baked ambient occlusion (AO) | 80/100 | Vertex AO in `build-rooms.py` (12 rays per vertex, reach 2.4 m, floor 0.24), folded into vertex colour. Mean AO 0.47–0.74 per room. |
 | Flame mood and glow | 80/100 | Hemi 0.20, ambient 0.045, sun 0.5, fill 0.06. Torch 38, brazier 32, alcove lamp 10, room lamp 13, flicker 0.80–1.00. Additive glow sprite on every flame. |
 | Torch and brazier shadows | 80/100 | Real point-light shadows, cube maps 256 px, near 0.08 m, far = light range, bias −0.004, normalBias 0.035. 6 slots go to the flames nearest the camera. Props and wall piers block the glow. Shadow pass darkens 19.5% of frame pixels; no shader errors. |
-| Frame rate and cost | 80/100 | See measurements below. Steady frame time 3.16 ms (317 fps) with shadows, 0.52 ms (1943 fps) without. One-time map redraw 15.3 ms. Far above a 60 fps display. |
-| Validation and checks | 80/100 | `validate-room.mjs` 0 errors; `__check()` ok with 16 rooms and 183 props; earlier open-edge butt sweep of 2209 joins passed. Stills refreshed before this change; not re-rendered this turn. |
+| Frame rate and cost | 80/100 | See measurements below. Steady frame time 3.16 ms (317 fps) with shadows, 0.52 ms (1943 fps) without. One-time map redraw 15.3 ms. After the prop increase, `__perf(80)` on pair 34 N | 29 N (130,838 triangles, 34 draw calls, 22 flame lights) reads 0.77 ms per frame (1303 fps). Far above a 60 fps display. |
+| Validation and checks | 80/100 | `validate-room.mjs` 0 errors on all 16 GLBs (7–8 pre-existing warnings each); `__check()` ok with 16 rooms, 368 props, 0 bad; earlier open-edge butt sweep of 2209 joins passed. Stills, sheet and live viewer screenshot refreshed this turn. |
 | Code and handoff clarity | 80/100 | Short comments in the viewer, this HANDOFF, and a session note in `.session/sessions/`. |
 
 ### Frame rate measurement (2026-12-28)

@@ -624,19 +624,25 @@ def add_bar(mb, p0, p1, thick, mat):
     mb.poly([tuple(p) for p in r1], tuple(float(x) for x in dv), [(0.0, 0.0)] * 4, mat)
 
 
-def add_link(mb, cx, cy, cz, R, r, plane, mat, seg=8, sides=4):
+def add_link(mb, cx, cy, cz, R, r, plane, mat, seg=8, sides=4, rot=0.0):
     """One chain link or iron hoop: a small torus in the xy, yz or xz plane."""
     y0 = cy + PROP_Y
+    cr, sr = math.cos(rot), math.sin(rot)
 
     def P(a, b):
         ca, sa = math.cos(a), math.sin(a)
         cb, sb = math.cos(b), math.sin(b)
         fr, ft = R + r * cb, r * sb
         if plane == 'xy':
-            return (cx + fr * ca, y0 + fr * sa, cz + ft)
-        if plane == 'yz':
-            return (cx + ft, y0 + fr * ca, cz + fr * sa)
-        return (cx + fr * ca, y0 + ft, cz + fr * sa)
+            X, Y, Z = cx + fr * ca, y0 + fr * sa, cz + ft
+        elif plane == 'yz':
+            X, Y, Z = cx + ft, y0 + fr * ca, cz + fr * sa
+        else:
+            X, Y, Z = cx + fr * ca, y0 + ft, cz + fr * sa
+        if rot:
+            dx, dz = X - cx, Z - cz
+            X, Z = cx + dx * cr - dz * sr, cz + dx * sr + dz * cr
+        return (X, Y, Z)
 
     for i in range(seg):
         a0, a1 = i * math.tau / seg, (i + 1) * math.tau / seg
@@ -699,7 +705,8 @@ CLOTH = {
 }
 
 
-def build_prop(mb, kind, wx, wz, rot, w, d, seed, mi, iron, flame, web, web_dir=(1, 1)):
+def build_prop(mb, kind, wx, wz, rot, w, d, seed, mi, iron, flame, web, web_dir=(1, 1),
+               crystal=0, jute=0, wax=0):
     """Geometry for one prop. Returns extra prop entries (a table's chairs)."""
     global PROP_Y
     extra = []
@@ -885,6 +892,186 @@ def build_prop(mb, kind, wx, wz, rot, w, d, seed, mi, iron, flame, web, web_dir=
                 blade(x, 0.10, 1.92, 0.22, -0.03, 0.042, mi)
                 blade(x, 1.92, 2.14, -0.03, -0.05, 0.075, iron)
                 add_bevel_box(mb, gx, gz, 0.10, 0.05, 1.88, 1.94, rot, iron, 0.012)
+    elif kind == 'cauldron':
+        for k in range(3):                                            # three legs
+            a = rot + k * math.tau / 3.0 + 0.4
+            add_bar(mb, (wx + 0.26 * math.cos(a), 0.0, wz + 0.26 * math.sin(a)),
+                    (wx + 0.14 * math.cos(a), 0.26, wz + 0.14 * math.sin(a)), 0.055, iron)
+        add_prism(mb, wx, wz, [(0.20, 0.20), (0.28, 0.30), (0.46, 0.345), (0.60, 0.32),
+                               (0.64, 0.35), (0.66, 0.34)], 14, iron, rot)
+        add_link(mb, wx, 0.65, wz, 0.335, 0.028, 'xz', iron, 14, 4)      # rim hoop
+        add_prism(mb, wx, wz, [(0.60, 0.30), (0.625, 0.30)], 14, crystal if crystal else flame, rot)   # brew
+        for k in range(4):                                            # bubbles of glow
+            a = rot + k * 1.57
+            add_rock(mb, wx + 0.14 * math.cos(a), wz + 0.14 * math.sin(a), 0.035, 0.07, flame, seed + k)
+        add_link(mb, wx, 0.80, wz, 0.19, 0.022, 'xy', iron, 12, 4)       # bail handle
+    elif kind == 'urn':
+        add_prism(mb, wx, wz, [(0.0, 0.13), (0.04, 0.155), (0.16, 0.17), (0.30, 0.245),
+                               (0.46, 0.265), (0.60, 0.17), (0.66, 0.105), (0.70, 0.10),
+                               (0.73, 0.14), (0.78, 0.15)], 12, mi, rot)
+        add_prism(mb, wx, wz, [(0.78, 0.145), (0.82, 0.075), (0.86, 0.035)], 12, mi, rot)   # lid
+        for sx in (-1, 1):
+            hx, hz = LP(0.22 * sx, 0.0)
+            add_link(mb, hx, 0.50, hz, 0.075, 0.02, 'xy', mi, 10, 4, rot)   # side handle
+        px, pz = LP(0.0, 0.25)
+        add_bevel_box(mb, px, pz, 0.16, 0.03, 0.26, 0.44, rot, iron, 0.012)   # maker's band
+    elif kind == 'sack':
+        add_prism(mb, wx, wz, [(0.0, 0.25), (0.09, 0.29), (0.26, 0.27), (0.38, 0.20),
+                               (0.44, 0.10), (0.47, 0.075), (0.51, 0.115), (0.55, 0.13)],
+                  10, jute if jute else mi, rot)
+        add_link(mb, wx, 0.46, wz, 0.095, 0.024, 'xz', jute if jute else mi, 10, 4)   # tie rope
+        for sx in (-1, 1):                                           # folded ears
+            px, pz = LP(0.21 * sx, 0.06)
+            add_bevel_box(mb, px, pz, 0.07, 0.24, 0.0, 0.07, rot + 0.2 * sx, jute if jute else mi, 0.02)
+    elif kind == 'bucket':
+        add_prism(mb, wx, wz, [(0.0, 0.13), (0.025, 0.145), (0.29, 0.175), (0.315, 0.175)], 12, mi, rot)
+        add_prism(mb, wx, wz, [(0.28, 0.155), (0.30, 0.155)], 12, crystal if crystal else mi, rot)   # water
+        for hy, rr in ((0.08, 0.155), (0.24, 0.177)):
+            add_link(mb, wx, hy, wz, rr, 0.014, 'xz', iron, 12, 4)    # hoops
+        add_link(mb, wx, 0.30, wz, 0.185, 0.014, 'xy', iron, 10, 4, rot)   # handle arch
+    elif kind == 'timbers':
+        for layer, cnt, yy in ((0, 3, 0.075), (1, 2, 0.225), (2, 1, 0.375)):
+            for i in range(cnt):
+                off = (i - (cnt - 1) / 2.0) * 0.155
+                px, pz = LP(0.0, off)
+                a = LP(-0.56 + 0.05 * hashf(seed, layer, i, 3), off)
+                b = LP(0.56 - 0.05 * hashf(seed, layer, i, 4), off)
+                add_bar(mb, (a[0], yy, a[1]), (b[0], yy, b[1]), 0.14, mi)
+        for sy in (0.075, 0.225, 0.375):                             # iron strap round the stack
+            for sx in (-0.34, 0.34):
+                px, pz = LP(sx, 0.0)
+                add_bevel_box(mb, px, pz, 0.045, 0.50, sy - 0.075, sy + 0.075, rot, iron, 0.01)
+    elif kind == 'cart':
+        add_bevel_box(mb, wx, wz, 1.0, 0.60, 0.28, 0.36, rot, mi, 0.025)        # floor
+        for sz in (-1, 1):
+            px, pz = LP(0.0, 0.27 * sz)
+            add_bevel_box(mb, px, pz, 1.0, 0.065, 0.36, 0.72, rot, mi, 0.02)
+        for sx in (-1, 1):
+            px, pz = LP(0.47 * sx, 0.0)
+            add_bevel_box(mb, px, pz, 0.065, 0.56, 0.36, 0.72, rot, mi, 0.02)
+        for sx in (-0.34, 0.0, 0.34):                                 # iron bands
+            for sz in (-1, 1):
+                px, pz = LP(sx, 0.305 * sz)
+                add_bevel_box(mb, px, pz, 0.07, 0.03, 0.34, 0.73, rot, iron, 0.012)
+        for k in range(5):                                            # ore heap
+            ox, oz = LP((k - 2) * 0.15, (hashf(seed, k, 6) - 0.5) * 0.30)
+            add_rock(mb, ox, oz, 0.10 + 0.03 * hashf(seed, k, 7), 0.15 + 0.06 * hashf(seed, k, 8), mi, seed + k)
+        for sx in (-0.32, 0.32):                                      # axles
+            a, b = LP(sx, -0.36), LP(sx, 0.36)
+            add_bar(mb, (a[0], 0.16, a[1]), (b[0], 0.16, b[1]), 0.045, iron)
+        for sx in (-0.32, 0.32):
+            for sz in (-1, 1):
+                px, pz = LP(sx, 0.345 * sz)
+                add_link(mb, px, 0.17, pz, 0.155, 0.036, 'xy', iron, 12, 4, rot)   # wheel
+        px, pz = LP(0.50, 0.0)
+        add_bevel_box(mb, px, pz, 0.05, 0.05, 0.50, 0.80, rot, iron, 0.012)   # push bar
+    elif kind == 'altar':
+        add_bevel_box(mb, wx, wz, 1.52, 0.88, 0.0, 0.14, rot, mi, 0.03)        # step
+        add_bevel_box(mb, wx, wz, 1.24, 0.64, 0.14, 0.84, rot, mi, 0.035)      # body
+        add_bevel_box(mb, wx, wz, 1.56, 0.86, 0.84, 0.98, rot, mi, 0.03)       # top slab
+        for sz in (-1, 1):
+            px, pz = LP(0.0, 0.44 * sz)
+            add_bevel_box(mb, px, pz, 0.46, 0.035, 0.26, 0.985, rot, iron, 0.012)   # runner
+        for sx in (-0.50, 0.50):                                       # candles
+            px, pz = LP(sx, 0.16)
+            add_prism(mb, px, pz, [(0.98, 0.06), (1.02, 0.06), (1.05, 0.035)], 10, iron, rot)
+            add_prism(mb, px, pz, [(1.04, 0.032), (1.20 + 0.05 * hashf(seed, int(sx * 10), 2), 0.028)], 8, wax, rot)
+            add_prism(mb, px, pz, [(1.20 + 0.05 * hashf(seed, int(sx * 10), 2), 0.02),
+                                   (1.30 + 0.05 * hashf(seed, int(sx * 10), 2), 0.004)], 8, flame, rot)
+        px, pz = LP(0.0, -0.10)
+        add_prism(mb, px, pz, [(0.98, 0.09), (1.06, 0.12), (1.14, 0.09), (1.22, 0.10)], 10, iron, rot)   # bowl
+    elif kind == 'candlestand':
+        add_prism(mb, wx, wz, [(0.0, 0.19), (0.04, 0.20), (0.09, 0.075)], 10, iron, rot)   # foot
+        add_prism(mb, wx, wz, [(0.09, 0.035), (0.60, 0.028)], 8, iron, rot)                # stem
+        a, b = LP(-0.30, 0.0), LP(0.30, 0.0)
+        add_bar(mb, (a[0], 1.00, a[1]), (b[0], 1.00, b[1]), 0.04, iron)                    # arm
+        add_link(mb, wx, 1.08, wz, 0.075, 0.02, 'xz', iron, 10, 4)                        # drip cup
+        for k, lx in enumerate((-0.30, 0.0, 0.30)):
+            px, pz = LP(lx, 0.0)
+            yy = 1.00 if lx else 1.12
+            add_prism(mb, px, pz, [(yy - 0.02, 0.055), (yy + 0.04, 0.062)], 10, iron, rot)
+            hh = 0.16 + 0.09 * hashf(seed, k, 12)
+            add_prism(mb, px, pz, [(yy + 0.04, 0.028), (yy + 0.04 + hh, 0.024)], 8, wax, rot)
+            add_prism(mb, px, pz, [(yy + 0.04 + hh, 0.018), (yy + 0.12 + hh, 0.004)], 8, flame, rot)
+    elif kind == 'mushroom':
+        for k in range(6):
+            a = rot + k * 2.1
+            rr = 0.05 + 0.24 * hashf(seed, k, 13)
+            hh = 0.16 + 0.32 * hashf(seed, k, 14)
+            px, pz = wx + rr * math.cos(a), wz + rr * math.sin(a)
+            add_prism(mb, px, pz, [(0.0, 0.05), (hh * 0.55, 0.038), (hh, 0.032)], 7, wax, rot)
+            cr = 0.09 + 0.09 * hashf(seed, k, 15)
+            add_prism(mb, px, pz, [(hh - 0.05, cr * 0.35), (hh, cr), (hh + 0.04, cr * 0.8),
+                                   (hh + 0.07, cr * 0.25)], 10, jute if jute else mi, rot)
+    elif kind == 'crystal':
+        for k in range(7):
+            a = rot + k * 1.7
+            rr = 0.03 + 0.20 * hashf(seed, k, 16)
+            hh = 0.36 + 0.62 * hashf(seed, k, 17)
+            r0 = 0.07 + 0.06 * hashf(seed, k, 18)
+            px, pz = wx + rr * math.cos(a), wz + rr * math.sin(a)
+            lean = 0.06 + 0.14 * hashf(seed, k, 19)
+            bx, bz = px + lean * math.cos(a), pz + lean * math.sin(a)
+            add_prism(mb, px, pz, [(0.0, r0 * 0.8), (0.06, r0)], 6, crystal, rot + k)
+            add_prism(mb, bx, bz, [(0.06, r0 * 0.85), (hh * 0.62, r0 * 0.8), (hh, r0 * 0.08)], 6, crystal, rot + k)
+    elif kind == 'bones':
+        add_rock(mb, wx - 0.05, wz - 0.04, 0.115, 0.17, mi, seed)          # skull
+        for k in range(6):                                             # loose long bones
+            a = rot + k * 1.15
+            rr = 0.08 + 0.18 * hashf(seed, k, 21)
+            px, pz = wx + rr * math.cos(a), wz + rr * math.sin(a)
+            dx, dz = 0.14 * math.cos(a + 0.6), 0.14 * math.sin(a + 0.6)
+            add_bar(mb, (px - dx, 0.035 + 0.03 * (k % 2), pz - dz), (px + dx, 0.035 + 0.03 * (k % 2), pz + dz),
+                    0.036, mi)
+        for k in range(3):                                             # rib arcs
+            px, pz = wx + 0.16 * math.cos(rot + k * 0.5), wz + 0.16 * math.sin(rot + k * 0.5)
+            add_link(mb, px, 0.04, pz, 0.09, 0.018, 'xy', mi, 8, 4, rot + k * 0.5)
+    elif kind == 'shield':
+        pl = 'xy' if abs(co) > 0.5 else 'yz'
+        add_bevel_box(mb, wx, wz, 0.64, 0.075, 1.26, 1.94, rot, mi, 0.025)     # board
+        add_link(mb, wx, 1.60, wz, 0.335, 0.038, 'xy' if pl == 'xy' else 'yz', iron, 14, 4, rot)   # rim
+        add_link(mb, wx, 1.60, wz, 0.10, 0.06, 'xy' if pl == 'xy' else 'yz', iron, 10, 4, rot)     # boss
+        px, pz = LP(0.0, 0.02 if pl == 'xy' else 0.0)
+        add_bevel_box(mb, px, pz, 0.085, 0.095, 1.30, 1.90, rot, iron, 0.014)  # iron spine
+        px, pz = LP(0.0, 0.0)
+        add_bevel_box(mb, px, pz, 0.64, 0.095, 1.54, 1.66, rot, iron, 0.014)   # iron cross band
+    elif kind == 'tree':
+        add_prism(mb, wx, wz, [(0.0, 0.32), (0.25, 0.27), (0.9, 0.23), (1.8, 0.18), (2.5, 0.14),
+                               (2.9, 0.09)], 10, mi, rot)
+        for k in range(5):                                             # root feet
+            a = rot + k * 1.26
+            add_bar(mb, (wx + 0.50 * math.cos(a), 0.10, wz + 0.50 * math.sin(a)),
+                    (wx + 0.14 * math.cos(a), 0.42, wz + 0.14 * math.sin(a)), 0.12, mi)
+        for k in range(5):                                             # bare boughs
+            a = rot + k * 1.26 + 0.4
+            l0 = 1.9 + 0.5 * hashf(seed, k, 22)
+            x1, z1 = wx + 0.10 * math.cos(a), wz + 0.10 * math.sin(a)
+            x2, z2 = x1 + (0.75 + 0.35 * hashf(seed, k, 23)) * math.cos(a), z1 + (0.75 + 0.35 * hashf(seed, k, 23)) * math.sin(a)
+            add_bar(mb, (x1, l0, z1), (x2, l0 + 0.75, z2), 0.085, mi)
+            add_bar(mb, (x2, l0 + 0.75, z2), (x2 + 0.42 * math.cos(a + 0.7), l0 + 1.20, z2 + 0.42 * math.sin(a + 0.7)),
+                    0.05, mi)
+            add_bar(mb, (x2, l0 + 0.75, z2), (x2 + 0.38 * math.cos(a - 0.8), l0 + 1.12, z2 + 0.38 * math.sin(a - 0.8)),
+                    0.05, mi)
+    elif kind == 'ropecoil':
+        for k, (rr, yy) in enumerate(((0.24, 0.055), (0.20, 0.135), (0.15, 0.21))):
+            add_link(mb, wx + 0.02 * k, yy, wz - 0.01 * k, rr, 0.052, 'xz', jute if jute else mi, 14, 5)
+        px, pz = LP(0.26, 0.10)
+        add_prism(mb, px, pz, [(0.0, 0.05), (0.06, 0.062), (0.12, 0.04)], 8, jute if jute else mi, rot)   # loose coil
+    elif kind == 'trough':
+        for sx in (-0.50, 0.50):
+            px, pz = LP(sx, 0.0)
+            add_bevel_box(mb, px, pz, 0.11, 0.58, 0.0, 0.30, rot, mi, 0.02)    # legs
+        add_bevel_box(mb, wx, wz, 1.30, 0.58, 0.30, 0.37, rot, mi, 0.022)       # floor
+        for sz in (-1, 1):
+            px, pz = LP(0.0, 0.255 * sz)
+            add_bevel_box(mb, px, pz, 1.30, 0.07, 0.37, 0.62, rot, mi, 0.02)
+        for sx in (-1, 1):
+            px, pz = LP(0.615 * sx, 0.0)
+            add_bevel_box(mb, px, pz, 0.07, 0.56, 0.37, 0.62, rot, mi, 0.02)
+        add_bevel_box(mb, wx, wz, 1.16, 0.44, 0.50, 0.52, rot, crystal if crystal else mi, 0.0)   # water
+        for sx in (-0.5, 0.5):
+            px, pz = LP(sx, 0.0)
+            add_bevel_box(mb, px, pz, 0.055, 0.60, 0.40, 0.50, rot, iron, 0.01)   # iron straps
     elif kind == 'chains':
         top = H - 0.02
         for k in (-1, 1):                                                      # two hanging chains
@@ -1184,52 +1371,68 @@ def read_props(room, lum, crop_rgb, levels, nz, nx, cw, chh, dN, dE, dS, dW):
 THEME = {
     17: {'name': 'sewer',   'h': 2.95, 'closed': ['S'],      'tint': (0.72, 0.92, 0.82), 'piers': 2,
          'inset': {'S': 0.95}, 'alcoves': [('S', -2.95, 1.15, 'barrel')],
-         'plan': ['chains', 'barrel', 'cratestack', 'chains', 'banner']},
+         'plan': ['chains', 'barrel', 'cratestack', 'mushroom', 'ropecoil', 'bucket', 'chains', 'banner',
+                  'sack', 'urn', 'shield', 'crystal', 'mushroom', 'timbers']},
     18: {'name': 'cellar',  'h': 3.35, 'closed': ['W'],      'tint': (1.00, 0.80, 0.55), 'piers': 1,
          'inset': {'W': 1.40}, 'alcoves': [('W', 2.95, 1.25, 'cratestack'), ('W', -2.95, 1.15, 'barrel')],
-         'plan': ['barrel', 'barrel', 'cratestack', 'banner', 'barrel']},
+         'plan': ['barrel', 'sack', 'sack', 'cratestack', 'urn', 'timbers', 'bucket', 'banner', 'barrel',
+                  'shield', 'cauldron', 'urn', 'candlestand']},
     19: {'name': 'sewer',   'h': 2.75, 'closed': ['E'],      'tint': (0.68, 0.90, 0.78), 'piers': 3,
          'inset': {'E': 1.00}, 'alcoves': [('E', 2.95, 1.10, 'barrel'), ('E', -2.95, 1.10, 'crate')],
-         'plan': ['chains', 'barrel', 'cratestack', 'chains', 'banner']},
+         'plan': ['chains', 'barrel', 'mushroom', 'cratestack', 'bucket', 'ropecoil', 'chains', 'banner',
+                  'crystal', 'sack', 'shield', 'cauldron', 'urn']},
     21: {'name': 'stream',  'h': 3.10, 'closed': ['E'],      'tint': (0.74, 0.95, 0.86), 'piers': 2,
          'inset': {'E': 0.85}, 'alcoves': [('E', -2.95, 1.10, 'barrel')],
-         'plan': ['barrel', 'cratestack', 'chains', 'banner', 'boulder']},
+         'plan': ['barrel', 'cratestack', 'trough', 'bucket', 'ropecoil', 'mushroom', 'chains', 'banner',
+                  'boulder', 'sack', 'crystal', 'urn', 'shield']},
     22: {'name': 'ice',     'h': 3.90, 'closed': ['N'],      'tint': (0.62, 0.82, 1.00), 'piers': 2,
          'inset': {'N': 1.45}, 'alcoves': [('N', 2.95, 1.20, 'cratestack'), ('N', -2.95, 1.15, 'boulder')],
-         'plan': ['boulder', 'cratestack', 'banner', 'chains', 'boulder']},
+         'plan': ['crystal', 'boulder', 'crystal', 'cratestack', 'banner', 'chains', 'trough', 'sack',
+                  'crystal', 'shield', 'bucket', 'boulder', 'urn']},
     23: {'name': 'forge',   'h': 3.55, 'closed': ['N'],      'tint': (1.00, 0.62, 0.36), 'piers': 1,
          'inset': {'N': 1.25}, 'alcoves': [('N', 2.95, 1.20, 'anvil'), ('N', -2.95, 1.10, 'barrel')],
-         'plan': ['anvil', 'weaponrack', 'cratestack', 'chains', 'barrel']},
+         'plan': ['anvil', 'cauldron', 'weaponrack', 'timbers', 'cratestack', 'bucket', 'chains', 'shield',
+                  'barrel', 'cart', 'candlestand', 'shield', 'timbers']},
     24: {'name': 'guild',   'h': 3.80, 'closed': ['E'],      'tint': (1.00, 0.84, 0.62), 'piers': 1,
          'inset': {'E': 0.90}, 'alcoves': [('E', 2.95, 1.15, 'chest')],
-         'plan': ['chest', 'cratestack', 'banner', 'chains', 'barrel']},
+         'plan': ['chest', 'sack', 'cratestack', 'cauldron', 'banner', 'shield', 'urn', 'candlestand',
+                  'chains', 'candlestand', 'table', 'barrel', 'shield', 'urn']},
     25: {'name': 'mine',    'h': 2.60, 'closed': ['W', 'S'], 'tint': (1.00, 0.82, 0.58), 'piers': 3,
          'inset': {'W': 1.10, 'S': 0.70}, 'alcoves': [('W', -2.95, 1.10, 'barrel'), ('S', 2.95, 1.10, 'boulder')],
-         'plan': ['cratestack', 'boulder', 'barrel', 'chains', 'weaponrack']},
+         'plan': ['cratestack', 'cart', 'timbers', 'boulder', 'bucket', 'chains', 'weaponrack', 'crystal',
+                  'cauldron', 'timbers', 'candlestand', 'sack', 'bucket']},
     26: {'name': 'lava',    'h': 3.05, 'closed': ['E'],      'tint': (1.00, 0.46, 0.22), 'piers': 2,
          'inset': {'E': 0.95}, 'alcoves': [('E', -2.95, 1.10, 'brazier')],
-         'plan': ['brazier', 'boulder', 'chains', 'cratestack', 'banner']},
+         'plan': ['brazier', 'cauldron', 'boulder', 'chains', 'cratestack', 'crystal', 'bones', 'banner',
+                  'crystal', 'brazier', 'shield', 'timbers', 'candlestand']},
     27: {'name': 'lake',    'h': 2.90, 'closed': ['E'],      'tint': (0.66, 0.86, 1.00), 'piers': 2,
          'inset': {'E': 1.10}, 'alcoves': [('E', 2.95, 1.15, 'barrel')],
-         'plan': ['barrel', 'cratestack', 'chains', 'banner', 'boulder']},
+         'plan': ['barrel', 'cratestack', 'trough', 'ropecoil', 'chains', 'banner', 'boulder', 'bucket',
+                  'sack', 'mushroom', 'crystal', 'urn', 'shield']},
     28: {'name': 'tree',    'h': 3.40, 'closed': ['W'],      'tint': (0.86, 0.98, 0.66), 'piers': 1,
          'inset': {'W': 1.00}, 'alcoves': [('W', 2.95, 1.10, 'barrel')],
-         'plan': ['barrel', 'cratestack', 'boulder', 'banner', 'chains']},
+         'plan': ['tree', 'mushroom', 'mushroom', 'boulder', 'sack', 'cratestack', 'barrel', 'banner',
+                  'chains', 'trough', 'ropecoil', 'crystal', 'tree', 'urn']},
     29: {'name': 'chamber', 'h': 4.30, 'closed': ['S'],      'tint': (0.96, 0.80, 0.62), 'piers': 3,
          'inset': {'S': 1.20}, 'alcoves': [('S', -2.95, 1.20, 'statue'), ('S', 2.95, 1.20, 'brazier')],
-         'plan': ['statue', 'banner', 'chains', 'cratestack', 'brazier']},
+         'plan': ['statue', 'candlestand', 'banner', 'shield', 'chains', 'cratestack', 'brazier', 'urn',
+                  'altar', 'candlestand', 'shield', 'sack', 'cauldron']},
     31: {'name': 'pool',    'h': 3.30, 'closed': ['N'],      'tint': (0.66, 0.88, 1.00), 'piers': 2,
          'inset': {'N': 0.90}, 'alcoves': [('N', -2.95, 1.10, 'statue')],
-         'plan': ['statue', 'barrel', 'cratestack', 'chains', 'banner']},
+         'plan': ['statue', 'candlestand', 'urn', 'cratestack', 'chains', 'banner', 'bucket', 'ropecoil',
+                  'crystal', 'sack', 'barrel', 'cauldron', 'shield']},
     32: {'name': 'nest',    'h': 2.75, 'closed': ['W'],      'tint': (0.82, 0.92, 0.60), 'piers': 3,
          'inset': {'W': 1.20}, 'alcoves': [('W', 2.95, 1.15, 'boulder'), ('W', -2.95, 1.10, 'boulder')],
-         'plan': ['boulder', 'boulder', 'cratestack', 'chains', 'banner']},
+         'plan': ['bones', 'bones', 'mushroom', 'boulder', 'cratestack', 'chains', 'banner', 'sack',
+                  'timbers', 'mushroom', 'ropecoil', 'bones', 'trough']},
     33: {'name': 'chapel',  'h': 4.70, 'closed': ['S'],      'tint': (1.00, 0.82, 0.60), 'piers': 2,
          'inset': {'S': 1.40}, 'alcoves': [('S', -2.95, 1.25, 'statue'), ('S', 2.95, 1.25, 'statue')],
-         'plan': ['statue', 'banner', 'brazier', 'chains', 'cratestack']},
+         'plan': ['altar', 'statue', 'candlestand', 'banner', 'candlestand', 'brazier', 'chains', 'shield',
+                  'cratestack', 'urn', 'banner', 'candlestand', 'shield']},
     34: {'name': 'trap',    'h': 3.00, 'closed': ['E'],      'tint': (1.00, 0.70, 0.50), 'piers': 2,
          'inset': {'E': 0.85}, 'alcoves': [('E', 2.95, 1.10, 'crate'), ('E', -2.95, 1.10, 'barrel')],
-         'plan': ['chains', 'cratestack', 'weaponrack', 'banner', 'brazier']},
+         'plan': ['chains', 'cart', 'cratestack', 'weaponrack', 'banner', 'brazier', 'shield', 'bones',
+                  'cauldron', 'timbers', 'shield', 'bones', 'bucket']},
 }
 
 
@@ -1315,7 +1518,12 @@ PLATE_ADD = {
          ('bench', .27, .70, 2.0, .46, 0), ('bench', .73, .70, 2.0, .46, 0),
          ('bench', .27, .80, 2.0, .46, 0), ('bench', .73, .80, 2.0, .46, 0)],
 }
-BASE_RGB = {'barrel': (0.09, 0.05, 0.025), 'crate': (0.10, 0.06, 0.03), 'cratestack': (0.10, 0.06, 0.03),
+BASE_RGB = {'cauldron': (0.05, 0.045, 0.04), 'urn': (0.20, 0.11, 0.06), 'sack': (0.24, 0.19, 0.12),
+            'bucket': (0.11, 0.07, 0.035), 'timbers': (0.11, 0.07, 0.035), 'cart': (0.10, 0.065, 0.035),
+            'altar': (0.12, 0.11, 0.10), 'candlestand': (0.05, 0.045, 0.04), 'mushroom': (0.16, 0.15, 0.12),
+            'crystal': (0.40, 0.55, 0.68), 'bones': (0.42, 0.39, 0.33), 'shield': (0.10, 0.065, 0.035),
+            'tree': (0.09, 0.06, 0.035), 'ropecoil': (0.24, 0.19, 0.12), 'trough': (0.11, 0.07, 0.035),
+            'barrel': (0.09, 0.05, 0.025), 'crate': (0.10, 0.06, 0.03), 'cratestack': (0.10, 0.06, 0.03),
             'chest': (0.10, 0.06, 0.035), 'shelf': (0.09, 0.055, 0.03), 'bench': (0.10, 0.06, 0.03),
             'table': (0.10, 0.06, 0.03), 'weaponrack': (0.10, 0.06, 0.03), 'chains': (0.03, 0.03, 0.03),
             'cobweb': (0.56, 0.58, 0.62), 'banner': (0.22, 0.08, 0.06), 'brazier': (0.05, 0.04, 0.035),
@@ -1385,6 +1593,12 @@ def prop_box(kind, w, d):
         return (0.50, 0.16)
     if kind == 'chains':
         return (0.42, 0.20)
+    simple = {'cauldron': (0.36, 0.36), 'urn': (0.24, 0.24), 'sack': (0.31, 0.31), 'bucket': (0.20, 0.20),
+              'timbers': (0.62, 0.42), 'cart': (0.62, 0.42), 'altar': (0.78, 0.45), 'candlestand': (0.33, 0.20),
+              'mushroom': (0.36, 0.36), 'crystal': (0.40, 0.40), 'bones': (0.38, 0.38), 'shield': (0.34, 0.10),
+              'tree': (0.58, 0.58), 'ropecoil': (0.31, 0.31), 'trough': (0.68, 0.34)}
+    if kind in simple:
+        return simple[kind]
     if kind == 'cobweb':
         return (0.64, 0.64)
     if kind == 'cratestack':
@@ -1867,6 +2081,12 @@ def build_room(room, out_dir):
         pass
     cloth = len(mats)
     mats.append(plain_material('cloth', CLOTH.get(room['n'], (0.22, 0.08, 0.06)), 0.94))
+    crystal = len(mats)
+    mats.append(plain_material('crystal', (0.60, 0.76, 0.90), 0.14))       # ice, glass and cold water
+    jute = len(mats)
+    mats.append(plain_material('jute', (0.30, 0.235, 0.15), 0.96))         # sacking, rope, mushroom caps
+    wax = len(mats)
+    mats.append(plain_material('wax', (0.80, 0.74, 0.60), 0.55))           # candles, pale stems
 
     # a room the artist left almost bare still gets a fire: drop a brazier on the
     # emptiest patch of level paving, clear of stair wells and raised decks
@@ -1902,20 +2122,25 @@ def build_room(room, out_dir):
         global PROP_Y
         PROP_Y = float(level) * STEP
         seed = int(room['n'] * 131 + len(props) * 17)
-        if kind == 'chains':
+        if kind in ('chains', 'cauldron', 'candlestand'):
             mi = iron
         elif kind == 'cobweb':
             mi = web
         elif kind == 'banner':
             mi = cloth
-        elif kind in ('pillar', 'boulder', 'rubble', 'statue'):
+        elif kind == 'crystal':
+            mi = crystal
+        elif kind in ('sack', 'ropecoil'):
+            mi = jute
+        elif kind in ('pillar', 'boulder', 'rubble', 'statue', 'altar', 'mushroom', 'bones'):
             mi = propstone
         else:
             mi = wood
         ahx, ahz = prop_aabb(kind, w, d, rot)
         if on_wall is None and kind != 'cobweb':
             wx, wz = clear_doorway(room, wx, wz, ahx, ahz, level, levels, xs, zs, x0, x1, z0, z1, placed)
-        extra = build_prop(mb, kind, wx, wz, rot, w, d, seed, mi, iron, flame, web, web_dir)
+        extra = build_prop(mb, kind, wx, wz, rot, w, d, seed, mi, iron, flame, web, web_dir,
+                           crystal=crystal, jute=jute, wax=wax)
         placed.append((wx, wz, math.hypot(ahx, ahz)))
         props.append({'kind': kind, 'x': round(wx, 3), 'z': round(wz, 3),
                       'w': round(w, 3), 'd': round(d, 3), 'cells': int(cells),
@@ -1999,7 +2224,7 @@ def build_room(room, out_dir):
     def wall_slot(e, half, wd):
         """A free stretch of wall beside the torches: the along offset, or None."""
         t = face_d[e]
-        for along in (2.6, -2.6, 7.0, -7.0, 4.0, -4.0):
+        for along in (2.6, -2.6, 7.0, -7.0, 4.0, -4.0, 8.4, -8.4, 1.7, -1.7):
             if abs(along) < DOOR_W / 2.0 + LANE_MARGIN + half - 1e-6:
                 continue
             if abs(abs(along) - 5.4) < 0.75 + half:     # where the wall torches hang
@@ -2045,13 +2270,18 @@ def build_room(room, out_dir):
                 return False
         return True
 
-    n_decor = max(0, min(14 - n_painted, max(3, 8 - n_painted)))
+    n_decor = max(0, min(26 - n_painted, max(10, 20 - n_painted)))
     plan = list(th.get('plan', ['chains', 'cratestack', 'banner', 'barrel', 'weaponrack']))
-    wall_half = {'banner': 0.46, 'chains': 0.38, 'weaponrack': 0.74}
-    wall_dep = {'banner': 0.13, 'chains': 0.34, 'weaponrack': 0.08 + 0.31}
+    wall_half = {'banner': 0.46, 'chains': 0.38, 'weaponrack': 0.74, 'shield': 0.36}
+    wall_dep = {'banner': 0.13, 'chains': 0.34, 'weaponrack': 0.08 + 0.31, 'shield': 0.10}
     fsize = {'barrel': (0.50, 0.95), 'crate': (0.52, 0.80), 'cratestack': (0.80, 1.5), 'boulder': (0.55, 0.95),
              'chest': ((0.55, 0.36), 0.9), 'statue': (0.38, 0.70), 'anvil': ((0.46, 0.34), 0.70),
-             'brazier': (0.40, 0.894)}
+             'brazier': (0.40, 0.894), 'cauldron': ((0.38, 0.38), 0.8), 'urn': ((0.27, 0.27), 0.6),
+             'sack': ((0.32, 0.32), 0.7), 'bucket': ((0.21, 0.21), 0.5), 'timbers': ((0.62, 0.42), 1.2),
+             'cart': ((0.62, 0.40), 1.2), 'altar': ((0.78, 0.45), 1.5), 'candlestand': ((0.32, 0.20), 0.6),
+             'mushroom': ((0.36, 0.36), 0.7), 'crystal': ((0.40, 0.40), 0.8), 'bones': ((0.38, 0.38), 0.7),
+             'tree': ((0.60, 0.60), 1.4), 'ropecoil': ((0.31, 0.31), 0.6), 'trough': ((0.66, 0.32), 1.3),
+             'table': ((1.10, 0.60), 1.4)}
     pi, guard, done = 0, 0, 0
     while done < n_decor and guard < len(plan) * 3:
         want = plan[pi % len(plan)]
@@ -2067,6 +2297,9 @@ def build_room(room, out_dir):
                 x, z = wall_xz(e, S / 2.0 + along, face_d[e] + wd)
                 if want == 'chains':
                     emit('chains', x, z, wall_rot(e), 0.8, 0.3, (0.03, 0.03, 0.03), 0,
+                         on_wall=(e, along, half))
+                elif want == 'shield':
+                    emit('shield', x, z, wall_rot(e), 0.64, 0.1, (0.10, 0.065, 0.035), 0,
                          on_wall=(e, along, half))
                 else:
                     wdt, dpt = (1.5, 0.5) if want == 'weaponrack' else (0.9, 0.25)
@@ -2104,7 +2337,8 @@ def build_room(room, out_dir):
 
     # ---- alcove decor: one themed piece in each niche, against its back wall
     alc_hd = {'barrel': 0.50, 'crate': 0.52, 'cratestack': 0.66, 'boulder': 0.55,
-              'chest': 0.33, 'statue': 0.34, 'anvil': 0.31, 'brazier': 0.40}
+              'chest': 0.33, 'statue': 0.34, 'anvil': 0.31, 'brazier': 0.40,
+              'urn': 0.26, 'sack': 0.30, 'cauldron': 0.34}
     for ac in alcoves:
         e = ac['e']
         ad = ac['face'] - ac['back']

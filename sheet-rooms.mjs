@@ -19,7 +19,9 @@ for (let i = 0; i < rooms.length; i++) {
   if (!fs.existsSync(p)) { console.log('missing', p); continue; }
   tiles.push({ input: await sharp(p).resize(TILE, TILE).png().toBuffer(), left: ox, top: oy });
   const b = idx.rooms[String(r.n)];
-  const kinds = Object.entries(b.propKinds || {}).map(([k, v]) => `${v} ${k}${v > 1 ? 's' : ''}`).join(', ');
+  const all = Object.entries(b.propKinds || {}).sort((a, b2) => b2[1] - a[1] || a[0].localeCompare(b2[0]));
+  const kinds = all.slice(0, 6).map(([k, v]) => `${v} ${k}${v > 1 ? 's' : ''}`).join(', ')
+    + (all.length > 6 ? ` +${all.slice(6).reduce((s, e2) => s + e2[1], 0)} more in ${all.length - 6} kinds` : '');
   svg += `<text x="${ox + 10}" y="${oy - 16}" font-family="Segoe UI, Arial" font-size="20" font-weight="600" fill="#e8eef6">${r.n} ${r.name} — ${(b.props || []).length} props</text>`;
   svg += `<text x="${ox + 10}" y="${oy - 4}" font-family="Segoe UI, Arial" font-size="13" fill="#9fb0c2">${kinds}</text>`;
 }
