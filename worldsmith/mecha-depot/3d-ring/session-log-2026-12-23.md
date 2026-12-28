@@ -146,3 +146,19 @@ node render-ring.mjs
   - Local server `http://127.0.0.1:4180`
 - WorldSmith API key and site login are session secrets and were not stored in
   the repo.
+
+## Addendum — handoff state (2026-12-28)
+
+- All work from this session is committed and pushed on `teretzdev/ironhold` `main`.
+  The session commits are `4550b42`, `1b35193`, `addbd16`, `b9432be`.
+- Later commits by Jason James (`b9432be..5f4660c`, 28 commits) sit on top of
+  this work. They add painted dungeon rooms 3D, more mech parts and more props.
+- `origin/main` at handoff: `5f4660c8454e41826e93abe8de373f42a2111b98`
+  (2026-12-28). `HANDOFF.md` in the repo root holds the handoff for the
+  painted dungeon rooms work.
+- The later commits changed `build-ring3d.mjs`, `ring-viewer.config.mjs`,
+  `level-viewer.mjs` and `render-ring.mjs`. They kept `BAND_Y0 = 0.45` and the
+  5 stairs steps down to -0.55 m. The ring now has 14 rooms and 15 doors
+  (was 10 rooms and 8 doors on 2026-12-23). Re-run the walk test after any
+  further ring change.
+- This session log is the record of the 2026-12-22 to 2026-12-23 work only.
