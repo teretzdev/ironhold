@@ -62,3 +62,24 @@
 !/worldsmith/
 /worldsmith/*
 !/worldsmith/mecha-depot/
+
+# painted dungeon rooms: 3D build, viewer, textures, stills
+!/build-rooms.py
+!/rooms-textures.mjs
+!/rooms-3d.html
+!/rooms-3d-all.png
+!/rooms-3d-standing.png
+!/rooms-3d-props.png
+!/shoot-rooms.py
+!/sheet-rooms.mjs
+!/validate-room.mjs
+!/HANDOFF.md
+!/rooms/
+/rooms/*
+!/rooms/index.json
+!/rooms/*.glb
+!/rooms/tex/
+!/tiles/
+/tiles/*
+!/tiles/manifest.json
+!/tiles/*.png

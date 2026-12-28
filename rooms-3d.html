@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>butt two rooms</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0e1116; overflow: hidden; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: #d8dee6; }
+  canvas { display: block; }
+  #hud { position: fixed; left: 14px; top: 12px; padding: 10px 14px; background: rgba(10,13,18,.82); border: 1px solid #2a3240; border-radius: 8px; max-width: 400px; }
+  #hud h1 { font-size: 13px; margin: 0 0 8px; letter-spacing: .04em; color: #fff; font-weight: 600; }
+  #hud table { border-collapse: collapse; margin: 6px 0 2px; }
+  #hud td, #hud th { padding: 1px 9px 1px 0; text-align: left; font-weight: 400; color: #9fb0c4; white-space: nowrap; }
+  #hud th { color: #63718a; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; }
+  #hud b { color: #eaf1f8; font-weight: 600; }
+  #hud .pass td { padding-top: 6px; }
+  #hud .note { color: #7d8b9e; margin-top: 7px; font-size: 11.5px; }
+  #hud .ok { color: #6fd48e; }
+  #hud .bad { color: #ff7d7d; }
+  #pick { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 6px 8px; align-items: center; margin-bottom: 4px; }
+  #pick label { color: #63718a; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; }
+  select { font: inherit; color: #cfd8e3; background: #171e27; border: 1px solid #2f3a48; border-radius: 5px; padding: 3px 5px; width: 100%; }
+  #cams { position: fixed; left: 14px; bottom: 14px; display: flex; gap: 8px; }
+  button { font: inherit; color: #cfd8e3; background: #1a212b; border: 1px solid #2f3a48; border-radius: 6px; padding: 6px 11px; cursor: pointer; }
+  button:hover { background: #222b37; }
+  button[data-on="1"] { background: #2a3a4d; border-color: #47607d; color: #fff; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="hud">
+  <h1 id="title">BUTT TWO ROOMS</h1>
+  <div id="pick">
+    <label>room A</label><select id="sel-a"></select>
+    <label>on its edge</label><select id="sel-ae"></select>
+    <label>room B</label><select id="sel-b"></select>
+    <label>on its edge</label><select id="sel-be"></select>
+  </div>
+  <table id="tbl"></table>
+  <div class="note" id="note"></div>
+</div>
+<div id="cams">
+  <button data-view="close" data-on="1">Stand at the joint</button>
+  <button data-view="eye">Look through the joint</button>
+  <button data-view="top">Top down</button>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+// ---------------------------------------------------------------- scales ---
+const EDGES = ['N', 'E', 'S', 'W'];
+// outward normal of each edge in the (x, z) plane; north is -z
+const NORMAL = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
+const SCALE = 2;      // rooms are drawn at twice the tile's own scale
+const ART = 0.01;     // 1 art px = 0.01 m at the tile's own scale
+const M = ART * SCALE; // metres per art px in this scene
+const DOOR_H = 2.3;   // not in the art; doors are held at this size
+const H = 3.2;        // fallback wall height; each room's own height is in index.json
+
+// --------------------------------------------------------------- sources ---
+// Every number that describes a room comes from the tile build, so re-cutting
+// the tiles cannot leave the model behind. rooms/index.json is what Blender
+// actually built, measured off the mesh; the page checks the two agree.
+const man = await (await fetch('tiles/manifest.json', { cache: 'no-store' })).json();
+const builtRes = await fetch('rooms/index.json', { cache: 'no-store' });
+if (!builtRes.ok) throw new Error('rooms/index.json: ' + builtRes.status + ' — run build-rooms.py');
+const built = await builtRes.json();
+
+const ROOMS = man.rooms;
+const S = man.tile.width * M;                     // room side, metres
+const DOOR_W = man.tile.doorwayWidth * ART;       // 1.12 m, not scaled up with the room
+const CAP = DOOR_W / 2;                           // wall thickness cap, from the door itself
+const roomH = (n) => built.rooms[n]?.height || H; // per-room wall height, from the build
+const openEdges = (n) => built.rooms[n]?.open || EDGES;   // edges that carry a door
+const roomTint = (n) => built.rooms[n]?.tint || [1.0, 0.80, 0.56];
+const kindsOf = (n) => {
+  const k = built.rooms[n]?.propKinds || {};
+  const s = Object.entries(k).map(([a, b]) => `${b} ${a}${b > 1 ? 's' : ''}`).join(', ');
+  return s || 'nothing painted';
+};
+const bandM = (r, e) => r.doorways[e].depth * M;  // painted wall band in the art
+const revealM = (r, e) => Math.min(bandM(r, e), CAP);
+const label = (r) => `${r.n} ${r.name}`;
+
+// ---------------------------------------------------------------- renderer ---
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+// static lights and rooms: shadow maps are drawn when a pair is built, not every frame
+renderer.shadowMap.autoUpdate = false;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0e1116);
+scene.fog = new THREE.Fog(0x0e1116, S * 2.6, S * 5.2);
+
+const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.05, S * 14);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.495;
+
+// dark fill: the torches and the braziers carry the room, the sky light only
+// keeps the shapes readable. Baked AO darkens the corners, the wall feet, the
+// alcoves and the floor under each prop; the fill stays low so the flames read
+scene.add(new THREE.HemisphereLight(0x6f86a0, 0x1c1814, 0.20));
+scene.add(new THREE.AmbientLight(0x5a6472, 0.045));
+const sun = new THREE.DirectionalLight(0xffe8d0, 0.5);
+// raking rather than overhead: the terraces only show their risers, and the
+// pits only show depth, when the light comes across them
+sun.position.set(S * 0.52, S * 0.40, S * 0.70);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -S * 1.6, right: S * 1.6, top: S * 1.6, bottom: -S * 1.6, near: 1, far: S * 6 });
+sun.shadow.bias = -0.0006;
+sun.shadow.normalBias = 0.02;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0x88b4dc, 0.06);
+fill.position.set(-S * 0.6, S * 0.4, -S * 0.5);
+scene.add(fill);
+
+// ------------------------------------------------------------------ rooms ---
+// One GLB per room, modelled in Blender by build-rooms.py: a stone floor carved
+// into terraces and walls capped to CAP so the passage through two of them is
+// one door-width deep.
+const gltf = new GLTFLoader();
+const glbCache = new Map();
+const loadRoom = (n) => {
+  if (!glbCache.has(n)) {
+    // the build stamp keeps a rebuilt room from being served out of cache
+    glbCache.set(n, new Promise((ok, no) => gltf.load(`rooms/${n}-room.glb?v=${built.builtAt}`, (g) => ok(g.scene), undefined, no)));
+  }
+  return glbCache.get(n);
+};
+
+let pair = null;
+let join = null;
+let torchLights = [];
+let shadowPool = [];   // every torch and brazier light in the current pair
+let slotLights = [];   // the lights that hold a shadow map right now
+
+// additive glow blob drawn once, tinted per room and shown on every flame
+const glowTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,238,200,1)');
+  gr.addColorStop(0.22, 'rgba(255,176,86,0.6)');
+  gr.addColorStop(0.55, 'rgba(255,116,44,0.16)');
+  gr.addColorStop(1, 'rgba(255,90,30,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+const glowMats = new Map();
+const glowMat = (tint) => {
+  const key = tint.map((v) => v.toFixed(2)).join(',');
+  if (!glowMats.has(key)) {
+    glowMats.set(key, new THREE.SpriteMaterial({
+      map: glowTex, color: new THREE.Color(...tint), blending: THREE.AdditiveBlending,
+      depthWrite: false, transparent: true, opacity: 0.9,
+    }));
+  }
+  return glowMats.get(key);
+};
+// Flame lights cast real shadows from low-resolution cube maps, so props and
+// wall piers block the glow. A shader can hold only a few cube samplers, so a
+// fixed pool of SHADOW_SLOTS maps is kept and given to the flames nearest the
+// camera. Shadow maps are drawn only when a pair is built or the pool changes,
+// not every frame (the lights and the rooms never move)
+const FLAME_SHADOW = 256;
+const SHADOW_SLOTS = 6;
+const addLight = (g, x, y, z, tint, intensity, dist, spriteScale, spriteY, shadow = false) => {
+  const pl = new THREE.PointLight(new THREE.Color(...tint), intensity, dist, 2);
+  pl.position.set(x, y, z);
+  pl.userData = { base: intensity, ph: (x * 1.7 + z * 0.9) % 6.28, flame: shadow };
+  if (shadow) {
+    pl.shadow.mapSize.set(FLAME_SHADOW, FLAME_SHADOW);
+    pl.shadow.camera.near = 0.08;
+    pl.shadow.camera.far = dist;
+    pl.shadow.bias = -0.004;
+    pl.shadow.normalBias = 0.035;
+    shadowPool.push(pl);
+  }
+  g.add(pl);
+  torchLights.push(pl);
+  if (spriteScale > 0) {
+    const sp = new THREE.Sprite(glowMat(tint));
+    sp.position.set(x, spriteY, z);
+    sp.scale.setScalar(spriteScale);
+    g.add(sp);
+  }
+};
+
+const rot2 = ([x, z], th) => [x * Math.cos(th) + z * Math.sin(th), -x * Math.sin(th) + z * Math.cos(th)];
+
+const build = async () => {
+  const A = ROOMS[+selA.value], B = ROOMS[+selB.value];
+  const eA = selAE.value, eB = selBE.value;
+  const dA = NORMAL[eA];
+
+  if (pair) scene.remove(pair);
+  pair = new THREE.Group();
+
+  // room B is turned so that its chosen edge faces back at the joint
+  const target = [-dA[0], -dA[1]];
+  let th = 0;
+  for (let i = 0; i < 4; i++) {
+    const nrm = rot2(NORMAL[eB], (i * Math.PI) / 2);
+    if (Math.abs(nrm[0] - target[0]) < 1e-9 && Math.abs(nrm[1] - target[1]) < 1e-9) {
+      th = (i * Math.PI) / 2;
+      break;
+    }
+  }
+
+  const ga = (await loadRoom(A.n)).clone(true);
+  const gb = A.n === B.n ? (await loadRoom(A.n)).clone(true) : (await loadRoom(B.n)).clone(true);
+  for (const g of [ga, gb]) {
+    g.traverse((o) => {
+      if (!o.isMesh) return;
+      o.castShadow = true;
+      o.receiveShadow = true;
+      o.material.envMapIntensity = 0.4;
+    });
+  }
+  ga.position.set(0, 0, 0);
+  gb.position.set(dA[0] * S, 0, dA[1] * S);
+  gb.rotation.y = th;
+  pair.add(ga, gb);
+  scene.add(pair);
+
+  torchLights = [];
+  shadowPool = [];
+  slotLights = [];
+  for (const [g, r] of [[ga, A], [gb, B]]) {
+    const b = built.rooms[r.n];
+    const tint = roomTint(r.n);
+    const h = roomH(r.n);
+    // one faint lamp high in the room so the walls are not lost, then the mood
+    // comes from a light and a glow blob on every wall torch and brazier
+    addLight(g, 0, h * 0.9, 0, [1.0, 0.84, 0.66], 13, S * 1.25, 0, 0);
+    for (const [x, y, z] of b?.torchPos || []) addLight(g, x, y, z, tint, 38, 9.5, 1.4, y + 0.06, true);
+    for (const p of b?.props || []) {
+      if (p.kind !== 'brazier') continue;
+      addLight(g, p.x, 1.05, p.z, tint, 32, 8.5, 1.8, 0.98, true);
+    }
+    // a low lamp deep in each alcove so the niche and its decor read as a place
+    for (const a of b?.alcoves || []) {
+      const ax = (a.a0 + a.a1) / 2;
+      const deep = S / 2 - a.back - 0.55;
+      const cx = a.e === 'W' ? -deep : a.e === 'E' ? deep : ax;
+      const cz = a.e === 'N' ? -deep : a.e === 'S' ? deep : ax;
+      addLight(g, cx, Math.min(1.9, a.top - 0.3), cz, tint, 10, 3.6, 0);
+    }
+  }
+
+  const tA = revealM(A, eA), tB = revealM(B, eB);
+  join = {
+    A, B, eA, eB, tA, tB, len: tA + tB,
+    centre: new THREE.Vector3((dA[0] * S) / 2, 0, (dA[1] * S) / 2),
+    dir: new THREE.Vector3(dA[0], 0, dA[1]),
+  };
+
+  // -------------------------------------------------------------- readout ---
+  const row = (r, e) => `<tr><td>${label(r)}</td><td colspan="4">${
+    EDGES.map((x) => (x === e ? `<b>${x}</b> ${bandM(r, x).toFixed(2)}&rarr;${revealM(r, x).toFixed(2)}` : `${x} ${bandM(r, x).toFixed(2)}&rarr;${revealM(r, x).toFixed(2)}`)).join('  ')
+  }</td></tr>`;
+  const ratio = join.len / DOOR_W;
+  document.getElementById('title').textContent = `A ${label(A)} [${eA}]  |  B ${label(B)} [${eB}]`;
+  document.getElementById('tbl').innerHTML = `
+    <tr><th>room</th><th colspan="4">painted wall band &rarr; wall actually built (m)</th></tr>
+    ${row(A, eA)}${row(B, eB)}
+    <tr class="pass"><td colspan="5">passage: <b>${join.len.toFixed(2)} m</b> deep
+      &times; <b>${DOOR_W.toFixed(2)} m</b> wide &times; <b>${DOOR_H.toFixed(2)} m</b> high
+      &mdash; ${ratio.toFixed(2)}:1 ${ratio < 2 ? '<span class="ok">doorway</span>' : '<span class="bad">tunnel</span>'}</td></tr>`;
+  document.getElementById('note').innerHTML =
+    `Rooms are real geometry built in Blender from these tiles (build-rooms.py): floors are cut into `
+    + `${built.rooms[A.n].cells[0]}&times;${built.rooms[A.n].cells[1]} stone cells, cut on a `
+    + `${built.region} m block lattice with risers ${(built.step * 1000).toFixed(0)} mm high, and every `
+    + `pit two steps deep. `
+    + `Walls are laid up as real stone courses, ${CAP.toFixed(2)} m thick — the art's painted band capped at `
+    + `half a door width — so the passage is as deep as the door is wide instead of `
+    + `${(bandM(A, eA) + bandM(B, eB)).toFixed(2)} m long.<br>`
+    + `Furniture and torches are read off each plate — ${label(A)}: ${kindsOf(A.n)}, `
+    + `${built.rooms[A.n].torches} wall torches, theme ${built.rooms[A.n].theme}, walls `
+    + `${roomH(A.n).toFixed(2)} m, ${(built.rooms[A.n].alcoves || []).length} alcoves, doors ${openEdges(A.n).join('')}; ${label(B)}: ${kindsOf(B.n)}, `
+    + `${built.rooms[B.n].torches} wall torches, theme ${built.rooms[B.n].theme}, walls `
+    + `${roomH(B.n).toFixed(2)} m, ${(built.rooms[B.n].alcoves || []).length} alcoves, doors ${openEdges(B.n).join('')}.`;
+  return join;
+};
+
+// ------------------------------------------------------------------ picks ---
+const selA = document.getElementById('sel-a');
+const selB = document.getElementById('sel-b');
+const selAE = document.getElementById('sel-ae');
+const selBE = document.getElementById('sel-be');
+
+for (const r of ROOMS) {
+  for (const s of [selA, selB]) {
+    const o = document.createElement('option');
+    o.value = String(ROOMS.indexOf(r));
+    o.textContent = label(r);
+    s.appendChild(o);
+  }
+}
+// only edges that carry a door can be picked: closed edges are solid walls
+const fillEdges = (sel, roomN, keep) => {
+  const list = openEdges(roomN);
+  sel.innerHTML = '';
+  for (const e of list) sel.appendChild(new Option(e, e));
+  sel.value = list.includes(keep) ? keep : list[0];
+  return sel.value;
+};
+
+selA.value = String(ROOMS.findIndex((r) => r.n === 34));
+selB.value = String(ROOMS.findIndex((r) => r.n === 29));
+fillEdges(selAE, 34, 'N');
+fillEdges(selBE, 29, 'N');
+
+// ------------------------------------------------------------------- views ---
+const views = {};
+const frameViews = () => {
+  const { centre: C, dir } = join;
+  const p = new THREE.Vector3(-dir.z, 0, dir.x);
+
+  // back the camera off until the pair's real bounding box fits the viewport
+  const fitPair = (dirV, target, pad = 0.86, focus = 0) => {
+    pair.updateMatrixWorld(true);
+    const hmax = Math.max(roomH(join.A.n), roomH(join.B.n));
+    const box = focus
+      ? new THREE.Box3(
+          new THREE.Vector3(target.x - focus, 0, target.z - focus),
+          new THREE.Vector3(target.x + focus, hmax, target.z + focus),
+        )
+      : new THREE.Box3().setFromObject(pair);
+    const pts = [];
+    for (const x of [box.min.x, box.max.x])
+      for (const y of [box.min.y, box.max.y])
+        for (const z of [box.min.z, box.max.z]) pts.push(new THREE.Vector3(x, y, z));
+
+    const probe = new THREE.PerspectiveCamera(camera.fov, camera.aspect, 0.1, 1e6);
+    let lo = S * 0.3, hi = S * 10;
+    for (let i = 0; i < 34; i++) {
+      const d = (lo + hi) / 2;
+      probe.position.copy(target).addScaledVector(dirV, d);
+      probe.lookAt(target);
+      probe.updateMatrixWorld();
+      let fits = true;
+      for (const q of pts) {
+        const v = q.clone().project(probe);
+        if (Math.abs(v.x) > pad || Math.abs(v.y) > pad) { fits = false; break; }
+      }
+      if (fits) hi = d; else lo = d;
+    }
+    return target.clone().addScaledVector(dirV, hi);
+  };
+
+  views.close = () => {
+    // eye height inside room A, the joint's doorway ahead and the carved floor
+    // underfoot: the reveal, the terraces and the wall section all read at once
+    const tgt = C.clone().addScaledVector(dir, -1.4).setY(0.75);
+    return {
+      pos: C.clone().addScaledVector(dir, -7.8).addScaledVector(p, -3.0).setY(2.35),
+      target: tgt,
+    };
+  };
+  views.eye = () => {
+    // straight down the passage from the far side of room A, so the 1.12 m
+    // depth of the joint is obvious rather than ambiguous
+    return {
+      pos: C.clone().addScaledVector(dir, -9).setY(2.2),
+      target: C.clone().addScaledVector(dir, 6).setY(1.7),
+    };
+  };
+  views.top = () => {
+    // not quite vertical: a dead-overhead look is degenerate against the up
+    // vector, and it would hide the wall heights again
+    const tgt = C.clone().setY(0);
+    const dirV = new THREE.Vector3(0, 1, 0.42).normalize();
+    // slide the pair clear of the readout, which would otherwise sit on room B
+    const right = new THREE.Vector3().crossVectors(dirV.clone().negate(), new THREE.Vector3(0, 1, 0)).normalize().multiplyScalar(-S * 0.11);
+    return { pos: fitPair(dirV, tgt, 0.84).add(right), target: tgt.add(right) };
+  };
+};
+const setView = (k) => {
+  if (!views[k]) return;
+  const v = views[k]();
+  camera.position.copy(v.pos);
+  controls.target.copy(v.target);
+  controls.update();
+  // keep the haze behind the model: a view pulled back to 55 m must not fog
+  // the rooms themselves out
+  const d = camera.position.distanceTo(controls.target);
+  scene.fog.near = d * 1.05;
+  scene.fog.far = d * 2.1;
+  for (const b of document.querySelectorAll('#cams button')) b.dataset.on = b.dataset.view === k ? '1' : '0';
+};
+
+const rebuild = async () => {
+  await build();
+  frameViews();
+  setView(document.querySelector('#cams button[data-on="1"]').dataset.view);
+  assignShadowSlots(true);
+  renderer.render(scene, camera);
+};
+
+// give the shadow maps to the SHADOW_SLOTS flames nearest the camera; the shader
+// keeps the same number of shadow samplers, so nothing recompiles when the pool
+// moves. Returns true when the pool changed (the caller then draws the maps)
+const assignShadowSlots = (force = false) => {
+  const cam = camera.position;
+  const p = new THREE.Vector3();
+  const rank = shadowPool.map((l) => {
+    l.getWorldPosition(p);
+    return [l, p.distanceToSquared(cam)];
+  });
+  rank.sort((a, b) => a[1] - b[1]);
+  const want = rank.slice(0, SHADOW_SLOTS).map((r) => r[0]);
+  const same = !force && want.length === slotLights.length && want.every((l) => slotLights.includes(l));
+  if (same) return false;
+  for (const l of shadowPool) l.castShadow = false;
+  for (const l of want) l.castShadow = true;
+  slotLights = want;
+  renderer.shadowMap.needsUpdate = true;
+  return true;
+};
+
+for (const s of [selA, selB]) {
+  s.onchange = () => {
+    fillEdges(selAE, ROOMS[+selA.value].n, selAE.value);
+    fillEdges(selBE, ROOMS[+selB.value].n, selBE.value);
+    rebuild();
+  };
+}
+for (const s of [selAE, selBE]) s.onchange = rebuild;
+for (const b of document.querySelectorAll('#cams button')) b.onclick = () => setView(b.dataset.view);
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+await rebuild();
+let tPrev = -1;
+renderer.setAnimationLoop((ms) => {
+  const t = (ms || 0) / 1000;
+  if (t !== tPrev) {
+    tPrev = t;
+    for (const l of torchLights) l.intensity = l.userData.base * (0.80 + 0.20 * Math.sin(t * 7.3 + l.userData.ph) * Math.sin(t * 3.1 + l.userData.ph * 2.0));
+  }
+  controls.update();
+  assignShadowSlots();
+  renderer.render(scene, camera);
+});
+
+// handles for scripted inspection (this preview pauses rAF when unfocused)
+window.__view = (k) => { setView(k); renderer.render(scene, camera); };
+window.__render = () => renderer.render(scene, camera);
+window.__join = () => ({ a: join.A.n, eA: join.eA, b: join.B.n, eB: join.eB, len: +join.len.toFixed(3), door: [DOOR_W, DOOR_H], room: +S.toFixed(2), ratio: +(join.len / DOOR_W).toFixed(2) });
+window.__set = async (aN, eA, bN, eB) => {
+  selA.value = String(ROOMS.findIndex((r) => r.n === aN));
+  selB.value = String(ROOMS.findIndex((r) => r.n === bN));
+  fillEdges(selAE, aN, eA); fillEdges(selBE, bN, eB);
+  await rebuild();
+  return window.__join();
+};
+
+// The check the request asks for: does the doorway geometry still line up with
+// the painted bands, and is the passage doorway-proportioned? Everything below
+// is compared between the manifest (painted) and Blender's measured output.
+window.__check = () => {
+  const out = { rooms: 0, passage: +join.len.toFixed(3), width: +DOOR_W.toFixed(3), ratio: +(join.len / DOOR_W).toFixed(2), bad: [] };
+  pair.updateMatrixWorld(true);
+  for (const r of ROOMS) {
+    const b = built.rooms[r.n];
+    if (!b) { out.bad.push(`room ${r.n} missing from index.json`); continue; }
+    out.rooms++;
+    const alc = b.alcoves || [];
+    const face = b.face || b.reveal;
+    for (const e of EDGES) {
+      const want = revealM(r, e);
+      if (Math.abs(b.reveal[e] - want) > 2e-3) out.bad.push(`${r.n}${e} door wall ${b.reveal[e]} != capped band ${want.toFixed(4)}`);
+      if (face[e] < want - 2e-3 || face[e] > want + 2.0) out.bad.push(`${r.n}${e} thick wall face ${face[e]} out of range`);
+      if (b.reveal[e] > CAP + 2e-3) out.bad.push(`${r.n}${e} reveal ${b.reveal[e]} over the ${CAP.toFixed(2)} cap`);
+      const mine = alc.filter((a) => a.e === e);
+      const exp = b.open.includes(e) ? want : mine.length ? Math.min(...mine.map((a) => a.back)) : face[e];
+      if (Math.abs(b.floorReach[e] - exp) > 3e-3) out.bad.push(`${r.n}${e} floor edge ${b.floorReach[e]} != wall or alcove back ${exp.toFixed(4)}`);
+    }
+    // props must stand on the floor or in an alcove, not inside a wall — and
+    // every wall must carry its torches
+    const lim = S / 2 - Math.max(b.reveal.N, b.reveal.S, b.reveal.E, b.reveal.W) - 0.1;
+    const inAlcove = (p) => {
+      for (const a of alc) {
+        const ns = a.e === 'N' || a.e === 'S';
+        const along = ns ? p.x : p.z;
+        const depth = a.e === 'N' ? p.z + S / 2 : a.e === 'S' ? S / 2 - p.z : a.e === 'W' ? p.x + S / 2 : S / 2 - p.x;
+        if (along >= a.a0 - 0.05 && along <= a.a1 + 0.05 && depth >= a.back - 0.08 && depth <= face[a.e] + 0.2) return true;
+      }
+      return false;
+    };
+    const lane = built.lane || { clear: 1.6, margin: 0.25 };
+    for (const p of b.props || []) {
+      if ((Math.abs(p.x) > lim || Math.abs(p.z) > lim) && !inAlcove(p)) out.bad.push(`${r.n} ${p.kind} at ${p.x},${p.z} is in the wall`);
+      // furniture must stay out of every open doorway lane, or it blocks the joint
+      const hx = p.hx || 0, hz = p.hz || 0;
+      for (const e of (b.open || EDGES)) {
+        const ns = e === 'N' || e === 'S';
+        const along = ns ? p.x : p.z, ah = ns ? hx : hz, dh = ns ? hz : hx;
+        const depth = e === 'N' ? p.z + S / 2 : e === 'S' ? S / 2 - p.z : e === 'W' ? p.x + S / 2 : S / 2 - p.x;
+        if (depth - dh < b.reveal[e] + lane.clear - 1e-2 && Math.abs(along) < DOOR_W / 2 + lane.margin + ah - 1e-2)
+          out.bad.push(`${r.n} ${p.kind} at ${p.x},${p.z} blocks the ${e} doorway`);
+      }
+    }
+    if (!(b.torches > 0)) out.bad.push(`room ${r.n} has no wall torches`);
+    out.props = (out.props || 0) + (b.props || []).length;
+  }
+  // the loaded meshes must be exactly one room wide and one wall high
+  const box = new THREE.Box3().setFromObject(pair.children[0]);
+  out.size = [+(box.max.x - box.min.x).toFixed(3), +(box.max.y - box.min.y).toFixed(3), +(box.max.z - box.min.z).toFixed(3)];
+  if (Math.abs(out.size[0] - S) > 0.01 || Math.abs(out.size[2] - S) > 0.01) out.bad.push(`mesh ${out.size[0]}x${out.size[2]} != room ${S.toFixed(2)}`);
+  out.ok = out.bad.length === 0;
+  return out;
+};
+window.__dbg = { scene, renderer, camera, controls, THREE };
+window.__shadowInfo = () => ({ flames: shadowPool.length, slots: slotLights.length, slotSize: FLAME_SHADOW, active: slotLights.map((l) => +l.position.x.toFixed(2) + ',' + +l.position.z.toFixed(2)) });
+window.__perf = (frames = 60) => {
+  // average render + GPU finish time per frame, and the number of shadow maps
+  const gl = renderer.getContext();
+  let shadowLights = 0;
+  scene.traverse((o) => { if (o.isPointLight && o.userData.flame) shadowLights++; });
+  renderer.render(scene, camera); gl.finish();
+  const t0 = performance.now();
+  for (let i = 0; i < frames; i++) { renderer.render(scene, camera); gl.finish(); }
+  const ms = (performance.now() - t0) / frames;
+  return { ms: +ms.toFixed(3), fps: +(1000 / ms).toFixed(1), shadowLights, shadowMap: FLAME_SHADOW, calls: renderer.info.render.calls, tris: renderer.info.render.triangles };
+};
+</script>
+</body>
+</html>

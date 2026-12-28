@@ -1,0 +1,793 @@
+{
+  "source": ".cloud-attachments/aa718b0af33da81a02341099015070417270e8f1b8da739402d5b2f93616dda3.webp",
+  "sourceSize": [
+    554,
+    554
+  ],
+  "grid": [
+    4,
+    4
+  ],
+  "tile": {
+    "width": 1024,
+    "height": 1024,
+    "upscale": 7.39,
+    "doorwayWidth": 112,
+    "doorwayDepthRange": [
+      92,
+      195
+    ],
+    "doorwayDepthNote": "measured per edge from the wall band in the art; depth is in tile px from that edge"
+  },
+  "edges": "N/E/S/W are tile edges; open lists edges with a passage to the tile edge",
+  "rooms": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "n": 17,
+      "name": "Sewer Crossing",
+      "file": "tiles/17-sewer-crossing.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "open": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "doorways": {
+        "N": {
+          "open": true,
+          "width": 112,
+          "depth": 162
+        },
+        "E": {
+          "open": true,
+          "width": 112,
+          "depth": 142
+        },
+        "S": {
+          "open": true,
+          "width": 112,
+          "depth": 92
+        },
+        "W": {
+          "open": true,
+          "width": 112,
+          "depth": 195
+        }
+      },
+      "sourceCell": {
+        "x": 0,
+        "y": 0,
+        "w": 139,
+        "h": 139
+      },
+      "captionPixelsRemoved": 490
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "n": 18,
+      "name": "Cellar",
+      "file": "tiles/18-cellar.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "open": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "doorways": {
+        "N": {
+          "open": true,
+          "width": 112,
+          "depth": 134
+        },
+        "E": {
+          "open": true,
+          "width": 112,
+          "depth": 142
+        },
+        "S": {
+          "open": true,
+          "width": 112,
+          "depth": 154
+        },
+        "W": {
+          "open": true,
+          "width": 112,
+          "depth": 130
+        }
+      },
+      "sourceCell": {
+        "x": 139,
+        "y": 0,
+        "w": 138,
+        "h": 139
+      },
+      "captionPixelsRemoved": 350
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "n": 22,
+      "name": "Ice Room",
+      "file": "tiles/22-ice-room.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "open": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "doorways": {
+        "N": {
+          "open": true,
+          "width": 112,
+          "depth": 144
+        },
+        "E": {
+          "open": true,
+          "width": 112,
+          "depth": 92
+        },
+        "S": {
+          "open": true,
+          "width": 112,
+          "depth": 140
+        },
+        "W": {
+          "open": true,
+          "width": 112,
+          "depth": 94
+        }
+      },
+      "sourceCell": {
+        "x": 277,
+        "y": 0,
+        "w": 139,
+        "h": 139
+      },
+      "captionPixelsRemoved": 326
+    },
+    {
+      "grid": [
+        0,
+        3
+      ],
+      "n": 23,
+      "name": "Workshop",
+      "file": "tiles/23-workshop.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "open": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "doorways": {
+        "N": {
+          "open": true,
+          "width": 112,
+          "depth": 134
+        },
+        "E": {
+          "open": true,
+          "width": 112,
+          "depth": 142
+        },
+        "S": {
+          "open": true,
+          "width": 112,
+          "depth": 150
+        },
+        "W": {
+          "open": true,
+          "width": 112,
+          "depth": 128
+        }
+      },
+      "sourceCell": {
+        "x": 416,
+        "y": 0,
+        "w": 138,
+        "h": 139
+      },
+      "captionPixelsRemoved": 417
+    },
+    {
+      "grid": [
+        1,
+        0
+      ],
+      "n": 19,
+      "name": "Sewer Exit",
+      "file": "tiles/19-sewer-exit.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "open": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "doorways": {
+        "N": {
+          "open": true,
+          "width": 112,
+          "depth": 195
+        },
+        "E": {
+          "open": true,
+          "width": 112,
+          "depth": 108
+        },
+        "S": {
+          "open": true,
+          "width": 112,
+          "depth": 134
+        },
+        "W": {
+          "open": true,
+          "width": 112,
+          "depth": 108
+        }
+      },
+      "sourceCell": {
+        "x": 0,
+        "y": 139,
+        "w": 139,
+        "h": 138
+      },
+      "captionPixelsRemoved": 324
+    },
+    {
+      "grid": [
+        1,
+        1
+      ],
+      "n": 21,
+      "name": "Stream",
+      "file": "tiles/21-stream.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "open": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "doorways": {
+        "N": {
+          "open": true,
+          "width": 112,
+          "depth": 138
+        },
+        "E": {
+          "open": true,
+          "width": 112,
+          "depth": 140
+        },
+        "S": {
+          "open": true,
+          "width": 112,
+          "depth": 132
+        },
+        "W": {
+          "open": true,
+          "width": 112,
+          "depth": 195
+        }
+      },
+      "sourceCell": {
+        "x": 139,
+        "y": 139,
+        "w": 138,
+        "h": 138
+      },
+      "captionPixelsRemoved": 215
+    },
+    {
+      "grid": [
+        1,
+        2
+      ],
+      "n": 24,
+      "name": "Guild Hall",
+      "file": "tiles/24-guild-hall.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "open": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "doorways": {
+        "N": {
+          "open": true,
+          "width": 112,
+          "depth": 144
+        },
+        "E": {
+          "open": true,
+          "width": 112,
+          "depth": 136
+        },
+        "S": {
+          "open": true,
+          "width": 112,
+          "depth": 96
+        },
+        "W": {
+          "open": true,
+          "width": 112,
+          "depth": 168
+        }
+      },
+      "sourceCell": {
+        "x": 277,
+        "y": 139,
+        "w": 139,
+        "h": 138
+      },
+      "captionPixelsRemoved": 436
+    },
+    {
+      "grid": [
+        1,
+        3
+      ],
+      "n": 25,
+      "name": "Mining Site",
+      "file": "tiles/25-mining-site.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "open": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "doorways": {
+        "N": {
+          "open": true,
+          "width": 112,
+          "depth": 195
+        },
+        "E": {
+          "open": true,
+          "width": 112,
+          "depth": 134
+        },
+        "S": {
+          "open": true,
+          "width": 112,
+          "depth": 182
+        },
+        "W": {
+          "open": true,
+          "width": 112,
+          "depth": 160
+        }
+      },
+      "sourceCell": {
+        "x": 416,
+        "y": 139,
+        "w": 138,
+        "h": 138
+      },
+      "captionPixelsRemoved": 364
+    },
+    {
+      "grid": [
+        2,
+        0
+      ],
+      "n": 26,
+      "name": "Lava Stream",
+      "file": "tiles/26-lava-stream.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "open": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "doorways": {
+        "N": {
+          "open": true,
+          "width": 112,
+          "depth": 176
+        },
+        "E": {
+          "open": true,
+          "width": 112,
+          "depth": 144
+        },
+        "S": {
+          "open": true,
+          "width": 112,
+          "depth": 174
+        },
+        "W": {
+          "open": true,
+          "width": 112,
+          "depth": 182
+        }
+      },
+      "sourceCell": {
+        "x": 0,
+        "y": 277,
+        "w": 139,
+        "h": 139
+      },
+      "captionPixelsRemoved": 396
+    },
+    {
+      "grid": [
+        2,
+        1
+      ],
+      "n": 27,
+      "name": "Underground Lake",
+      "file": "tiles/27-underground-lake.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "open": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "doorways": {
+        "N": {
+          "open": true,
+          "width": 112,
+          "depth": 134
+        },
+        "E": {
+          "open": true,
+          "width": 112,
+          "depth": 140
+        },
+        "S": {
+          "open": true,
+          "width": 112,
+          "depth": 195
+        },
+        "W": {
+          "open": true,
+          "width": 112,
+          "depth": 130
+        }
+      },
+      "sourceCell": {
+        "x": 139,
+        "y": 277,
+        "w": 138,
+        "h": 139
+      },
+      "captionPixelsRemoved": 601
+    },
+    {
+      "grid": [
+        2,
+        2
+      ],
+      "n": 31,
+      "name": "Pool",
+      "file": "tiles/31-pool.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "open": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "doorways": {
+        "N": {
+          "open": true,
+          "width": 112,
+          "depth": 104
+        },
+        "E": {
+          "open": true,
+          "width": 112,
+          "depth": 98
+        },
+        "S": {
+          "open": true,
+          "width": 112,
+          "depth": 144
+        },
+        "W": {
+          "open": true,
+          "width": 112,
+          "depth": 92
+        }
+      },
+      "sourceCell": {
+        "x": 277,
+        "y": 277,
+        "w": 139,
+        "h": 139
+      },
+      "captionPixelsRemoved": 298
+    },
+    {
+      "grid": [
+        2,
+        3
+      ],
+      "n": 32,
+      "name": "Nest",
+      "file": "tiles/32-nest.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "open": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "doorways": {
+        "N": {
+          "open": true,
+          "width": 112,
+          "depth": 136
+        },
+        "E": {
+          "open": true,
+          "width": 112,
+          "depth": 182
+        },
+        "S": {
+          "open": true,
+          "width": 112,
+          "depth": 142
+        },
+        "W": {
+          "open": true,
+          "width": 112,
+          "depth": 92
+        }
+      },
+      "sourceCell": {
+        "x": 416,
+        "y": 277,
+        "w": 138,
+        "h": 139
+      },
+      "captionPixelsRemoved": 270
+    },
+    {
+      "grid": [
+        3,
+        0
+      ],
+      "n": 28,
+      "name": "Tree House",
+      "file": "tiles/28-tree-house.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "open": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "doorways": {
+        "N": {
+          "open": true,
+          "width": 112,
+          "depth": 172
+        },
+        "E": {
+          "open": true,
+          "width": 112,
+          "depth": 148
+        },
+        "S": {
+          "open": true,
+          "width": 112,
+          "depth": 92
+        },
+        "W": {
+          "open": true,
+          "width": 112,
+          "depth": 132
+        }
+      },
+      "sourceCell": {
+        "x": 0,
+        "y": 416,
+        "w": 139,
+        "h": 138
+      },
+      "captionPixelsRemoved": 401
+    },
+    {
+      "grid": [
+        3,
+        1
+      ],
+      "n": 29,
+      "name": "Lost Chamber",
+      "file": "tiles/29-lost-chamber.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "open": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "doorways": {
+        "N": {
+          "open": true,
+          "width": 112,
+          "depth": 195
+        },
+        "E": {
+          "open": true,
+          "width": 112,
+          "depth": 132
+        },
+        "S": {
+          "open": true,
+          "width": 112,
+          "depth": 195
+        },
+        "W": {
+          "open": true,
+          "width": 112,
+          "depth": 168
+        }
+      },
+      "sourceCell": {
+        "x": 139,
+        "y": 416,
+        "w": 138,
+        "h": 138
+      },
+      "captionPixelsRemoved": 505
+    },
+    {
+      "grid": [
+        3,
+        2
+      ],
+      "n": 33,
+      "name": "Chapel",
+      "file": "tiles/33-chapel.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "open": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "doorways": {
+        "N": {
+          "open": true,
+          "width": 112,
+          "depth": 168
+        },
+        "E": {
+          "open": true,
+          "width": 112,
+          "depth": 178
+        },
+        "S": {
+          "open": true,
+          "width": 112,
+          "depth": 186
+        },
+        "W": {
+          "open": true,
+          "width": 112,
+          "depth": 130
+        }
+      },
+      "sourceCell": {
+        "x": 277,
+        "y": 416,
+        "w": 139,
+        "h": 138
+      },
+      "captionPixelsRemoved": 391
+    },
+    {
+      "grid": [
+        3,
+        3
+      ],
+      "n": 34,
+      "name": "Trap Room",
+      "file": "tiles/34-trap-room.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "open": [
+        "N",
+        "E",
+        "S",
+        "W"
+      ],
+      "doorways": {
+        "N": {
+          "open": true,
+          "width": 112,
+          "depth": 92
+        },
+        "E": {
+          "open": true,
+          "width": 112,
+          "depth": 126
+        },
+        "S": {
+          "open": true,
+          "width": 112,
+          "depth": 154
+        },
+        "W": {
+          "open": true,
+          "width": 112,
+          "depth": 132
+        }
+      },
+      "sourceCell": {
+        "x": 416,
+        "y": 416,
+        "w": 138,
+        "h": 138
+      },
+      "captionPixelsRemoved": 460
+    }
+  ]
+}
