@@ -11,7 +11,7 @@ What was asked and done in this chat, in order:
    - `rooms-3d.html`: flame lights now cast shadows from 256 px cube maps. A fixed pool of 6 shadow maps goes to the 6 flames nearest the camera, so the shader sampler count stays constant and does not recompile. Shadow maps are redrawn only when a room pair is built or the pool changes (`renderer.shadowMap.autoUpdate = false`). New handles: `window.__shadowInfo()`, `window.__perf()`.
    - `.gitignore`: added allow rules for the rooms files (`rooms-3d.html`, `build-rooms.py`, `rooms-textures.mjs`, `rooms/`, `tiles/`, stills, scripts, `HANDOFF.md`).
    - Commit `5d0de4e` (2026-12-28): add painted dungeon rooms 3D build, viewer and torch shadow lighting.
-   - Commit for this HANDOFF file: the next commit on `main`.
+   - Commit `c239abc` (2026-12-28): add handoff for the painted dungeon rooms 3D work.
 
 ## 2. Task list
 
@@ -28,7 +28,7 @@ No TASKS.md in the project. State of this work:
 
 - Repo: https://github.com/teretzdev/ironhold.git
 - Branch: `main`
-- HEAD after push: commit `5d0de4e` plus the HANDOFF commit.
+- HEAD after push: `c239abc`.
 - Unrelated modified files (`mech-kit.*`, `worldsmith/*`) were left unstaged and are not in these commits.
 
 ## 4. Graphics quality score — 80/100 for every item
