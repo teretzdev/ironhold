@@ -130,15 +130,53 @@ stay free of three.js and Node imports.
 - Parts are in `mech-parts-hexapod.mjs` and `mech-parts-speedwalkers.mjs`, with
   gallery sets **Hexapod tanks** and **Speed walkers**.
 
-## SandPiper launch from the Refit bay
+## Refit bay: walk-around, owned mechs and Exit Repair Bay
 
-- SandPiper uses the Refit bay storage. Open `mech-kit.html#refit` or press
-  **Refit bay**, then press **SandPiper preset** to load its 4 parts on the pad
+- The Refit bay opens on foot: a pilot (the unmounted pilot figure) stands in the
+  yard near the truck and his mech. The truck is parked outside the open roll-up
+  door (x = 11, z = 14.5); the mech starts beside it and walks on its own to the
+  pad in bay 1 (path: truck -> door -> pad, 2.4 m/s), then turns to face the door.
+- Walk with W A S D (or the arrow keys), Shift runs. Drag turns the chase camera
+  round the pilot; the wheel changes its distance. The camera stays inside the
+  bay or the yard (it pulls in toward the pilot when a wall is in the way), and
+  its height is capped at 8.6 m under the door header. The pilot stays inside
+  the garage walls and the yard, and cannot walk through the truck.
+- When the pilot is near the bay (7.2 m from the pad centre), the Refit bay
+  panel opens. Before a mech is picked it shows **Mechs you own**: one button
+  per owned mech (SandPiper, Hex Tank, Kestrel; list `REFIT_OWNED`). Press a
+  button and that mech loads itself into bay 1 (its spec replaces the pad mech);
+  the panel then shows the rack controls. When the mech is back at the truck,
+  picking a mech walks it in from the truck first.
+- The orange **Exit Repair Bay** button (bottom of the bay panel) sends the mech
+  back: it turns, walks from the pad through the door to the truck and parks
+  there facing the truck cab (stage `turnTruck` before `away`). The bay panel
+  then shows the owned-mechs buttons again.
+- The **Start ▸** button is no longer in the bay panel. It is a button in the
+  yard HUD (`#walkHud`) that shows only when the pilot is within 5 m of the
+  truck. It starts the deploy-and-fire test yard with the mech on the pad.
+- The walk-around uses `walk` state; `window.__walk()` shows it (pilot x/z,
+  stage: incoming / turnIn / atBay / working / turnOut / leaving / turnTruck /
+  away, camYaw, camDist, camH, cam position, mech position, nearBay, nearTruck,
+  panelOn, hudOn, pickShown, workShown). Other
+  hooks: `window.__walkStep(dt, n)`, `window.__walkKeys({ w: true })`,
+  `window.__walkSet(x, z)`, `window.__refitPick(mechId)`,
+  `window.__refitExit()`.
+
+## Test yard launch from the Refit bay
+
+- The Refit bay uses the SandPiper storage. Open `mech-kit.html#refit` or press
+  **Refit bay**. Press **Load SandPiper** to load its 4 parts on the pad
   (or open `mech-kit.html#sandpiper`, which opens the bay with the preset).
-- Press **Start SandPiper** to enter its deploy-and-fire mode. The **◂ Refit bay**
-  button in the HUD returns to the bay with the SandPiper preset on the pad.
-  The class is `sandpiper` in `MECH_CLASSES`; its parts are in
+- Walk to the truck and press **Start ▸** (it shows only near the truck) to
+  enter the deploy-and-fire test yard with the loaded mech (any spec, not only
+  the SandPiper preset). The **◂ Refit bay** button in the HUD returns to the
+  bay: the walk-around starts again and the mech walks back to the pad. The SandPiper class
+  is `sandpiper` in `MECH_CLASSES`; its parts are in
   `mech-parts-sandpiper.mjs`.
+- The yard uses the SandPiper transform for every mech: all upper-body parts sit
+  in the lifting pod, the shoulder weapon (or hand weapon) sits in the aiming
+  group and fires from its own muzzle point. Only the SandPiper rail folds down
+  in compact mode. The HUD name is the class name, or `CUSTOM MECH`.
 - `B` or the Deploy pod button toggles the platform. The change takes
   `transform.deployTime` seconds (1.15 s). Movement, turning and firing are locked
   during the change. The pod lifts, the focus rail levels out and two outriggers
@@ -232,7 +270,8 @@ stay free of three.js and Node imports.
   SandPiper preset. `window.__refit()` shows the bay state,
   `window.__refitSwap(slotKey, partId)` starts a swap,
   `window.__refitPresetSandpiper()` loads the SandPiper preset,
-  `window.__refitStartSandpiper()` starts its deploy-and-fire mode,
+  `window.__refitStartSandpiper()` starts the deploy-and-fire test yard with
+  the mech on the pad (same as the Start button near the truck),
   `window.__refitShelf(group, page)` sets the racks and
   `window.__stepRefit(dt, n)` steps the ring robot and job animation. The
   `__refit()` readout also has `bot` (ring angle, trolley) and `arms`

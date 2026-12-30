@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IRONHOLD MECHA DEPOT - Mech component kit</title>
+<link rel="icon" href="data:,">
 <style>
   html, body { margin: 0; padding: 0; overflow: hidden; background: #070c12; }
   canvas { display: block; position: fixed; inset: 0; touch-action: none; }
@@ -144,6 +145,25 @@
   #refit .presets button { border-color: #3e6f82; }
   #refit #refitStartSandpiper { background: #ff9f1c; border-color: #ff9f1c; color: #081016; font-weight: 700; }
   #refit #refitStartSandpiper:hover { background: #ffb547; color: #081016; }
+  #refit #refitExit { width: 100%; margin-top: 8px; background: #ff9f1c; border-color: #ff9f1c; color: #081016; font: 700 12px/1 "Segoe UI", Arial, sans-serif; padding: 9px 10px; }
+  #refit #refitExit:hover { background: #ffb547; border-color: #ffb547; color: #081016; }
+  #refit #refitPick .meta { margin: 0 0 4px; color: #7fb6ca; }
+  #refit #refitPick .row { margin-top: 6px; }
+  #refit #refitPick button { flex: 1 1 100%; text-align: left; border-color: #3e6f82; }
+  #refit #refitPick button:hover { border-color: #ff9f1c; }
+  #refit #refitPick button.loaded { border-color: #ff9f1c; }
+  #refit #refitPick button small { color: #7fb6ca; font-weight: 500; }
+  #refit #refitPick button em { color: #ffb347; font-style: normal; }
+  #refitPick[hidden], #refitWork[hidden] { display: none !important; }
+  #walkHud { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 4; display: none; text-align: center; }
+  #walkHud.on { display: block; }
+  #walkHud button { font: 700 13px/1 "Segoe UI", Arial, sans-serif; color: #081016; background: #ff9f1c; border: 1px solid #ff9f1c; border-radius: 8px; padding: 11px 18px; cursor: pointer; box-shadow: 0 4px 18px rgba(0, 0, 0, .45); }
+  #walkHud button:hover { background: #ffb547; }
+  #walkHud small { display: block; margin-top: 6px; color: #cfe3ee; font: 500 10px/1.3 ui-monospace, Consolas, monospace; text-shadow: 0 1px 4px #000; }
+  #walkHint { position: fixed; left: 50%; top: 56px; transform: translateX(-50%); z-index: 3; display: none; text-align: center; color: #cfe3ee; font: 600 11px/1.35 ui-monospace, Consolas, monospace; background: rgba(8, 15, 21, .82); border: 1px solid #2a3d4d; border-radius: 8px; padding: 6px 12px; pointer-events: none; }
+  body.walk-view #walkHint { display: block; }
+  body.walk-view #status { display: none !important; }
+  body.kit-closed #walkHud, body.kit-closed #walkHint { display: none !important; }
   #shelfToast { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 4; display: none; pointer-events: none; max-width: 560px; text-align: center; font: 700 13px/1.2 "Segoe UI", Arial, sans-serif; letter-spacing: .05em; color: #081016; background: #ffb347; border: 1px solid #ffd27a; border-radius: 8px; padding: 8px 14px; box-shadow: 0 4px 18px rgba(0, 0, 0, .45); }
   #shelfToast small { display: block; margin-top: 3px; color: #3a2a08; font: 500 10px/1.3 ui-monospace, Consolas, monospace; letter-spacing: 0; }
   #catalog #catalogFilter { position: sticky; top: 0; z-index: 2; width: 100%; box-sizing: border-box; margin: 0 0 4px; background: #0c141c; color: #d7e8f0; border: 1px solid #2a3d4d; border-radius: 6px; padding: 6px 8px; font: inherit; }
@@ -216,7 +236,7 @@
 <div id="banner"></div>
 <div id="labels"></div>
 <div id="sandHud">
-  <div class="head"><b>SANDPIPER</b><span id="sandMode">COMPACT</span></div>
+  <div class="head"><b id="sandName">SANDPIPER</b><span id="sandMode">COMPACT</span></div>
   <div class="meter"><i id="sandMeter"></i></div>
   <div class="stats">
     <div><span>SPEED</span> <b id="sandSpeed">—</b></div>
@@ -229,6 +249,8 @@
   <small>W/S walk · A/D turn legs · mouse or arrows aim<br>right mouse / Shift: focus zoom · left mouse: fire</small>
 </div>
 <div id="sandReticle"><i class="ring"></i><i class="ticks"></i><i class="h"></i><i class="v"></i><i class="dot"></i></div>
+<div id="walkHint">W A S D walk · drag to look · wheel to zoom</div>
+<div id="walkHud"><button type="button" id="walkStart" title="Start the test yard with the mech on the pad">Start ▸</button><small>Near the truck · test yard</small></div>
 <div id="config"></div>
 <div id="catalog"></div>
 <button type="button" id="catalogBack" hidden>◂ Part catalog</button>
@@ -1398,6 +1420,10 @@ function clearWorld() {
   range = null;
   dismount = null;
   sand = null;
+  walk = null;
+  document.body.classList.remove('walk-view');
+  const walkHudEl = document.getElementById('walkHud');
+  if (walkHudEl) walkHudEl.classList.remove('on');
   controls.enabled = true;
   camera.fov = 38;
   camera.updateProjectionMatrix();
@@ -2208,8 +2234,7 @@ function sandText(id, text) { const el = sandEl(id); if (el && el.textContent !=
 function addSandRig(mech, cls, ox, oz, index) {
   const m = mech.mountY;
   const slotId = (slot) => mech.parts.find((p) => p.slot === slot)?.id;
-  const legsId = slotId('legs'), railId = slotId('shoulderWeapon');
-  const podIds = new Set([slotId('torso'), slotId('back')].filter(Boolean));
+  const legsId = slotId('legs'), railId = slotId('shoulderWeapon') || slotId('handWeapon');
   const body = new THREE.Group();
   body.position.set(ox, 0, oz);
   body.rotation.order = 'YXZ';
@@ -2233,19 +2258,24 @@ function addSandRig(mech, cls, ox, oz, index) {
       const cy = b.y + b.h / 2;
       pieces[b.x < 0 ? 0 : 1].push({ b, seg: cy < GAIT.footY ? 'foot' : cy < GAIT.kneeY ? 'shin' : 'thigh' });
       if (cy < GAIT.footY) { sx += Math.abs(b.x); nSx++; }
-    } else if (podIds.has(b.part)) podB.push(b);
-    else if (b.part === railId) railB.push(b);
+    } else if (b.part === railId) railB.push(b);
+    else podB.push(b);
   }
   for (const c of mech.cyls) {
     if (c.part === legsId) {
       if (Math.abs(c.x) < 0.2) { centerC.push(c); continue; }
       pieces[c.x < 0 ? 0 : 1].push({ c, seg: (c.y0 + c.y1) / 2 < GAIT.kneeY ? 'shin' : 'thigh' });
-    } else if (podIds.has(c.part)) podC.push(c);
-    else if (c.part === railId) railC.push(c);
+    } else if (c.part === railId) railC.push(c);
+    else podC.push(c);
   }
   addRel(centerB, centerC, body, 0, 0, 0);
   addRel(podB, podC, podLift, 0, 0, 0);
   addRel(railB, railC, gunPitch, gunPivot.x, gunPivot.y, gunPivot.z);
+  // fire from the rail part muzzle when the mech has one (SandPiper preset: (0, 0.22, 4.4))
+  const rm = railId && mech.muzzles && mech.muzzles[railId] && mech.muzzles[railId][0];
+  const muzzle = rm ? new THREE.Vector3(rm.x - gunPivot.x, rm.y - gunPivot.y, rm.z - gunPivot.z) : SAND_MUZZLE.clone();
+  // only the SandPiper rail folds down in compact mode
+  const tilt = legsId === 'sandpiper_legs' ? 0.58 : 0;
 
   // two hydraulic outriggers: folded up in walk mode, planted down in platform mode
   const outriggers = [];
@@ -2309,7 +2339,7 @@ function addSandRig(mech, cls, ox, oz, index) {
     patrol: false, step: 0, liftY: 0, crouch: 0, tilt: 0, fall: 0,
     baseZ: oz, yaw: 0, targetYaw: 0, turning: false, dir: 1, phase: index * 0.31,
     plants: legs.map((leg) => ({ x: ox + leg.side * stance, z: oz + GAIT.ankleZ, yaw: 0 })),
-    rig: { aimPivot, podLift, gunPitch, outriggers },
+    rig: { aimPivot, podLift, gunPitch, outriggers, muzzle, tilt },
   };
   walkers.push(w);
   return w;
@@ -2427,7 +2457,7 @@ function updateSandPiper(w, dt) {
   sand.aimPitch += (sand.wantPitch - sand.aimPitch) * ak;
   rig.aimPivot.rotation.y = sandWrap(sand.aimYaw - w.yaw);
   sand.recoil *= Math.exp(-dt * 8);
-  rig.gunPitch.rotation.x = -sand.aimPitch * (0.3 + 0.7 * e) + 0.58 * (1 - e) - sand.recoil * 0.14;
+  rig.gunPitch.rotation.x = -sand.aimPitch * (0.3 + 0.7 * e) + (rig.tilt || 0) * (1 - e) - sand.recoil * 0.14;
   sand.speedNow = moveSpeed;
   sand.aimRate = aimRate;
 }
@@ -2458,7 +2488,7 @@ function fireSand() {
   if (sand.cooldown > 0) return;
   const gp = sand.w.rig.gunPitch;
   gp.updateWorldMatrix(true, false);
-  const from = gp.localToWorld(SAND_MUZZLE.clone());
+  const from = gp.localToWorld((sand.w.rig.muzzle || SAND_MUZZLE).clone());
   const cp = Math.cos(sand.aimPitch);
   const dir = new THREE.Vector3(Math.sin(sand.aimYaw) * cp, Math.sin(sand.aimPitch), Math.cos(sand.aimYaw) * cp).normalize();
   const mesh = new THREE.Mesh(boxGeo(0.07, 0.07, 4.0), new THREE.MeshBasicMaterial({ color: '#8be8ff', transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -2587,8 +2617,12 @@ function showSandpiper(spec = null, returnSpec = null) {
   const hud = sandEl('sandHud');
   hud.style.display = 'block';
   const ret = sandEl('sandReticle'); ret.className = '';
+  const canon = (sp) => JSON.stringify(Object.keys(sp || {}).filter((k) => sp[k] != null && sp[k] !== '' && !(Array.isArray(sp[k]) && !sp[k].length)).sort().map((k) => [k, sp[k]]));
+  const hit = MECH_CLASSES.find((c) => canon(c.spec) === canon(useSpec));
+  const mechName = hit ? hit.name : 'Custom mech';
+  sandText('sandName', mechName.toUpperCase());
   const sub = document.querySelector('#title small');
-  if (sub) sub.textContent = 'SandPiper firing mode · B: deploy pod · WASD · aim + fire';
+  if (sub) sub.textContent = mechName + ' firing mode · B: deploy pod · WASD · aim + fire';
   const status = sandEl('status');
   status.innerHTML = 'Launched from the Refit bay<br>fast walk → deploy delay → slow steady firing platform';
   sandEl('legend').style.display = 'none';
@@ -4070,6 +4104,9 @@ function buildRefitRoom() {
   // bay floor slab with a front apron, hazard edges and a threshold at the door
   addBox(world, 'metal_dark', 0, 0, 1.15, 21.4, 0.02, 12.5);
   addBox(world, 'mech_frame', 0, 0.02, 6.3, 20.6, 0.012, 2.0);
+  addBox(world, 'mech_frame', 0, 0.02, 6.3, 20.6, 0.012, 2.0);
+  addBox(world, 'metal_dark', 0, -0.05, 21.6, 44, 0.08, 28.6);
+  addBox(world, 'mech_hazard', 0, 0.03, 15.4, 0.16, 0.02, 16.0);
   for (const s of [-1, 1]) addBox(world, 'mech_hazard', s * 10.52, 0.02, 1.15, 0.16, 0.025, 12.4);
   addBox(world, 'mech_frame', 0, 0.02, 7.24, 20.6, 0.05, 0.32);
   addBox(world, 'mech_hazard', 0, 0.02, 7.42, 20.6, 0.055, 0.08);
@@ -4679,7 +4716,8 @@ function refitLoadSandpiper() {
 function refitStartSandpiper() {
   const r = refit; if (!r) return;
   if (r.job) { refitFlash('Bay busy: the ring robot is working'); refitUi(); return; }
-  showSandpiper(REFIT_SANDPIPER_SPEC, REFIT_SANDPIPER_SPEC);
+  const spec = JSON.parse(JSON.stringify(r.spec));
+  showSandpiper(spec, spec);
 }
 function refitAutoPick() {
   const r = refit; if (!r || r.job) return;
@@ -4694,16 +4732,34 @@ function refitAutoPick() {
 function refitPanel() {
   const el = document.getElementById('refit');
   const groups = MECH_SLOTS.map((s) => s.group).filter((g) => Object.values(KIT).some((c) => c.group === g));
-  el.innerHTML = `<h3>Refit bay</h3>
-    <div class="row pick">
-      <select id="refitGroup" aria-label="Kit group" title="Kit group (↑ ↓)">${groups.map((g) => `<option value="${g}">${KIT_GROUPS.find((k) => k.id === g)?.label || g}</option>`).join('')}</select>
-      <button type="button" id="refitPrev" title="Previous page (←)" aria-label="Previous page">◀</button><span id="refitPage"></span><button type="button" id="refitNext" title="Next page (→)" aria-label="Next page">▶</button>
+  el.innerHTML = `<h3>Refit bay · Bay 1</h3>
+    <div id="refitPick" hidden>
+      <div class="meta">Mechs you own · pick one to load it into the bay</div>
+      <div class="row" id="refitPickRow"></div>
+      <div class="meta" id="refitPickMsg"></div>
     </div>
-    <div class="row"><button type="button" id="refitCut">Cut off</button><button type="button" id="refitAuto">Auto: off</button><button type="button" id="refitReset">Reset</button></div>
-    <div class="row presets"><button type="button" id="refitPresetSandpiper">Load SandPiper</button><button type="button" id="refitStartSandpiper" title="Start the SandPiper test yard">Start ▸</button></div>
-    <div class="meta" id="refitMeta"></div>`;
+    <div id="refitWork">
+      <div class="row pick">
+        <select id="refitGroup" aria-label="Kit group" title="Kit group">${groups.map((g) => `<option value="${g}">${KIT_GROUPS.find((k) => k.id === g)?.label || g}</option>`).join('')}</select>
+        <button type="button" id="refitPrev" title="Previous page" aria-label="Previous page">◀</button><span id="refitPage"></span><button type="button" id="refitNext" title="Next page" aria-label="Next page">▶</button>
+      </div>
+      <div class="row"><button type="button" id="refitCut">Cut off</button><button type="button" id="refitAuto">Auto: off</button><button type="button" id="refitReset">Reset</button></div>
+      <div class="row presets"><button type="button" id="refitPresetSandpiper">Load SandPiper</button></div>
+      <div class="meta" id="refitMeta"></div>
+      <button type="button" id="refitExit" title="Walk the mech back to the truck">Exit Repair Bay</button>
+    </div>`;
+  const pickRow = document.getElementById('refitPickRow');
+  for (const e of REFIT_OWNED) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.dataset.mech = e.id;
+    b.innerHTML = `${e.name}<small> · ${e.role || 'mech'} <em></em></small>`;
+    b.addEventListener('click', () => refitPickMech(e));
+    pickRow.appendChild(b);
+  }
+  const ws = document.getElementById('walkStart');
+  if (ws) ws.onclick = refitStartSandpiper;
   document.getElementById('refitPresetSandpiper').addEventListener('click', refitLoadSandpiper);
-  document.getElementById('refitStartSandpiper').addEventListener('click', refitStartSandpiper);
+  document.getElementById('refitExit').addEventListener('click', refitExitBay);
   document.getElementById('refitGroup').addEventListener('change', (e) => {
     if (refit) { refitSetShelf(e.target.value, 0); e.target.value = refit.group; }
     e.target.blur();
@@ -4733,25 +4789,247 @@ function refitUi() {
   const r = refit; if (!r || r.mode !== 'refit') return;
   const el = document.getElementById('refit');
   if (!el || el.style.display === 'none') return;
-  const gsel = document.getElementById('refitGroup');
-  if (gsel && gsel.value !== r.group) gsel.value = r.group;
-  document.getElementById('refitPage').textContent = `${r.page + 1}/${r.pages}`;
-  document.getElementById('refitAuto').textContent = `Auto: ${r.auto ? 'on' : 'off'}`;
-  const key = SLOT_BY_GROUP[r.group];
-  const curId = refitSlotId(r.spec, key);
-  const cut = document.getElementById('refitCut');
-  cut.textContent = 'Cut off';
-  cut.title = curId ? `Cut off ${KIT[curId].name}` : 'Nothing on the mech to cut in this group';
-  const mech = assembleMech(r.spec);
-  const parts = mech.parts.map((p) => (KIT[p.id]?.rarity === 'legendary' ? '★ ' : '') + p.name).join(' · ');
-  const skills = mech.skills.length ? `<br>★ Skills: ${mech.skills.map((s) => s.name).join(' · ')}` : '';
-  const info = r.flash && r.flash.t > 0 ? `<br>${r.flash.msg}` : '';
-  if (r.flash && r.flash.t > 0) r.flash.t = 0;
-  document.getElementById('refitMeta').innerHTML =
-    `${mech.parts.length} parts · ${mech.height.toFixed(2)} m · ${refitGroupIds(r.group).length} in store${info}<details class="more"${r.moreOpen ? ' open' : ''}><summary>Parts &amp; skills</summary><small>${parts}${skills}</small></details>`;
-  const det = document.querySelector('#refitMeta details.more');
-  if (det) det.addEventListener('toggle', () => { if (refit) refit.moreOpen = det.open; });
+  const st = walk ? walk.stage : 'working';
+  const pick = document.getElementById('refitPick');
+  const work = document.getElementById('refitWork');
+  if (pick) pick.hidden = !(st === 'atBay' || st === 'away');
+  if (work) work.hidden = st !== 'working';
+  if (pick && !pick.hidden) {
+    const key = refitSpecKey(r.spec);
+    for (const b of pick.querySelectorAll('button[data-mech]')) {
+      const e = REFIT_OWNED.find((k) => k.id === b.dataset.mech);
+      const same = !!e && refitSpecKey(e.spec) === key;
+      b.classList.toggle('loaded', same);
+      const em = b.querySelector('em');
+      if (em) em.textContent = same ? (st === 'atBay' ? ' · loaded into bay 1' : ' · at the truck') : '';
+    }
+    const pm = document.getElementById('refitPickMsg');
+    if (pm) { pm.textContent = r.flash && r.flash.t > 0 ? r.flash.msg : ''; if (r.flash && r.flash.t > 0) r.flash.t = 0; }
+  }
+  if (work && !work.hidden) {
+    const gsel = document.getElementById('refitGroup');
+    if (gsel && gsel.value !== r.group) gsel.value = r.group;
+    document.getElementById('refitPage').textContent = `${r.page + 1}/${r.pages}`;
+    document.getElementById('refitAuto').textContent = `Auto: ${r.auto ? 'on' : 'off'}`;
+    const key = SLOT_BY_GROUP[r.group];
+    const curId = refitSlotId(r.spec, key);
+    const cut = document.getElementById('refitCut');
+    cut.textContent = 'Cut off';
+    cut.title = curId ? `Cut off ${KIT[curId].name}` : 'Nothing on the mech to cut in this group';
+    const mech = assembleMech(r.spec);
+    const parts = mech.parts.map((p) => (KIT[p.id]?.rarity === 'legendary' ? '★ ' : '') + p.name).join(' · ');
+    const skills = mech.skills.length ? `<br>★ Skills: ${mech.skills.map((s) => s.name).join(' · ')}` : '';
+    const info = r.flash && r.flash.t > 0 ? `<br>${r.flash.msg}` : '';
+    if (r.flash && r.flash.t > 0) r.flash.t = 0;
+    document.getElementById('refitMeta').innerHTML =
+      `${mech.parts.length} parts · ${mech.height.toFixed(2)} m · ${refitGroupIds(r.group).length} in store${info}<details class="more"${r.moreOpen ? ' open' : ''}><summary>Parts &amp; skills</summary><small>${parts}${skills}</small></details>`;
+    const det = document.querySelector('#refitMeta details.more');
+    if (det) det.addEventListener('toggle', () => { if (refit) refit.moreOpen = det.open; });
+  }
 }
+// ---- walk-around: the pilot on foot, his mech walking to the bay, and the truck ----
+const REFIT_WALK = {
+  truck: { x: 11.0, z: 14.5 }, mechTruck: { x: 4.6, z: 14.0 }, pilotStart: { x: 7.0, z: 12.6 },
+  door: { x: 0, z: 9.4 }, bay: { x: 0, z: 1.2 },
+  nearBay: 7.2, nearTruck: 5.0, speed: 4.0, mechSpeed: 2.4,
+};
+// the mechs the pilot owns: SandPiper first, then three depot classes
+const REFIT_OWNED = (() => {
+  const out = [{ id: 'sandpiper', name: 'SandPiper', role: 'Experimental', spec: REFIT_SANDPIPER_SPEC }];
+  for (const id of ['lg_templar', 'hex_tank', 'kestrel']) {
+    const c = MECH_CLASSES.find((k) => k.id === id);
+    if (c && c.spec) out.push({ id, name: c.name, role: c.role, spec: c.spec });
+  }
+  return out;
+})();
+let walk = null;
+function refitSpecKey(spec) { return MECH_SLOTS.map((s) => refitSlotId(spec, s.key) || '').join('|'); }
+// the yard truck: chassis, flatbed deck, cab and six wheels
+function addRefitTruck(parent) {
+  const g = new THREE.Group();
+  g.position.set(REFIT_WALK.truck.x, 0, REFIT_WALK.truck.z);
+  parent.add(g);
+  addBox(g, 'mech_dark', 0, 0.5, 0, 2.6, 0.42, 8.6);          // chassis rails
+  addBox(g, 'mech_frame', 0, 0.92, -1.05, 2.5, 0.2, 6.2);     // flatbed deck
+  addBox(g, 'mech_hazard', 0, 0.92, 2.02, 2.52, 0.22, 0.12);  // hazard stripe at the back of the deck
+  addBox(g, 'mech_steel', 0, 0.5, -4.2, 2.4, 0.5, 0.2);       // rear bumper
+  addBox(g, 'mech_light', 0, 1.12, 2.75, 2.36, 1.5, 1.5);     // cab
+  addBox(g, 'glass', 0, 1.62, 3.52, 2.1, 0.66, 0.06);         // windscreen
+  addBox(g, 'mech_dark', 0, 2.62, 2.75, 2.1, 0.16, 1.3);      // cab roof
+  addBox(g, 'mech_hazard', 0, 2.42, 1.98, 2.4, 0.14, 0.08);   // chevron bar on the cab back
+  addBox(g, 'screen', 0, 2.36, 3.52, 1.6, 0.1, 0.05);         // light bar
+  for (const s of [-1, 1]) {
+    for (const z of [-3.3, -1.7, 2.9]) {
+      const wheel = new THREE.Mesh(cylGeo(0.56, 0.34, 16), matFor('mech_dark'));
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(s * 1.2, 0.56, z);
+      wheel.castShadow = true;
+      g.add(wheel);
+    }
+  }
+  return g;
+}
+function refitWalkStart() {
+  const r = refit; if (!r || r.mode !== 'refit') return;
+  addRefitTruck(world);
+  const pilot = addPilot(world, REFIT_WALK.pilotStart.x, REFIT_WALK.pilotStart.z, Math.PI);
+  walk = {
+    pilot, x: REFIT_WALK.pilotStart.x, z: REFIT_WALK.pilotStart.z, yaw: Math.PI, gait: 0,
+    keys: {}, camYaw: 0, camDist: 13.5, camH: 7.2, drag: null,
+    stage: 'incoming', turnT: 0, turnFrom: Math.PI, turnTo: 0, pendingWork: false,
+    mech: { x: REFIT_WALK.mechTruck.x, z: REFIT_WALK.mechTruck.z, yaw: Math.PI, path: [], i: 0, t: 0 },
+    nearBay: false, nearTruck: false, panelOn: false, hudOn: false,
+  };
+  document.body.classList.add('walk-view');
+  const ts = document.querySelector('#title small'); if (ts) ts.textContent = 'W A S D walk · drag to look · wheel to zoom';
+  controls.enabled = false;
+  const el = document.getElementById('refit'); if (el) el.style.display = 'none';
+  r.root.position.set(walk.mech.x, 0, walk.mech.z);
+  r.root.rotation.y = Math.PI;
+  walkMechPath(true);
+  walkUi();
+}
+// walk path of the mech: pad -> door -> beside the truck (or back)
+function walkMechPath(inward) {
+  const W = REFIT_WALK, m = walk.mech;
+  m.i = 0; m.t = 0;
+  m.path = inward
+    ? [{ x: W.door.x, z: W.door.z }, { x: 0, z: 0 }]
+    : [{ x: W.door.x, z: W.door.z }, { x: W.mechTruck.x, z: W.mechTruck.z }];
+}
+// pick an owned mech: it loads itself into the bay (or walks in when it is back at the truck)
+function refitPickMech(entry) {
+  const r = refit, w = walk; if (!r || !w || r.job || !entry) return;
+  if (w.stage !== 'atBay' && w.stage !== 'away') return;
+  r.spec = JSON.parse(JSON.stringify(entry.spec));
+  refitBuildMech();
+  r.flash = { msg: entry.name + ' loaded into bay 1', t: 3 };
+  r.dirty = true;
+  if (w.stage === 'away') {
+    w.pendingWork = true;
+    w.stage = 'incoming';
+    walkMechPath(true);
+  } else {
+    w.stage = 'working';
+    w.pendingWork = false;
+    refitSetShelf(r.group, r.page);
+  }
+  refitUi();
+}
+// orange Exit Repair Bay button: the mech walks out of the bay and back to the truck
+function refitExitBay() {
+  const r = refit, w = walk; if (!r || !w) return;
+  if (w.stage !== 'working') return;
+  if (r.job) { refitFlash('Bay busy: the ring robot is working'); refitUi(); return; }
+  r.auto = false;
+  r.hover = null;
+  r.dirty = true;
+  w.stage = 'turnOut'; w.turnT = 0; w.turnFrom = 0; w.turnTo = Math.PI;
+  walkMechPath(false);
+  refitUi();
+}
+function walkMechStep(dt) {
+  const w = walk, r = refit, m = w.mech, st = w.stage;
+  if (st === 'incoming' || st === 'leaving') {
+    const p = m.path[m.i];
+    if (p) {
+      const dx = p.x - m.x, dz = p.z - m.z, d = Math.hypot(dx, dz);
+      if (d < 0.06) {
+        m.x = p.x; m.z = p.z; m.i++;
+        if (m.i >= m.path.length) {
+          if (st === 'incoming') { w.stage = 'turnIn'; w.turnT = 0; w.turnFrom = Math.PI; w.turnTo = 0; }
+          else {
+            w.stage = 'turnTruck'; w.turnT = 0; w.turnFrom = m.yaw;
+            w.turnTo = Math.atan2(REFIT_WALK.truck.x - REFIT_WALK.mechTruck.x, REFIT_WALK.truck.z - REFIT_WALK.mechTruck.z);
+          }
+          r.dirty = true;
+        }
+      } else {
+        const step = Math.min(d, REFIT_WALK.mechSpeed * dt);
+        m.x += dx / d * step; m.z += dz / d * step;
+        m.yaw = Math.atan2(dx, dz);
+        m.t += step;
+      }
+    }
+    r.root.position.set(m.x, 0.07 * Math.abs(Math.sin(m.t * 1.3)), m.z);
+  } else if (st === 'turnIn' || st === 'turnOut' || st === 'turnTruck') {
+    w.turnT += dt;
+    const u = Math.min(1, w.turnT / 0.9), e = u * u * (3 - 2 * u);
+    m.yaw = w.turnFrom + (w.turnTo - w.turnFrom) * e;
+    r.root.position.set(m.x, 0, m.z);
+    if (u >= 1) {
+      m.yaw = w.turnTo;
+      if (st === 'turnIn') { w.stage = w.pendingWork ? 'working' : 'atBay'; w.pendingWork = false; }
+      else if (st === 'turnOut') { w.stage = 'leaving'; m.i = 0; m.t = 0; }
+      else w.stage = 'away';
+      r.dirty = true;
+    }
+  } else {
+    r.root.position.set(m.x, 0, m.z);
+  }
+  r.root.rotation.y = m.yaw;
+  if (r.mechLabel) r.mechLabel.owner = (st === 'atBay' || st === 'working' || st === 'turnIn') ? null : { hidden: true };
+}
+function walkPilotStep(dt) {
+  const w = walk, W = REFIT_WALK, k = w.keys;
+  const f = (k.w || k.arrowup ? 1 : 0) - (k.s || k.arrowdown ? 1 : 0);
+  const s = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0);
+  if (f || s) {
+    const sy = Math.sin(w.camYaw), cy = Math.cos(w.camYaw);
+    let mx = -sy * f + cy * s, mz = -cy * f - sy * s;
+    const l = Math.hypot(mx, mz) || 1; mx /= l; mz /= l;
+    const sp = W.speed * (k.shift ? 1.7 : 1);
+    let nx = w.x + mx * sp * dt, nz = w.z + mz * sp * dt;
+    if (nz < 7.5) { nx = Math.max(-9.9, Math.min(9.9, nx)); nz = Math.max(-4.2, Math.min(7.5, nz)); }
+    else { nx = Math.max(-19, Math.min(19, nx)); nz = Math.max(7.5, Math.min(32, nz)); }
+    const tx = W.truck.x, tz = W.truck.z;
+    if (nx > tx - 1.9 && nx < tx + 1.9 && nz > tz - 4.8 && nz < tz + 4.8) nx = nx < tx ? tx - 1.9 : tx + 1.9;
+    w.x = nx; w.z = nz;
+    w.yaw = Math.atan2(mx, mz);
+    w.gait += sp * dt;
+  }
+  w.pilot.position.set(w.x, 0.025 * Math.abs(Math.sin(w.gait * 3.4)), w.z);
+  w.pilot.rotation.y = w.yaw;
+  w.nearBay = Math.hypot(w.x - W.bay.x, w.z - W.bay.z) <= W.nearBay && w.z < 8.2;
+  w.nearTruck = Math.hypot(w.x - W.truck.x, w.z - W.truck.z) <= W.nearTruck;
+  // keep the chase camera inside the bay or the yard: pull it in when the wall is in the way
+  let cd = w.camDist;
+  const ox0 = Math.sin(w.camYaw) * cd, oz0 = Math.cos(w.camYaw) * cd;
+  const camOk = (x, z) => (z >= 7.8 ? (Math.abs(x) <= 18.5 && z <= 31) : (Math.abs(x) <= 10.25 && z >= -4.55));
+  if (camOk(w.x, w.z) && !camOk(w.x + ox0, w.z + oz0)) {
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 12; i++) {
+      const mid = (lo + hi) / 2;
+      if (camOk(w.x + ox0 * mid, w.z + oz0 * mid)) lo = mid; else hi = mid;
+    }
+    cd *= lo;
+  }
+  camera.position.set(w.x + Math.sin(w.camYaw) * cd, w.camH, w.z + Math.cos(w.camYaw) * cd);
+  camera.lookAt(w.x, 2.0, w.z);
+}
+// the bay panel shows at the bay; the Start button shows only near the truck
+function walkUi() {
+  const w = walk, r = refit; if (!w || !r) return;
+  const st = w.stage;
+  const panelOn = w.nearBay && (st === 'atBay' || st === 'working' || st === 'away');
+  if (panelOn !== w.panelOn) {
+    w.panelOn = panelOn;
+    const el = document.getElementById('refit'); if (el) el.style.display = panelOn ? 'block' : 'none';
+    if (panelOn) r.dirty = true;
+  }
+  const hudOn = w.nearTruck && !!r.spec;
+  if (hudOn !== w.hudOn) {
+    w.hudOn = hudOn;
+    const hud = document.getElementById('walkHud'); if (hud) hud.classList.toggle('on', hudOn);
+  }
+}
+function updateWalk(dt) {
+  if (!walk || !refit) return;
+  walkMechStep(dt);
+  walkPilotStep(dt);
+  walkUi();
+}
+
 // build the bay scene (racks, ring robot, mech) for the refit bay or the configurator
 function refitSetup(spec, mode) {
   clearWorld();
@@ -4785,10 +5063,11 @@ function refitSetup(spec, mode) {
     new THREE.Vector3(10.8, 9.8, -5.0), new THREE.Vector3(10.8, 0, 7.6),
   ], new THREE.Vector3(0.38, 0.30, 0.88), 0.88);
   document.getElementById('legend').style.display = 'none';
+  if (mode === 'refit') refitWalkStart();
 }
 function showRefitBay(spec = null) {
   refitSetup(spec || REFIT_DEFAULT_SPEC, 'refit');
-  document.getElementById('status').innerHTML = 'Refit bay · garage bay + component cabinets + ceiling ring robot<br>click a cabinet part to cut and replace · click a mech part to cut it off · ← → rack page · ↑ ↓ kit group';
+  document.getElementById('status').innerHTML = 'Refit bay · walk with W A S D to the bay · pick one of your mechs to load it into the bay<br>click a cabinet part to cut and replace · click a mech part to cut it off · Exit Repair Bay walks the mech back to the truck · Start ▸ shows near the truck';
   setActive('refit');
   refitUi();
 }
@@ -4797,6 +5076,7 @@ const refitNdc = new THREE.Vector2();
 let refitDown = null;
 function refitClickAt(clientX, clientY) {
   const r = refit; if (!r) return;
+  if (walk && (walk.stage !== 'working' || !walk.panelOn)) return;
   if (r.job) {
     if (r.mode === 'config') document.getElementById('status').innerHTML = 'Mech configurator<br>bay busy: the ring robot is working';
     else { refitFlash('Bay busy: the ring robot is working'); refitUi(); }
@@ -4828,6 +5108,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 // hover over the mech: the part under the cursor gets the orange glow
 function refitHoverAt(clientX, clientY, drag) {
   const r = refit; if (!r) return;
+  if (walk && (walk.stage !== 'working' || !walk.panelOn)) { if (r.hover) { r.hover = null; renderer.domElement.style.cursor = ''; } return; }
   let key = null;
   if (!drag && !r.job) {
     const rect = renderer.domElement.getBoundingClientRect();
@@ -5487,7 +5768,14 @@ addEventListener('keydown', (e) => {
     e.preventDefault();
     return;
   }
-  if (refit && refit.mode === 'refit') {
+  if (walk) {
+    const k = e.key.toLowerCase();
+    if (k === 'shift' || k === 'w' || k === 'a' || k === 's' || k === 'd' || k.startsWith('arrow')) {
+      if (k.startsWith('arrow')) e.preventDefault();
+      walk.keys[k] = true;
+    }
+  }
+  if (refit && refit.mode === 'refit' && !walk) {
     const gs = MECH_SLOTS.map((s) => s.group).filter((g) => Object.values(KIT).some((c) => c.group === g));
     if (e.key === 'ArrowLeft') { e.preventDefault(); refitSetShelf(refit.group, refit.page - 1); return; }
     if (e.key === 'ArrowRight') { e.preventDefault(); refitSetShelf(refit.group, refit.page + 1); return; }
@@ -5518,9 +5806,10 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => {
   if (sand) sand.keys[e.key.toLowerCase()] = false;
+  if (walk) walk.keys[e.key.toLowerCase()] = false;
   if (e.key === 'l' || e.key === 'L') { labelsHeld = false; syncLabelsBtn(); }
 });
-addEventListener('blur', () => { if (sand) sand.keys = {}; if (sand) sand.mouseFocus = false; labelsHeld = false; syncLabelsBtn(); });
+addEventListener('blur', () => { if (sand) sand.keys = {}; if (walk) walk.keys = {}; if (sand) sand.mouseFocus = false; labelsHeld = false; syncLabelsBtn(); });
 sandEl('sandBtn').addEventListener('click', () => { toggleSandDeploy(); sandEl('sandBtn').blur(); });
 sandEl('sandBack').addEventListener('click', () => {
   if (!sand) return;
@@ -5544,6 +5833,22 @@ document.getElementById('muzzleToggleBox').addEventListener('change', (e) => {
   for (const m of muzzleMarkers) m.visible = e.target.checked;
 });
 document.getElementById('rangeFocus').addEventListener('change', (e) => focusRange(e.target.value));
+document.getElementById('rangeFocus').addEventListener('change', (e) => focusRange(e.target.value));
+// walk mode: drag turns the chase camera round the pilot, the wheel changes the distance
+renderer.domElement.addEventListener('pointerdown', (e) => { if (walk) walk.drag = { x: e.clientX, y: e.clientY }; });
+addEventListener('pointerup', () => { if (walk) walk.drag = null; });
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (!walk || !walk.drag) return;
+  const dx = e.clientX - walk.drag.x, dy = e.clientY - walk.drag.y;
+  walk.drag.x = e.clientX; walk.drag.y = e.clientY;
+  walk.camYaw -= dx * 0.006;
+  walk.camH = Math.max(2.6, Math.min(8.6, walk.camH + dy * 0.03));
+});
+renderer.domElement.addEventListener('wheel', (e) => {
+  if (!walk) return;
+  e.preventDefault();
+  walk.camDist = Math.max(5, Math.min(30, walk.camDist * (e.deltaY > 0 ? 1.08 : 0.92)));
+}, { passive: false });
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
@@ -5576,11 +5881,12 @@ function frame() {
   updateBattle(dt);
   updateWalkers(dt);
   if (refit) updateRefit(dt);
+  if (walk) updateWalk(dt);
   if (legsLine) updateLegsLine(dt);
   if (sand) updateSandView(dt);
   lastT = now;
   for (const g of spinGroups) g.rotation[g.userData.axis] += 0.085;
-  if (!sand) controls.update();
+  if (!sand && !walk) controls.update();
   renderer.render(scene, camera);
   if (range) updatePerf(now, dt);
   const showLabels = labelsOn();
@@ -5665,6 +5971,28 @@ window.__galleryIcons = () => iconCache.size;
 window.__refitSwap = startRefit;
 window.__refitPresetSandpiper = refitLoadSandpiper;
 window.__refitStartSandpiper = refitStartSandpiper;
+window.__refitStartSandpiper = refitStartSandpiper;
+window.__walk = () => walk && ({
+  x: +walk.x.toFixed(2), z: +walk.z.toFixed(2), yaw: +walk.yaw.toFixed(2),
+  stage: walk.stage, nearBay: walk.nearBay, nearTruck: walk.nearTruck, panelOn: walk.panelOn, hudOn: walk.hudOn,
+  camYaw: +walk.camYaw.toFixed(3), camDist: +walk.camDist.toFixed(2), camH: +walk.camH.toFixed(2),
+  cam: [camera.position.x, camera.position.y, camera.position.z].map((n) => +n.toFixed(2)),
+  pendingWork: walk.pendingWork,
+  mech: { x: +walk.mech.x.toFixed(2), z: +walk.mech.z.toFixed(2), yaw: +walk.mech.yaw.toFixed(2), i: walk.mech.i },
+  specKey: refitSpecKey(refit.spec),
+  pick: [...document.querySelectorAll('#refitPickRow button')].map((b) => b.dataset.mech),
+  pickShown: !!(document.getElementById('refitPick') && !document.getElementById('refitPick').hidden && walk.panelOn),
+  workShown: !!(document.getElementById('refitWork') && !document.getElementById('refitWork').hidden && walk.panelOn),
+  exitShown: !!(document.getElementById('refitExit') && document.getElementById('refitExit').offsetParent !== null),
+});
+window.__walkStep = (dt, n = 1) => {
+  for (let i = 0; i < n; i++) { if (refit) updateRefit(dt); if (walk) updateWalk(dt); }
+  renderer.render(scene, camera);
+};
+window.__walkKeys = (o) => { if (walk) Object.assign(walk.keys, o); return walk && walk.keys; };
+window.__walkSet = (x, z) => { if (walk) { walk.x = x; walk.z = z; } };
+window.__refitPick = (id) => { const e = REFIT_OWNED.find((k) => k.id === id); if (e) refitPickMech(e); return !!e; };
+window.__refitExit = refitExitBay;
 window.__refitShelf = (g, p = 0) => { if (refit) refitSetShelf(g, p); };
 window.__stepRefit = (dt, n = 1) => {
   for (let i = 0; i < n; i++) if (refit) updateRefit(dt);
