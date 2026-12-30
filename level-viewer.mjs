@@ -414,20 +414,20 @@ export function startLevelViewer(cfg) {
   }
 
   // --------------------------------------------------------------- cameras ---
-  function setCam(name) {
+  function setCam(name, instant = false) {
     if (!camDefs[name]) return false;
     if (state.mode === 'walk') releaseLock();
     const from = model ? currentView() : null;
     state.mode = 'cam';
     state.current = name;
     jumpCam = null; jumpLook = null;
-    if (from) startFlyFrom(from, presetView(name));
+    if (from && !instant) startFlyFrom(from, presetView(name));
     else stopFly();
     syncUI();
     writeUrl();
     return true;
   }
-  window.__setCam = (name) => setCam(name);
+  window.__setCam = (name, instant) => setCam(name, instant);
   window.__camNames = camNames;
 
   function enterOrbit() {

@@ -162,7 +162,7 @@ async function main() {
     console.log(`page ready in ${((Date.now() - started) / 1000).toFixed(1)} s`);
     const renders = [];
     for (const cam of CAMS) {
-      await evalJs(`window.__setCam(${JSON.stringify(cam)})`, true);
+      await evalJs(`window.__setCam(${JSON.stringify(cam)}, true)`, true); // jump, no tween (headless stills)
       await sleep(900);
       const shot = await cdp.send('Page.captureScreenshot', {
         format: 'png', clip: { x: 0, y: 0, width: W, height: H, scale: 1 }, captureBeyondViewport: false,

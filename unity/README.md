@@ -85,27 +85,29 @@ Or open `unity/IronholdRing` in Unity 6000.3.29f1 and use the `Ironhold` menu.
 
 ## Verification (run 2026-12-30)
 
-`RingVerifier.RunChecks`: **44 passed, 0 failed, 2 rooms reported as gaps**.
+`RingVerifier.RunChecks`: **48 passed, 0 failed, 0 gaps**.
 
 - Data: 319 boxes, 1,493 obbs, 58 cylinders, 3 arcs, 36 walkable shapes, 14 rooms, 19 doors.
 - Scene: 1 mesh renderer, camera, 3 directional + 14 point lights, 4 Ironhold shaders, mesh counts match.
-- Flood fill parity with the JS reference: 329,446 reachable cells of 353,187 standable (JS: 329,491 of 353,232; small difference is float vs double rounding on cell edges).
-- Walker follows grid paths at 4 m/s from spawn to 12 rooms: pit, ring, arena, gallery, construction, maintenance, staging, practice, armory, warehouse, barracks, command office.
+- Flood fill parity with the JS reference: 352,940 reachable cells of 353,229 standable (JS: 352,985 of 353,274; small difference is float vs double rounding on cell edges). All 14 rooms connect to spawn.
+- Walker follows grid paths at 4 m/s from spawn to 14 rooms: pit, ring, arena, gallery, construction, maintenance, staging, practice, armory, warehouse, barracks, mess hall, medbay, command office.
 - Entrance stairs: 5 steps down to floor -0.55 m, stops at z = 29.93 (stairs end at 30.0).
 - Stops: pit east wall x = 19.33; gallery display-case glass z = -3.17 (glass at -3.55).
 - Screenshots rendered: overview, topdown, eye-pit, eye-ring, eye-gallery, eye-staging, walk-ring, walk-gallery, walk-stairs (in `unity/IronholdRing/Screenshots/`).
-- Windows player built (115 MB, 0 errors) and started in batch mode: `-ringcam overview` and `-ringwalk 2.5 -47.5 1.5708` both saved PNGs with no exceptions.
+- Windows player rebuilt (115 MB, 0 errors) with the fixed data and started in batch mode: `-ringwalk -37.5 8.0 3.14159` saved a PNG of the clear door-10 lane with no exceptions.
+
+## Gallery shelf fix (2026-12-30)
+
+The two gallery shelves in `build-ring3d.mjs` now stand west of the door-10
+opening (`x < -41`) instead of in front of it. Door-10 joins the gallery to the
+staff hallway, so the mess hall and medbay connect to spawn again. The ring
+GLB, `ring-collision.json`, the web renders and the Unity assets were rebuilt
+from the fixed `build-ring3d.mjs`. `render-ring.mjs` now sets camera presets
+without the viewer camera tween when it captures headless stills, and
+`RingVerifier` uses the new flood-fill reference numbers.
 
 ## Known gaps (inherited from the source level, not from the Unity port)
 
-- **Mess hall and medbay are isolated in the current `main` data.** A gallery
-  shelf unit at about `(-37.5, 13.6)` (obbs `x=-37.5 z=13.6 w=7 d=1.4` and the
-  three 1.26 x 0.87 obbs around `z=13.5`) stands in front of door-10
-  (`(-37.5, 15)`). The south-middle staff hallway and rooms 12 and 13 form a
-  separate 23,452-cell pocket (0.2 m grid) that the spawn cannot reach. The
-  verifier reports this as `CHECK GAP` for `messhall` and `medbay`. Fix it in
-  `build-ring3d.mjs` (move the north-wall shelf at `cx + 2.5`) and rebuild the
-  ring before merging.
 - The two arena blast doors (`blast-west`, `blast-east`) are closed at their
   centres, as in the web data; 17 of 19 door centres are standable.
 - Not converted from the web viewer: 3D room labels / info cards, the texture

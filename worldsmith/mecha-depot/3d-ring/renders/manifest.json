@@ -28,17 +28,17 @@
     {
       "cam": "topdown",
       "file": "renders/topdown.png",
-      "bytes": 785248
+      "bytes": 785216
     },
     {
       "cam": "overview",
       "file": "renders/overview.png",
-      "bytes": 853183
+      "bytes": 853149
     },
     {
       "cam": "overview2",
       "file": "renders/overview2.png",
-      "bytes": 977652
+      "bytes": 977601
     },
     {
       "cam": "eye-pit",
@@ -53,7 +53,7 @@
     {
       "cam": "eye-gallery",
       "file": "renders/eye-gallery.png",
-      "bytes": 771567
+      "bytes": 780713
     },
     {
       "cam": "eye-construction",

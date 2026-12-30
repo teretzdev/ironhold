@@ -1039,13 +1039,15 @@ function buildGallery() {
   const r = ROOM[4], cx = r.cx, cz = r.cz, hw = r.halfW, hd = r.halfD;
   // door-3 (east) and door-7 (west) share the z = 0..5 line, so keep that strip clear:
   // display cases line the south wall and shelves line the north wall.
+  // door-10 opens through the north wall at x -40..-35, so both shelves stay
+  // west of the opening (x below -41) and leave the door lane clear.
   const gz = cz - hd + 4.2;
   displayCase(cx - 10.5, gz, 'vanguard', 4.2, 'vanguard');
   displayCase(cx - 3.5, gz, 'specter', 4.1, 'specter');
   displayCase(cx + 3.5, gz, 'bulwark', 4.3, 'bulwark');
   displayCase(cx + 10.5, gz, 'ironclad', 4.35, 'ironclad');
-  shelfUnit(cx - 6.5, cz + hd - 1.4, 0, 7.0, 1.4, 4.4, 3, 'crate');
-  shelfUnit(cx + 2.5, cz + hd - 1.4, 0, 7.0, 1.4, 4.4, 3, 'crate_metal');
+  shelfUnit(cx - 11.5, cz + hd - 1.4, 0, 6.5, 1.4, 4.4, 3, 'crate');
+  shelfUnit(cx - 4.5, cz + hd - 1.4, 0, 6.5, 1.4, 4.4, 3, 'crate_metal');
   crateStack(cx + hw - 3.0, cz + hd - 3.2, 0.1, 2, 1, 2, 1.2);
   for (const z of [cz + 4.2, cz + 7.6]) {
     const kx = cx + hw - 3.2;

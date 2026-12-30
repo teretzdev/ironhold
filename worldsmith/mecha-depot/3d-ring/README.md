@@ -47,6 +47,7 @@ Rooms 11-14, the staff hallway `hall-2` and doors `door-9`..`door-15` were added
 | 8 | Rebuilt from the WorldSmith generated map (item 54): walls, floors, door openings, the round hall, stairs and props all come from the map rooms and doors; 18 kit mechs placed from the map; new viewer config with map rooms, doors, walkable shapes, cameras and 10 area lights (30 lamps); collision export rebuilt |
 | 9 | Staff annex: map 54 gets rooms 11-14 (staff barracks, mess hall, medbay, command office) and doors 9-12 with props, signs and lights; GLB 164,124 vertices, 82,062 triangles, 5,900,712 bytes; collision 272 boxes, 1,493 oriented boxes; renders add four eye-level views |
 | 10 | Staff hallway (`hall-2`) replaces the direct annex doors: doors 9-15 open the hallway to the practice lane, the gallery and THE PIT and to each staff room; hallway end caps, ceiling strip and lamps. THE PIT arena floor lift, shown lowered: six sunken spaces in two rows of three with a hazard frame, rib lines, a glow line under each rim and a piston boss. New `eye-hall` camera. GLB 168,208 vertices, 84,104 triangles, 6,004,028 bytes; collision 319 boxes, 1,493 oriented boxes; renders add `eye-hall` |
+| 11 | Fix door-10: the two gallery shelves move west of the door-10 opening (`x < -41`), so the shelf no longer blocks the path from the gallery to the staff hallway; mess hall and medbay connect to spawn. Rebuild GLB, collision data and renders (same 168,208 vertices, 84,104 triangles, 6,004,028 bytes; 319 boxes, 1,493 oriented boxes) |
 
 ## Materials
 

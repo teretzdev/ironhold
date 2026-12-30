@@ -123,8 +123,8 @@ namespace Ironhold.EditorTools
                     queue.Enqueue(ni);
                 }
             }
-            Check("flood fill parity with JS reference", reachCount > 320000 && reachCount < 340000 && standCount > 345000 && standCount < 362000,
-                reachCount + " reachable cells of " + standCount + " standable (JS reference: 329491 of 353232)");
+            Check("flood fill parity with JS reference", reachCount > 350000 && reachCount <= standCount && standCount > 350000 && standCount < 360000,
+                reachCount + " reachable cells of " + standCount + " standable (JS reference: 352985 of 353274)");
             foreach (var r in data.rooms)
             {
                 int cnt = 0;
