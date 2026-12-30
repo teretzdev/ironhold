@@ -23,7 +23,7 @@ No TASKS.md in the project. State of this work:
 - Done: mech-kit walk-around and docs committed and pushed (`08d28b9`).
 - Done: 4 WorldSmith timestamp files committed and pushed (`8027821`).
 - Done: the reformatted `worldsmith/mecha-depot/maps/54_...map.json` committed and pushed (`17c804f`).
-- Done: docs, session notes and notes added to the repo: `HANDOFF.md`, `.session/index.md`, `.session/sessions/*.md`, `skills/worldsmith-3d-loop/SKILL.md`, `worldsmith/brief.md`, `breachline-planning-export.md`, `codebuff-export-pmb-sable-wake-memory.md` (this commit). `.gitignore` now allows these paths; `.session/*.png`, `.pmb/` and `worldsmith/.session-cookies.json` stay ignored.
+- Done: docs, session notes and notes added to the repo: `HANDOFF.md`, `.session/index.md`, `.session/sessions/*.md`, `skills/worldsmith-3d-loop/SKILL.md`, `worldsmith/brief.md`, `breachline-planning-export.md` and `codebuff-export-pmb-sable-wake-memory.md` (this commit). `.gitignore` now allows these paths; `.session/*.png`, `.pmb/` and `worldsmith/.session-cookies.json` stay ignored. Later removed from the repo and ignored again: `breachline-planning-export.md` (another project's planning doc with a default password); the file stays on disk.
 - Open: none.
 - Suggested next task: replace the flat six orange cells on `layout/ironhold-floorplan-topdown.png` with a 3D lift view, and update the live WorldSmith map image (item 36).
 
