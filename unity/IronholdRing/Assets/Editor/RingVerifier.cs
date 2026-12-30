@@ -34,8 +34,9 @@ namespace Ironhold.EditorTools
                 failed++;
                 Debug.LogError("CHECK FAIL exception :: " + e);
             }
-            Debug.Log("RING_VERIFY_RESULT " + (failed == 0 ? "PASS" : "FAIL") + " passed=" + passed + " failed=" + failed + " gaps=" + gaps);
-            EditorApplication.Exit(failed == 0 ? 0 : 1);
+            bool ok = failed == 0 && gaps == 0; // a gap is an isolated room or walk route, so it fails the run too
+            Debug.Log("RING_VERIFY_RESULT " + (ok ? "PASS" : "FAIL") + " passed=" + passed + " failed=" + failed + " gaps=" + gaps);
+            EditorApplication.Exit(ok ? 0 : 1);
         }
 
         static float[,] Pts(params float[] flat)

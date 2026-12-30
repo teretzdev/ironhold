@@ -85,7 +85,7 @@ Or open `unity/IronholdRing` in Unity 6000.3.29f1 and use the `Ironhold` menu.
 
 ## Verification (run 2026-12-30)
 
-`RingVerifier.RunChecks`: **48 passed, 0 failed, 0 gaps**.
+`RingVerifier.RunChecks`: **48 passed, 0 failed, 0 gaps**. The run exits with code 1 when a check fails or when a room or walk check is a gap (an isolated room).
 
 - Data: 319 boxes, 1,493 obbs, 58 cylinders, 3 arcs, 36 walkable shapes, 14 rooms, 19 doors.
 - Scene: 1 mesh renderer, camera, 3 directional + 14 point lights, 4 Ironhold shaders, mesh counts match.
