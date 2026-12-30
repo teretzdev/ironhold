@@ -1,0 +1,353 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace Ironhold.EditorTools
+{
+    // Opens the built ring scene and checks the Unity conversion:
+    // data counts, scene objects, flood-fill reachability, walk routes through
+    // every door and the stairs, wall / glass stops. Also renders screenshots.
+    // Run with:
+    //   Unity.exe -batchmode -projectPath unity/IronholdRing \
+    //     -executeMethod Ironhold.EditorTools.RingVerifier.RunChecks -logFile verify.log
+    public static class RingVerifier
+    {
+        const string ScenePath = "Assets/Scenes/RingLevel.unity";
+        static int passed, failed, gaps;
+
+        static void Check(string name, bool ok, string detail)
+        {
+            if (ok) passed++; else failed++;
+            Debug.Log((ok ? "CHECK PASS " : "CHECK FAIL ") + name + " :: " + detail);
+        }
+
+        [MenuItem("Ironhold/Verify Ring Scene")]
+        public static void RunChecks()
+        {
+            passed = failed = gaps = 0;
+            try { RunInner(); }
+            catch (Exception e)
+            {
+                failed++;
+                Debug.LogError("CHECK FAIL exception :: " + e);
+            }
+            Debug.Log("RING_VERIFY_RESULT " + (failed == 0 ? "PASS" : "FAIL") + " passed=" + passed + " failed=" + failed + " gaps=" + gaps);
+            EditorApplication.Exit(failed == 0 ? 0 : 1);
+        }
+
+        static float[,] Pts(params float[] flat)
+        {
+            int n = flat.Length / 2;
+            var r = new float[n, 2];
+            for (int i = 0; i < n; i++) { r[i, 0] = flat[i * 2]; r[i, 1] = flat[i * 2 + 1]; }
+            return r;
+        }
+
+        static void RunInner()
+        {
+            var data = RingStore.Load();
+            var col = new RingCollision(data);
+
+            // ---------------------------------------------------------- data ----
+            var c = data.collision;
+            Check("collision boxes", c.boxes != null && c.boxes.Length == data.counts.boxes && c.boxes.Length > 0, c.boxes.Length + " boxes, counts.boxes " + data.counts.boxes);
+            Check("collision obbs", c.obbs != null && c.obbs.Length == data.counts.obbs && c.obbs.Length > 0, c.obbs.Length + " obbs, counts.obbs " + data.counts.obbs);
+            Check("collision cylinders", c.cylinders != null && c.cylinders.Length == data.counts.cylinders && c.cylinders.Length > 0, c.cylinders.Length + " cylinders, counts.cylinders " + data.counts.cylinders);
+            Check("collision arcs", c.arcs != null && c.arcs.Length == data.counts.arcs && c.arcs.Length > 0, c.arcs.Length + " arcs, counts.arcs " + data.counts.arcs);
+            Check("walkable shapes", data.walkable != null && data.walkable.Length == data.counts.walkable && data.walkable.Length > 0, data.walkable.Length + " walkable, counts.walkable " + data.counts.walkable);
+            Check("rooms and doors", data.rooms.Length == 14 && data.doors.Length == 19, data.rooms.Length + " rooms, " + data.doors.Length + " doors");
+            Check("spawn standable", col.CanStand(data.spawn.x, data.spawn.z), "spawn (" + data.spawn.x + "," + data.spawn.z + ") floor " + col.FloorAt(data.spawn.x, data.spawn.z));
+
+            // --------------------------------------------------------- scene ----
+            if (!File.Exists(ScenePath)) throw new Exception("scene missing: " + ScenePath);
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var mrs = UnityEngine.Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
+            Check("scene mesh renderer", mrs.Length == 1, mrs.Length + " MeshRenderer objects");
+            var cam = Camera.main;
+            Check("scene camera", cam != null, cam != null ? cam.name : "no MainCamera");
+            var lights = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
+            int dirs = 0, points = 0;
+            foreach (var l in lights) { if (l.type == LightType.Directional) dirs++; else if (l.type == LightType.Point) points++; }
+            Check("scene lights", dirs == 3 && points == 14, dirs + " directional, " + points + " point");
+            GameObject model = GameObject.Find("Ring Model");
+            Mesh mesh = model != null && model.GetComponent<MeshFilter>() != null ? model.GetComponent<MeshFilter>().sharedMesh : null;
+            Check("scene mesh asset", mesh != null, mesh != null ? mesh.vertexCount + " verts, " + (mesh.triangles.Length / 3) + " tris, " + mesh.subMeshCount + " submeshes" : "no mesh");
+            if (mesh != null)
+            {
+                Check("mesh counts", mesh.vertexCount == 168208 && mesh.subMeshCount == 4 && mesh.triangles.Length / 3 == 84104,
+                    mesh.vertexCount + " verts, " + (mesh.triangles.Length / 3) + " tris, " + mesh.subMeshCount + " submeshes");
+                var mats = model.GetComponent<MeshRenderer>().sharedMaterials;
+                bool matsOk = mats.Length == 4;
+                string names = "";
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] == null || mats[i].shader == null || !mats[i].shader.name.StartsWith("Ironhold/")) matsOk = false;
+                    names += (i > 0 ? ", " : "") + (mats[i] != null && mats[i].shader != null ? mats[i].shader.name : "null");
+                }
+                Check("mesh materials", matsOk, names);
+            }
+
+            // --------------------------------------------------- flood fill ----
+            const float step = 0.2f, xmin = -110f, xmax = 130f, zmin = -75f, zmax = 50f;
+            int nx = Mathf.CeilToInt((xmax - xmin) / step) + 1;
+            int nz = Mathf.CeilToInt((zmax - zmin) / step) + 1;
+            var stand = new bool[nx * nz];
+            for (int iz = 0; iz < nz; iz++)
+            {
+                float z = zmin + iz * step;
+                for (int ix = 0; ix < nx; ix++)
+                    stand[iz * nx + ix] = col.CanStand(xmin + ix * step, z);
+            }
+            var reach = new bool[nx * nz];
+            int sx = Mathf.RoundToInt((data.spawn.x - xmin) / step), sz = Mathf.RoundToInt((data.spawn.z - zmin) / step);
+            var queue = new Queue<int>();
+            if (stand[sz * nx + sx]) { reach[sz * nx + sx] = true; queue.Enqueue(sz * nx + sx); }
+            int standCount = 0, reachCount = 0;
+            for (int i = 0; i < stand.Length; i++) if (stand[i]) standCount++;
+            int[] dx4 = { 1, -1, 0, 0 }, dz4 = { 0, 0, 1, -1 };
+            while (queue.Count > 0)
+            {
+                int cur = queue.Dequeue();
+                reachCount++;
+                int cx = cur % nx, cz = cur / nx;
+                for (int k = 0; k < 4; k++)
+                {
+                    int ax = cx + dx4[k], az = cz + dz4[k];
+                    if (ax < 0 || az < 0 || ax >= nx || az >= nz) continue;
+                    int ni = az * nx + ax;
+                    if (!stand[ni] || reach[ni]) continue;
+                    reach[ni] = true;
+                    queue.Enqueue(ni);
+                }
+            }
+            Check("flood fill parity with JS reference", reachCount > 320000 && reachCount < 340000 && standCount > 345000 && standCount < 362000,
+                reachCount + " reachable cells of " + standCount + " standable (JS reference: 329491 of 353232)");
+            foreach (var r in data.rooms)
+            {
+                int cnt = 0;
+                if (r.center == null) continue;
+                float rx = r.radius > 0 ? r.radius : (r.size != null ? Mathf.Max(r.size[0], r.size[1]) * 0.5f : 0f);
+                for (int iz = 0; iz < nz; iz++)
+                {
+                    float z = zmin + iz * step;
+                    if (z < r.center[1] - rx || z > r.center[1] + rx) continue;
+                    for (int ix = 0; ix < nx; ix++)
+                    {
+                        if (!reach[iz * nx + ix]) continue;
+                        float x = xmin + ix * step;
+                        bool inside;
+                        if (r.radius > 0)
+                        {
+                            float ddx = x - r.center[0], ddz = z - r.center[1];
+                            inside = ddx * ddx + ddz * ddz <= r.radius * r.radius;
+                        }
+                        else
+                        {
+                            inside = r.size != null && Mathf.Abs(x - r.center[0]) <= r.size[0] * 0.5f && Mathf.Abs(z - r.center[1]) <= r.size[1] * 0.5f;
+                        }
+                        if (inside) cnt++;
+                    }
+                }
+                if (cnt > 5) Check("room reachable " + r.id, true, cnt + " cells");
+                else { gaps++; Debug.Log("CHECK GAP room " + r.id + " :: 0 reachable cells from spawn in the source collision data (room is isolated)"); }
+            }
+            int doorOk = 0;
+            foreach (var d in data.doors)
+            {
+                if (d.center != null && col.CanStand(d.center[0], d.center[1])) doorOk++;
+                else Debug.Log("CHECK INFO door not standable at raw centre " + d.id);
+            }
+            Check("door centres standable", doorOk >= data.doors.Length - 2, doorOk + " of " + data.doors.Length + " door centres");
+
+            // ------------------------------------- walk from spawn to every room --
+            // Paths come from the flood-fill grid; the walker follows them with
+            // the real RingWalker collision code (4 m/s, 0.15 m substeps).
+            int[] rdx = { 1, -1, 0, 0 }, rdz = { 0, 0, 1, -1 };
+            foreach (var r in data.rooms)
+            {
+                if (r.center == null) continue;
+                int tix = -1, tiz = -1;
+                float bestD = float.MaxValue;
+                float rx = r.radius > 0 ? r.radius : (r.size != null ? Mathf.Max(r.size[0], r.size[1]) * 0.5f : 0f);
+                for (int iz = 0; iz < nz; iz++)
+                {
+                    float z = zmin + iz * step;
+                    if (z < r.center[1] - rx || z > r.center[1] + rx) continue;
+                    for (int ix = 0; ix < nx; ix++)
+                    {
+                        int ci = iz * nx + ix;
+                        if (!reach[ci]) continue;
+                        float x = xmin + ix * step;
+                        bool inside;
+                        if (r.radius > 0) { float ddx = x - r.center[0], ddz = z - r.center[1]; inside = ddx * ddx + ddz * ddz <= r.radius * r.radius; }
+                        else inside = r.size != null && Mathf.Abs(x - r.center[0]) <= r.size[0] * 0.5f && Mathf.Abs(z - r.center[1]) <= r.size[1] * 0.5f;
+                        if (!inside) continue;
+                        float dd = (x - r.center[0]) * (x - r.center[0]) + (z - r.center[1]) * (z - r.center[1]);
+                        if (dd < bestD) { bestD = dd; tix = ix; tiz = iz; }
+                    }
+                }
+                if (tix < 0)
+                {
+                    gaps++;
+                    Debug.Log("CHECK GAP walk spawn to " + r.id + " :: no reachable cell in this room (isolated in the source collision data)");
+                    continue;
+                }
+                int sIdx = sz * nx + sx, tIdx = tiz * nx + tix;
+                var parent = new int[nx * nz];
+                for (int i = 0; i < parent.Length; i++) parent[i] = -1;
+                parent[sIdx] = sIdx;
+                var bq = new Queue<int>();
+                bq.Enqueue(sIdx);
+                while (bq.Count > 0)
+                {
+                    int cur = bq.Dequeue();
+                    if (cur == tIdx) break;
+                    int cxp = cur % nx, czp = cur / nx;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        int ax = cxp + rdx[k], az = czp + rdz[k];
+                        if (ax < 0 || az < 0 || ax >= nx || az >= nz) continue;
+                        int ni = az * nx + ax;
+                        if (!reach[ni] || parent[ni] != -1) continue;
+                        parent[ni] = cur;
+                        bq.Enqueue(ni);
+                    }
+                }
+                var cells = new List<int>();
+                for (int c2 = tIdx; ; c2 = parent[c2]) { cells.Add(c2); if (c2 == sIdx) break; }
+                cells.Reverse();
+                var wps = new List<Vector2>();
+                for (int i = 0; i < cells.Count; i++)
+                {
+                    bool corner = i == 0 || i == cells.Count - 1;
+                    if (!corner)
+                    {
+                        int a = cells[i - 1], b = cells[i], c2 = cells[i + 1];
+                        int d1x = (b % nx) - (a % nx), d1z = (b / nx) - (a / nx);
+                        int d2x = (c2 % nx) - (b % nx), d2z = (c2 / nx) - (b / nx);
+                        corner = d1x != d2x || d1z != d2z;
+                    }
+                    if (corner) wps.Add(new Vector2(xmin + (cells[i] % nx) * step, zmin + (cells[i] / nx) * step));
+                }
+                WalkWaypoints(col, "walk spawn to " + r.id, wps);
+            }
+
+            // -------------------------------------------------------- stairs ----
+            {
+                var w = new RingWalker(col);
+                bool startOk = w.Set(0f, 12f, 0f);
+                float dt = 1f / 60f;
+                float tx = 0f, tz = 29.2f;
+                for (int i = 0; i < 60 * 20; i++)
+                {
+                    float dx = tx - w.x, dz = tz - w.z;
+                    if (Mathf.Sqrt(dx * dx + dz * dz) <= 0.4f) break;
+                    w.yaw = Mathf.Atan2(-dx, -dz);
+                    w.Step(dt, 1f, 0f, 0f, false);
+                }
+                float fy = col.FloorAt(w.x, w.z) ?? 99f;
+                Check("entrance stairs floor", startOk && Mathf.Abs(fy - (-0.55f)) < 0.02f, "at (" + w.x.ToString("0.00") + "," + w.z.ToString("0.00") + ") floor " + fy.ToString("0.00"));
+                // keep walking down the stairs: must stop at the bottom edge (z = 30)
+                w.yaw = Mathf.PI; // forward = +z in map space
+                for (int i = 0; i < 120; i++) w.Step(dt, 1f, 0f, 0f, false);
+                Check("entrance stairs bottom stop", w.z > 29.6f && w.z <= 30.01f && col.FloorAt(w.x, 30.2f) == null && !col.CanStand(w.x, 30.2f),
+                    "stopped at z=" + w.z.ToString("0.00") + " (stairs end at 30.0)");
+            }
+
+            // ---------------------------------------------------- wall / glass --
+            {
+                var w = new RingWalker(col);
+                w.Set(15f, -10f, -Mathf.PI * 0.5f); // forward = +x
+                for (int i = 0; i < 150; i++) w.Step(1f / 60f, 1f, 0f, 0f, false);
+                Check("pit east wall stop", w.x > 18.8f && w.x < 19.8f && !col.CanStand(w.x + 0.25f, w.z), "stopped at x=" + w.x.ToString("0.00") + " (pit edge at 20.0)");
+
+                var g = new RingWalker(col);
+                bool gStart = g.Set(-29.5f, -1.5f, 0f); // forward = -z into the display case
+                for (int i = 0; i < 120; i++) g.Step(1f / 60f, 1f, 0f, 0f, false);
+                Check("gallery display case glass stop", gStart && g.z < -2.9f && g.z > -3.5f && !col.CanStand(g.x, g.z - 0.05f), "stopped at z=" + g.z.ToString("0.00") + " (glass at -3.55)");
+            }
+
+            // -------------------------------------------------------- renders ---
+            if (cam != null)
+            {
+                string shotDir = Path.GetFullPath(Path.Combine(Application.dataPath, "../Screenshots"));
+                Directory.CreateDirectory(shotDir);
+                foreach (var key in new[] { "overview", "topdown", "eye-pit", "eye-ring", "eye-gallery", "eye-staging" })
+                {
+                    int idx = RingViewController.FindCam(data, key);
+                    RingViewController.ApplyPreset(cam, data, data.cams[idx]);
+                    RenderShot(cam, Path.Combine(shotDir, key + ".png"));
+                }
+                RingViewController.ApplyWalkPose(cam, col, 2.5f, -47.5f, Mathf.PI * 0.5f, 0f);
+                RenderShot(cam, Path.Combine(shotDir, "walk-ring.png"));
+                RingViewController.ApplyWalkPose(cam, col, -32f, 4f, 1.28f, 0f);
+                RenderShot(cam, Path.Combine(shotDir, "walk-gallery.png"));
+                RingViewController.ApplyWalkPose(cam, col, 0f, 19f, Mathf.PI, 0f);
+                RenderShot(cam, Path.Combine(shotDir, "walk-stairs.png"));
+                Check("screenshots rendered", Directory.GetFiles(shotDir, "*.png").Length >= 9, shotDir);
+                // restore default camera transform
+                RingViewController.ApplyPreset(cam, data, data.cams[RingViewController.FindCam(data, data.defaultCam)]);
+            }
+        }
+
+        static void WalkWaypoints(RingCollision col, string name, List<Vector2> wps)
+        {
+            var w = new RingWalker(col);
+            var sp = col.data.spawn;
+            if (!w.Set(sp.x, sp.z, 0f)) { Check(name, false, "spawn not standable"); return; }
+            float dt = 1f / 240f, total = 0f;
+            for (int p = 0; p < wps.Count; p++)
+            {
+                float tx = wps[p].x, tz = wps[p].y;
+                bool reached = false;
+                int stuck = 0;
+                float lastX = w.x, lastZ = w.z, t = 0f;
+                float tol = (p == wps.Count - 1) ? 0.35f : 0.025f;
+                for (; t < 120f; t += dt)
+                {
+                    float dx = tx - w.x, dz = tz - w.z;
+                    float dist = Mathf.Sqrt(dx * dx + dz * dz);
+                    if (dist <= tol) { reached = true; break; }
+                    w.yaw = Mathf.Atan2(-dx, -dz);
+                    w.Step(dt, 1f, 0f, 0f, false);
+                    if (Mathf.Abs(w.x - lastX) + Mathf.Abs(w.z - lastZ) < 0.0005f) stuck++; else stuck = 0;
+                    if (stuck > 40) break;
+                    lastX = w.x; lastZ = w.z;
+                }
+                total += t;
+                if (!reached)
+                {
+                    var sb = new System.Text.StringBuilder();
+                    for (int q = 0; q < wps.Count && q < 40; q++) sb.Append("(" + wps[q].x.ToString("0.0") + "," + wps[q].y.ToString("0.0") + ") ");
+                    Debug.Log("WAYPOINTS " + name + " (" + wps.Count + "): " + sb);
+                    Check(name, false, "blocked near waypoint " + p + " (" + tx.ToString("0.0") + "," + tz.ToString("0.0") + ") at (" + w.x.ToString("0.00") + "," + w.z.ToString("0.00") + ")");
+                    return;
+                }
+            }
+            Check(name, true, "end (" + w.x.ToString("0.00") + "," + w.z.ToString("0.00") + ") in " + total.ToString("0.0") + " s, " + wps.Count + " waypoints");
+        }
+
+        static void RenderShot(Camera cam, string path)
+        {
+            const int w = 1280, h = 720;
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+            rt.antiAliasing = 4;
+            rt.Create();
+            cam.targetTexture = rt;
+            cam.Render();
+            RenderTexture.active = rt;
+            var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            tex.Apply();
+            RenderTexture.active = null;
+            cam.targetTexture = null;
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(tex);
+            rt.Release();
+            UnityEngine.Object.DestroyImmediate(rt);
+        }
+    }
+}

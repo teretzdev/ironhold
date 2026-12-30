@@ -83,3 +83,6 @@
 /tiles/*
 !/tiles/manifest.json
 !/tiles/*.png
+
+# Unity conversion of the IRONHOLD ring level
+!/unity/
