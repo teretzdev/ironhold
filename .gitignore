@@ -83,3 +83,19 @@
 /tiles/*
 !/tiles/manifest.json
 !/tiles/*.png
+
+# docs, session notes and project notes
+!/.session/
+/.session/*
+!/.session/index.md
+!/.session/sessions/
+/.session/sessions/*
+!/.session/sessions/*.md
+!/skills/
+/skills/*
+!/skills/worldsmith-3d-loop/
+/skills/worldsmith-3d-loop/*
+!/skills/worldsmith-3d-loop/SKILL.md
+!/breachline-planning-export.md
+!/codebuff-export-pmb-sable-wake-memory.md
+!/worldsmith/brief.md

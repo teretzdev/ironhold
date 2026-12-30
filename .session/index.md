@@ -1,0 +1,11 @@
+- s-20261221-0334-83f7 | funhouse-worldsmith | in-progress | updated 2026-12-22 05:00
+- s-20261221-1250-7c3e | WorldSmith funhouse folders and entries | done | updated 2026-12-21 12:50
+- s-20261223-1828-a3f1 | update live WorldSmith map 54 with staff annex | done | updated 2026-12-25 06:35
+- s-20261224-2253-f1ba | mech-kit refit bay | in-progress | updated 2026-12-25 03:10
+- s-20261224-2311-7eab | WorldSmith map 54 follow-up | done | updated 2026-12-24 23:11
+- s-20261224-2323-a2ef | IRONHOLD ring level, live WorldSmith publish, camera tween, mech-kit walk-around commit | in-progress | updated 2026-12-30
+- s-20261224-2324-45f6 | PMB prepare for sable-wake | in-progress | updated 2026-12-24 23:24
+- s-20261225-0248-9818 | mech-kit catalog heading clip | done | updated 2026-12-25 02:48
+- s-20261225-0457-53d8 | PMB memory for sable-wake | done | updated 2026-12-25 05:00
+- s-20261226-1500-0442 | mech-kit refit bay walk-around | in-progress | updated 2026-12-29 17:34
+- s-20261228-1145-r3d1 | painted dungeon rooms 3D: torch shadows, quality score, push | done | updated 2026-12-28 11:45
