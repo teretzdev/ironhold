@@ -3,7 +3,7 @@
 - Type: world
 - WorldSmith id: `6b284df501fb3e1d5360aa2e`
 - Created: 2026-12-20T21:51:49.946Z
-- Updated: 2026-12-25T12:12:02.915Z
+- Updated: 2026-12-26T14:30:06.503Z
 - Raw: `raw/39_world_the-pit-arena-rules-stakes-match-tables.json`
 
 ---
