@@ -28,17 +28,17 @@
     {
       "cam": "topdown",
       "file": "renders/topdown.png",
-      "bytes": 785184
+      "bytes": 784810
     },
     {
       "cam": "overview",
       "file": "renders/overview.png",
-      "bytes": 853053
+      "bytes": 853020
     },
     {
       "cam": "overview2",
       "file": "renders/overview2.png",
-      "bytes": 977529
+      "bytes": 976232
     },
     {
       "cam": "eye-pit",
@@ -53,7 +53,7 @@
     {
       "cam": "eye-gallery",
       "file": "renders/eye-gallery.png",
-      "bytes": 780713
+      "bytes": 779188
     },
     {
       "cam": "eye-construction",
@@ -73,7 +73,7 @@
     {
       "cam": "eye-practice",
       "file": "renders/eye-practice.png",
-      "bytes": 608717
+      "bytes": 607895
     },
     {
       "cam": "eye-armory",
@@ -108,7 +108,7 @@
     {
       "cam": "eye-hall",
       "file": "renders/eye-hall.png",
-      "bytes": 726979
+      "bytes": 758971
     }
   ]
 }

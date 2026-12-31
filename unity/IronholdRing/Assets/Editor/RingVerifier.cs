@@ -71,7 +71,9 @@ namespace Ironhold.EditorTools
             bool allLinksWalk = true;
             float minDoor = 99f;
             string minDoorId = "?";
-            int doorLinks = 0;
+            int doorLinks = 0, passageLinks = 0;
+            float hall2Clear = -1f;
+            int hall2Mechs = -1;
             if (dcl != null && dcl.doors != null)
             {
                 foreach (var d in dcl.doors)
@@ -80,13 +82,20 @@ namespace Ironhold.EditorTools
                     {
                         doorLinks++;
                         if (d.clearWidth < minDoor) { minDoor = d.clearWidth; minDoorId = d.id; }
+                    }
+                    if (d.passage)
+                    {
+                        passageLinks++;
                         if (!d.walkerFits) allLinksWalk = false;
                     }
-                    if (d.kind == "hall" && d.id == "hall-1" && !d.walkerFits) allLinksWalk = false;
+                    if (d.id == "hall-2") { hall2Clear = d.clearWidth; hall2Mechs = d.mechsPass != null ? d.mechsPass.Length : 0; }
                 }
             }
-            Check("door clearance data", dcl != null && linkCount == 19 && doorLinks == 15 && allLinksWalk,
-                linkCount + " links (" + doorLinks + " doors), narrowest door " + minDoorId + " " + minDoor.ToString("0.00") + " m, all door links fit the 0.76 m walker");
+            Check("door clearance data", dcl != null && linkCount == 19 && doorLinks == 15 && passageLinks == 17 && allLinksWalk,
+                linkCount + " links (" + doorLinks + " doors, " + passageLinks + " passages), narrowest door " + minDoorId + " " + minDoor.ToString("0.00") + " m, all passages fit the 0.76 m walker");
+            Check("hall-2 open, door-9 to door-10",
+                hall2Clear >= 4.0f && hall2Clear <= 5.0f && hall2Mechs == 4 && col.CanStand(-82.5f, 17.5f) && col.CanStand(-37.5f, 17.5f),
+                "hall-2 clear " + hall2Clear.ToString("0.00") + " m, fits " + hall2Mechs + " mechs, doorway points at x=-82.5 and x=-37.5 standable");
             string fewestMechs = dcl != null && dcl.mechsFitNarrowest != null ? string.Join(",", dcl.mechsFitNarrowest) : "";
             Check("mech pass by turning circle", dcl != null && dcl.narrowestDoorWidth >= 3.3f && dcl.narrowestDoorWidth < 4.0f && dcl.mechsFitNarrowest != null && dcl.mechsFitNarrowest.Length == 1,
                 "narrowest door " + (dcl != null ? dcl.narrowestDoorWidth.ToString("0.00") : "?") + " m fits " + fewestMechs + " only");
@@ -160,7 +169,7 @@ namespace Ironhold.EditorTools
             Check("scene mesh asset", mesh != null, mesh != null ? mesh.vertexCount + " verts, " + (mesh.triangles.Length / 3) + " tris, " + mesh.subMeshCount + " submeshes" : "no mesh");
             if (mesh != null)
             {
-                Check("mesh counts", mesh.vertexCount == 168208 && mesh.subMeshCount == 4 && mesh.triangles.Length / 3 == 84104,
+                Check("mesh counts", mesh.vertexCount == 168136 && mesh.subMeshCount == 4 && mesh.triangles.Length / 3 == 84068,
                     mesh.vertexCount + " verts, " + (mesh.triangles.Length / 3) + " tris, " + mesh.subMeshCount + " submeshes");
                 var mats = model.GetComponent<MeshRenderer>().sharedMaterials;
                 bool matsOk = mats.Length == 4;
@@ -207,7 +216,7 @@ namespace Ironhold.EditorTools
                 }
             }
             Check("flood fill parity with JS reference", reachCount > 350000 && reachCount <= standCount && standCount > 350000 && standCount < 360000,
-                reachCount + " reachable cells of " + standCount + " standable (JS reference: 352985 of 353274)");
+                reachCount + " reachable cells of " + standCount + " standable (JS reference: 353206 of 353495)");
             foreach (var r in data.rooms)
             {
                 int cnt = 0;
@@ -244,6 +253,44 @@ namespace Ironhold.EditorTools
                 else Debug.Log("CHECK INFO door not standable at raw centre " + d.id);
             }
             Check("door centres standable", doorOk >= data.doors.Length - 2, doorOk + " of " + data.doors.Length + " door centres");
+
+            // ---------------------------------------------- hall-2 continuity ---
+            {
+                // three lanes along the staff hallway must be clear for the walker from end to end
+                int lanesOk = 0, samples = 0;
+                foreach (float lz in new[] { 16.5f, 17.5f, 18.5f })
+                {
+                    bool laneOk = true;
+                    for (float lx = -102f; lx <= -22f + 1e-4f; lx += 0.2f)
+                    {
+                        samples++;
+                        if (!col.CanStand(lx, lz)) { laneOk = false; break; }
+                    }
+                    if (laneOk) lanesOk++;
+                }
+                Check("hall-2 corridor clear end to end", lanesOk == 3, lanesOk + " of 3 lanes clear at z = 16.5 / 17.5 / 18.5 from x = -102 to -22 (" + samples + " samples)");
+
+                // walker goes from the practice lane through door-9, along hall-2, out door-10 to the gallery
+                var hw = new RingWalker(col);
+                bool hStart = hw.Set(-82.5f, 8f, 0f);
+                float hdt = 1f / 120f, ht = 0f;
+                var hwps = new[] { new Vector2(-82.5f, 17.5f), new Vector2(-37.5f, 17.5f), new Vector2(-37.5f, 8f) };
+                string hwhy = "";
+                for (int p = 0; p < hwps.Length && hwhy.Length == 0; p++)
+                {
+                    bool reached = false;
+                    for (; ht < 120f; ht += hdt)
+                    {
+                        float dx = hwps[p].x - hw.x, dz = hwps[p].y - hw.z;
+                        if (Mathf.Sqrt(dx * dx + dz * dz) <= 0.3f) { reached = true; break; }
+                        hw.yaw = Mathf.Atan2(-dx, -dz);
+                        hw.Step(hdt, 1f, 0f, 0f, false);
+                    }
+                    if (!reached) hwhy = "stopped near waypoint " + p + " (" + hwps[p].x.ToString("0.0") + "," + hwps[p].y.ToString("0.0") + ") at (" + hw.x.ToString("0.00") + "," + hw.z.ToString("0.00") + ")";
+                }
+                Check("walker door-9 through hall-2 to door-10", hStart && hwhy.Length == 0,
+                    hwhy.Length == 0 ? "practice lane (-82.5, 8) -> door-9 -> hall-2 -> door-10 -> gallery (-37.5, 8) in " + ht.ToString("0.0") + " s" : hwhy);
+            }
 
             // ------------------------------------- walk from spawn to every room --
             // Paths come from the flood-fill grid; the walker follows them with

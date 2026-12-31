@@ -85,9 +85,8 @@ intensity scale (web intensity / 120). Pixel light count is 8.
   STAFF BARRACKS, MESS HALL, MEDBAY, COMMAND OFFICE, ARENA DOORS, STAGING HALL &
   CRANES, BAY RING & BELT, CONSTRUCTION WORK AREA, ARMORY WORKSHOP & VAULT,
   MAINTENANCE WORK AREA. The tour runs at a raised `Time.timeScale` (about
-  0.05 s of game time per frame; measured 31.8 s wall time in this session) so
-  each movement step stays small (0.4 m or less). `-ringplaytest` took 38 s
-  total.
+  0.05 s of game time per frame; measured 25.0 s wall time in this session) so
+  each movement step stays small (0.4 m or less).
 - `-ringprofile [frames]` logs frame time for two views: `overview` preset and
   `walk-ring` at (2.5, -47.5) yaw 90°. It turns vsync off. It needs a window
   with a GPU; run it from a normal desktop session.
@@ -110,12 +109,13 @@ window measurement.
 
 ## Verification results (2026-12-31)
 
-- `RingVerifier.RunChecks`: **55 passed, 0 failed, 0 gaps** (exits 1 on any
+- `RingVerifier.RunChecks`: **58 passed, 0 failed, 0 gaps** (exits 1 on any
   failed or gap check).
-- Built player: 115,616,490 bytes, 0 errors.
-- Play test: 51 passed, 0 failed (38 s, room tour 31.8 s wall time).
+- Built player: 115,611,454 bytes, 0 errors.
+- Play test: 51 passed, 0 failed (room tour 25.0 s wall time in this run).
 - Web stills rebuild from `build-ring3d.mjs` (17 PNGs in
-  `worldsmith/mecha-depot/3d-ring/renders/`).
+  `worldsmith/mecha-depot/3d-ring/renders/`; eye-hall, eye-gallery, eye-practice,
+  overview, overview2, topdown and manifest changed).
 
 ## Doors, blast doors and mech pass
 
@@ -134,7 +134,7 @@ its turning circle (2 x max radius) fits `clearWidth` and its height fits
 | hall-1, door-11, door-12, door-13, door-15 | 4.98 m | yes | 8 (adds phantom) |
 | door-8 (construction / armory) | 3.38 m | yes | 1 (stripped only) |
 | blast-west, blast-east | no passage (`passage: false`) | no | 0 (parked panel) |
-| hall-2 | 0 m | split at x = -80 | 0 (hall segment blocked) |
+| hall-2 (staff hallway) | 4.18 m | yes | 4 (vanguard, vanguard gallery, stripped, stagedA) |
 
 - The 7 mechs that fit the 4.5 m doors are IRONHOLD CHAMPION (4.28 m),
   VANGUARD-7 (4.12), VANGUARD-7 GALLERY (4.02), COLOSSUS FRAME (4.28),
@@ -151,10 +151,12 @@ its turning circle (2 x max radius) fits `clearWidth` and its height fits
   solid wall. The arena doorways are door-2 (west, 4.88 m) and door-4 (east,
   4.88 m); each fits 7 mechs. Before this change the panels hung across part of
   those openings at y 3.5..5.32 and blocked tall mechs.
-- Known level finding (not changed in geometry): `hall-2` is split at x = -80 by
-  the door-9 tunnel side wall (`min [-80, 0, 10]`, `max [-79.55, 5.3, 20]`).
-  The west part (staff barracks side) is reached through door-9 from the
-  practice lane; the east part is reached through door-10 from the gallery.
+- Staff hallway `hall-2`: open end to end from x = -105 to -20. Door-9 and
+  door-10 tunnel side walls stop at the hallway, and the hall north wall is cut
+  only where a door crosses its wall band, so door-9 and door-10 open into the
+  hallway (not into the staff barracks or medbay behind it). The wall pilasters
+  leave 4.18 m clear width, so 4 mechs fit (VANGUARD-7 4.12, VANGUARD-7 GALLERY
+  4.02, STRIPPED HULL 2.52, STAGED FRAME A 4.0).
 
 ## Not verified here
 

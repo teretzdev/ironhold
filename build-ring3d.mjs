@@ -784,22 +784,39 @@ function buildWalls() {
     const alongX = (c.x1 - c.x0) >= (c.z1 - c.z0);
     const accent = c.type === 'locked' ? 'trim_3' : 'trim_2';
     const yTop = 5.3;
-    // a hallway wall is cut open where a door or other link crosses it
-    const holesFor = (low) => {
+    // a hallway wall is cut open where a door crosses the wall thickness band
+    // [band0, band1]; a door tunnel that ends at the hallway wall does not cut it
+    const holesFor = (band0, band1) => {
       if (c.kind !== 'hall') return [];
       const out = [];
       for (const d of CONNS) {
         if (d === c || d.kind === 'stairs') continue;
         if (alongX) {
-          const z = low ? c.z0 : c.z1;
-          if (d.z0 - 0.06 > z || d.z1 + 0.06 < z) continue;
+          if (Math.min(d.z1, band1) - Math.max(d.z0, band0) <= 0.1) continue;
           const a = Math.max(d.x0, c.x0), b = Math.min(d.x1, c.x1);
           if (b - a > 0.2) out.push([a, b]);
         } else {
-          const x = low ? c.x0 : c.x1;
-          if (d.x0 - 0.06 > x || d.x1 + 0.06 < x) continue;
+          if (Math.min(d.x1, band1) - Math.max(d.x0, band0) <= 0.1) continue;
           const a = Math.max(d.z0, c.z0), b = Math.min(d.z1, c.z1);
           if (b - a > 0.2) out.push([a, b]);
+        }
+      }
+      return out;
+    };
+    // a door tunnel side wall stops at a hallway it runs into, so the hallway
+    // stays open along its full length (door-9 and door-10 open into hall-2)
+    const sideHoles = (axis, lo, hi, a, b) => {
+      const out = [];
+      for (const h of CONNS) {
+        if (h.kind !== 'hall') continue;
+        if (axis === 'x') {
+          if (hi <= h.z0 + 0.06 || lo >= h.z1 - 0.06) continue;
+          const a0 = Math.max(a, h.x0), b0 = Math.min(b, h.x1);
+          if (b0 - a0 > 0.2) out.push([a0, b0]);
+        } else {
+          if (hi <= h.x0 + 0.06 || lo >= h.x1 - 0.06) continue;
+          const a0 = Math.max(a, h.z0), b0 = Math.min(b, h.z1);
+          if (b0 - a0 > 0.2) out.push([a0, b0]);
         }
       }
       return out;
@@ -818,11 +835,11 @@ function buildWalls() {
       }
     };
     if (alongX) {
-      jambRun('x', c.z0 - T, c.z0, c.x0, c.x1, holesFor(true));
-      jambRun('x', c.z1, c.z1 + T, c.x0, c.x1, holesFor(false));
+      jambRun('x', c.z0 - T, c.z0, c.x0, c.x1, c.kind === 'hall' ? holesFor(c.z0 - T, c.z0) : sideHoles('x', c.z0 - T, c.z0, c.x0, c.x1));
+      jambRun('x', c.z1, c.z1 + T, c.x0, c.x1, c.kind === 'hall' ? holesFor(c.z1, c.z1 + T) : sideHoles('x', c.z1, c.z1 + T, c.x0, c.x1));
     } else {
-      jambRun('z', c.x0 - T, c.x0, c.z0, c.z1, holesFor(true));
-      jambRun('z', c.x1, c.x1 + T, c.z0, c.z1, holesFor(false));
+      jambRun('z', c.x0 - T, c.x0, c.z0, c.z1, c.kind === 'hall' ? holesFor(c.x0 - T, c.x0) : sideHoles('z', c.x0 - T, c.x0, c.z0, c.z1));
+      jambRun('z', c.x1, c.x1 + T, c.z0, c.z1, c.kind === 'hall' ? holesFor(c.x1, c.x1 + T) : sideHoles('z', c.x1, c.x1 + T, c.z0, c.z1));
     }
     if (c.kind === 'hall') {
       // close a hallway end that does not open into a room; add a ceiling strip and lamps
