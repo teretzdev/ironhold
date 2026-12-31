@@ -116,8 +116,8 @@ Or open `unity/IronholdRing` in Unity 6000.3.29f1 and use the `Ironhold` menu.
 - Entrance stairs: 5 steps down to floor -0.55 m, stops at z = 29.93 (stairs end at 30.0).
 - Stops: pit east wall x = 19.33; gallery display-case glass z = -3.17 (glass at -3.55).
 - Screenshots rendered: overview, topdown, eye-pit, eye-ring, eye-gallery, eye-staging, walk-ring, walk-gallery, walk-stairs (in `unity/IronholdRing/Screenshots/`).
-- Windows player rebuilt (115,611,454 bytes, 0 errors) and run in batch mode:
-  - `-ringplaytest`: **51 passed, 0 failed**. Scripted key and mouse input through the `Update` handlers: labels (51), fill lamps (28), `_MapsOn` material, `]` / `[` camera next/prev and a full cycle forward and back over all 17 camera presets, label projection, `L` key labels off/on, MEDBAY card open/close, quality high/medium/low, texture toggle, `O` key orbit with mouse drag, wheel zoom and `Esc` back, `W` key walk at spawn (eye 1.70 m), walk mouse look drag (yaw/pitch and camera rotation), no turn without the button held, pitch clamp 1.45 rad, WASD / arrow keys / Shift run, walk into all 14 rooms with a collision-grid A* route steered by mouse drag and held `W` (one check per room plus a summary), stairs floor and bottom stop, pit wall stop, glass stop, blast panels parked, camera at the walker. See `unity/RELEASE.md` for the full list.
+- Windows player rebuilt (115,612,478 bytes, 0 errors) and run in batch mode:
+  - `-ringplaytest`: **52 passed, 0 failed**. Scripted key and mouse input through the `Update` handlers: labels (51), fill lamps (28), `_MapsOn` material, `]` / `[` camera next/prev and a full cycle forward and back over all 17 camera presets, label projection, `L` key labels off/on, MEDBAY card open/close, door card lists mech names, quality high/medium/low, texture toggle, `O` key orbit with mouse drag, wheel zoom and `Esc` back, `W` key walk at spawn (eye 1.70 m), walk mouse look drag (yaw/pitch and camera rotation), no turn without the button held, pitch clamp 1.45 rad, WASD / arrow keys / Shift run, walk into all 14 rooms with a collision-grid A* route steered by mouse drag and held `W` (one check per room plus a summary), stairs floor and bottom stop, pit wall stop, glass stop, blast panels parked, camera at the walker. See `unity/RELEASE.md` for the full list.
   - `-ringprofile 240` (windowed, hidden 640x480 window in this session, Intel UHD 630, high): overview avg 0.31 ms / p95 0.35 ms / max 0.45 ms / 3217 fps; walk-ring avg 0.31 ms / p95 0.35 ms / max 0.41 ms / 3188 fps. See `unity/RELEASE.md` for the limits of this number.
 
 Release packaging and the play test details are in `unity/RELEASE.md`.
@@ -132,16 +132,28 @@ the middle 60 % of the link). It exports `doorClearance` into
 its turning circle (2 x max radius) fits `clearWidth` and its height fits
 `clearHeight`.
 
-| Link | Clear width | Mechs of 18 |
+Mechs that fit each link (of 18), in card and label name order:
+
+| Link | Clear width | Mechs that fit (of 18) |
 | --- | --- | --- |
-| door-1, door-5, door-6 | 4.50 m | 7 |
-| door-14 | 4.52 m | 7 |
-| door-2, door-3, door-4, door-7, door-10 | 4.88 m | 7 |
-| door-9 | 4.90 m | 7 |
-| hall-1, door-11, door-12, door-13, door-15 | 4.98 m | 8 (adds phantom) |
-| door-8 | 3.38 m | 1 (stripped only) |
-| blast-west, blast-east | no passage (`passage: false`) | 0 |
-| hall-2 (staff hallway) | 4.18 m | 4 (vanguard, vanguard gallery, stripped, stagedA) |
+| door-1 | 4.50 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-2 | 4.88 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-3 | 4.88 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-4 | 4.88 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-5 | 4.50 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-6 | 4.50 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-7 | 4.88 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-8 | 3.38 m | STRIPPED HULL |
+| door-9 | 4.90 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-10 | 4.88 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-11 | 4.98 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, PHANTOM STEALTH UNIT, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-12 | 4.98 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, PHANTOM STEALTH UNIT, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-13 | 4.98 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, PHANTOM STEALTH UNIT, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-14 | 4.52 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-15 | 4.98 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, PHANTOM STEALTH UNIT, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| hall-1 | 4.98 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, PHANTOM STEALTH UNIT, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| hall-2 (staff hallway) | 4.18 m | VANGUARD-7, VANGUARD-7 (GALLERY), STRIPPED HULL, STAGED FRAME A (SAW FIEND) |
+| blast-west, blast-east | no passage (`passage: false`) | none (parked panel) |
 
 Mech widths are the full turning circle (2 x max radius). The 7 that pass the
 4.5 m doors are IRONHOLD CHAMPION (4.28), VANGUARD-7 (4.12), VANGUARD-7 GALLERY
@@ -159,7 +171,8 @@ The 10 wider mechs (5.04 to 7.12 m) pass no door.
 - Info cards: the blast door card shows `Passage: none (panel only)`,
   `State: parked open`, `Panel: y 3.5..5.32 m` and the arena doorway to use.
   Passage cards show Connects, Clear width, Headroom, State and Mech pass
-  (count of 18).
+  (count of 18 and the names of the mechs that fit, e.g. door-8 shows
+  `1 of 18 mechs fit: STRIPPED HULL`). The web viewer shows the same list.
 - Staff hallway fix (2026-12-31): door-9 and door-10 tunnel side walls now stop
   at hall-2 instead of running through it, and the hall north wall is cut only
   where a door crosses its wall band. `hall-2` is one open corridor from

@@ -65,11 +65,12 @@ intensity scale (web intensity / 120). Pixel light count is 8.
   and `RING_PLAYTEST_RESULT PASS passed=N failed=0`; exit code 1 on a failure.
   The test sets `scripted = true` and feeds key and mouse values into the same
   `Update` handlers a player uses (key down / held, left mouse down / up / drag,
-  scroll wheel). Checks (51): data + labels loaded (51), 28 fill lamps, sun
+  scroll wheel). Checks (52): data + labels loaded (51), 28 fill lamps, sun
   light, world material `_MapsOn`; `]` / `[` camera next / prev and a full
   forward and backward cycle over all 17 camera presets (position, rotation,
   field of view / ortho size); label projection in overview; `L` key labels off
-  / on; MEDBAY label card open / close and its projected rect; quality high /
+  / on; MEDBAY label card open / close and its projected rect; door-9 card
+  lists the names of the mechs that fit; quality high /
   medium / low and back; texture toggle; `O` key orbit; orbit mouse drag, wheel
   zoom and `Esc` back to the preset camera; `W` key walk at spawn with eye at
   1.70 m; walk mouse look drag (yaw -0.32 rad, pitch +0.128 rad, camera
@@ -111,8 +112,8 @@ window measurement.
 
 - `RingVerifier.RunChecks`: **58 passed, 0 failed, 0 gaps** (exits 1 on any
   failed or gap check).
-- Built player: 115,611,454 bytes, 0 errors.
-- Play test: 51 passed, 0 failed (room tour 25.0 s wall time in this run).
+- Built player: 115,612,478 bytes, 0 errors.
+- Play test: 52 passed, 0 failed (room tour 25.0 s wall time in this run).
 - Web stills rebuild from `build-ring3d.mjs` (17 PNGs in
   `worldsmith/mecha-depot/3d-ring/renders/`; eye-hall, eye-gallery, eye-practice,
   overview, overview2, topdown and manifest changed).
@@ -127,14 +128,27 @@ its turning circle (2 x max radius) fits `clearWidth` and its height fits
 
 | Link | Clear width | Walking | Mechs that fit (of 18) |
 | --- | --- | --- | --- |
-| door-1, door-5, door-6 | 4.50 m | yes | 7 |
-| door-14 | 4.52 m | yes | 7 |
-| door-2, door-3, door-4, door-7, door-10 | 4.88 m | yes | 7 |
-| door-9 | 4.90 m | yes | 7 |
-| hall-1, door-11, door-12, door-13, door-15 | 4.98 m | yes | 8 (adds phantom) |
-| door-8 (construction / armory) | 3.38 m | yes | 1 (stripped only) |
-| blast-west, blast-east | no passage (`passage: false`) | no | 0 (parked panel) |
-| hall-2 (staff hallway) | 4.18 m | yes | 4 (vanguard, vanguard gallery, stripped, stagedA) |
+| door-1 | 4.50 m | yes | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-2 | 4.88 m | yes | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-3 | 4.88 m | yes | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-4 | 4.88 m | yes | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-5 | 4.50 m | yes | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-6 | 4.50 m | yes | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-7 | 4.88 m | yes | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-8 (construction / armory) | 3.38 m | yes | STRIPPED HULL |
+| door-9 | 4.90 m | yes | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-10 | 4.88 m | yes | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-11 | 4.98 m | yes | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, PHANTOM STEALTH UNIT, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-12 | 4.98 m | yes | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, PHANTOM STEALTH UNIT, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-13 | 4.98 m | yes | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, PHANTOM STEALTH UNIT, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-14 | 4.52 m | yes | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-15 | 4.98 m | yes | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, PHANTOM STEALTH UNIT, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| hall-1 | 4.98 m | yes | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, PHANTOM STEALTH UNIT, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| hall-2 (staff hallway) | 4.18 m | yes | VANGUARD-7, VANGUARD-7 (GALLERY), STRIPPED HULL, STAGED FRAME A (SAW FIEND) |
+| blast-west, blast-east | no passage (`passage: false`) | no | none (parked panel) |
+
+Door info cards show the same list: `Mech pass: 7 of 18 mechs fit: IRONHOLD
+CHAMPION, ...` in the Unity card and in the web viewer card.
 
 - The 7 mechs that fit the 4.5 m doors are IRONHOLD CHAMPION (4.28 m),
   VANGUARD-7 (4.12), VANGUARD-7 GALLERY (4.02), COLOSSUS FRAME (4.28),

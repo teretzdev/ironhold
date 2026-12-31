@@ -550,7 +550,19 @@ export function startLevelViewer(cfg) {
         rows.push(['Clear width', `${fmt(dc ? dc.clearWidth : d.width, 2)} m`]);
         rows.push(['Headroom', `${fmt(dc ? dc.clearHeight : d.headerY, 1)} m`]);
         rows.push(['State', dc ? dc.state : 'open']);
-        if (dc && dc.mechsPass) rows.push(['Mech pass', `${dc.mechsPass.length} of ${((data && data.mechs) || []).length} mechs`]);
+        if (dc && dc.mechsPass) {
+          const mechs = (data && data.mechs) || [];
+          const mNames = Array.isArray(cfg.mechNames) ? cfg.mechNames : [];
+          const fitNames = [];
+          let mi = 0;
+          for (let i = 0; i < mechs.length && mi < dc.mechsPass.length; i++) {
+            if (mechs[i].key !== dc.mechsPass[mi]) continue;
+            fitNames.push(mNames[i] || dc.mechsPass[mi].toUpperCase());
+            mi++;
+          }
+          while (mi < dc.mechsPass.length) { fitNames.push(dc.mechsPass[mi].toUpperCase()); mi++; }
+          rows.push(['Mech pass', `${dc.mechsPass.length} of ${mechs.length} mechs fit` + (fitNames.length ? `: ${fitNames.join(', ')}` : '')]);
+        }
         rows.push(['Kind', d.kind || 'door']);
       }
       if (d.note) rows.push(['Note', d.note]);

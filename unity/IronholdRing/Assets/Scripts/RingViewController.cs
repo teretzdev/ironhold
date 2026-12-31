@@ -166,6 +166,28 @@ namespace Ironhold
         }
 
         // ------------------------------------------------------------- labels ---
+        // Mech pass card text: count plus the names of the mechs that fit. mechsPass
+        // is the filtered key list in the same order as data.mechs, so matching
+        // keys in order resolves duplicate keys (VANGUARD-7 and VANGUARD-7 GALLERY).
+        string MechPassText(string[] passKeys, MechJson[] mechs, string[] names)
+        {
+            if (passKeys == null) return "";
+            int total = mechs != null ? mechs.Length : 0;
+            string head = passKeys.Length + " of " + total + " mechs fit";
+            if (passKeys.Length == 0 || mechs == null) return head;
+            var list = new List<string>();
+            int j = 0;
+            for (int i = 0; i < mechs.Length && j < passKeys.Length; i++)
+            {
+                if (mechs[i] == null || mechs[i].key != passKeys[j]) continue;
+                string name = names != null && i < names.Length && !string.IsNullOrEmpty(names[i]) ? names[i] : passKeys[j].ToUpperInvariant();
+                list.Add(name);
+                j++;
+            }
+            while (j < passKeys.Length) { list.Add(passKeys[j].ToUpperInvariant()); j++; }
+            return list.Count > 0 ? head + ": " + string.Join(", ", list.ToArray()) : head;
+        }
+
         void BuildLabels()
         {
             labels.Clear();
@@ -217,7 +239,7 @@ namespace Ironhold
                             if (!string.IsNullOrEmpty(dc.note)) note = dc.note;
                             if (door.id == "blast-west") doorway = "door-2";
                             else if (door.id == "blast-east") doorway = "door-4";
-                            mechPass = dc.mechsPass != null ? dc.mechsPass.Length + " of " + (data.mechs != null ? data.mechs.Length : 0) + " mechs fit" : "";
+                            mechPass = MechPassText(dc.mechsPass, data.mechs, data.mechNames);
                             break;
                         }
                     }
@@ -585,6 +607,16 @@ namespace Ironhold
                 CloseCard();
                 check("label card closed", selectedLabel < 0, "closed");
             }
+            int doorLabel = -1;
+            for (int i = 0; i < labels.Count; i++) if (labels[i].kind == 1 && labels[i].title.StartsWith("Door 9")) { doorLabel = i; break; }
+            string doorMechText = "";
+            if (doorLabel >= 0)
+                for (int i = 0; i < labels[doorLabel].rowKeys.Count; i++)
+                    if (labels[doorLabel].rowKeys[i] == "Mech pass") doorMechText = labels[doorLabel].rowVals[i];
+            check("door card lists mech names",
+                doorLabel >= 0 && doorMechText.StartsWith("7 of 18 mechs fit: ") && doorMechText.Contains("IRONHOLD CHAMPION") &&
+                doorMechText.Contains("VANGUARD-7 (GALLERY)") && doorMechText.Contains("STAGED FRAME A (SAW FIEND)") && doorMechText.Contains("STAGED FRAME B (FIRESTORM)"),
+                doorMechText);
 
             // quality + textures
             ApplyQuality("high");
@@ -1272,9 +1304,17 @@ namespace Ironhold
             if (selectedLabel >= 0 && selectedLabel < labels.Count)
             {
                 var def = labels[selectedLabel];
+                var rst = new GUIStyle(GUI.skin.label) { fontSize = 11, wordWrap = true };
+                rst.normal.textColor = new Color(0.9f, 0.94f, 0.96f);
+                float cw = 340f, valW = cw - 124f;
+                float[] rowH = new float[def.rowKeys.Count];
                 float rowsH = 0f;
-                for (int i = 0; i < def.rowKeys.Count; i++) rowsH += def.rowVals[i].Length > 30 ? 36f : 19f;
-                float cw = 340f, ch = Mathf.Min(560f, 84f + rowsH);
+                for (int i = 0; i < def.rowKeys.Count; i++)
+                {
+                    rowH[i] = Mathf.Max(19f, rst.CalcHeight(new GUIContent(def.rowVals[i]), valW) + 1f);
+                    rowsH += rowH[i];
+                }
+                float ch = Mathf.Min(620f, 84f + rowsH);
                 var card = new Rect(Screen.width / scale - cw - 14f, 100f, cw, ch);
                 cardRectPx = new Rect(card.x * scale, card.y * scale, card.width * scale, card.height * scale);
                 GUI.Box(card, GUIContent.none);
@@ -1288,12 +1328,10 @@ namespace Ironhold
                 var sst = new GUIStyle(GUI.skin.label) { fontSize = 11 };
                 sst.normal.textColor = new Color(0.72f, 0.82f, 0.88f);
                 GUI.Label(new Rect(card.x + 10, card.y + 45, card.width - 20, 16), def.sub, sst);
-                var rst = new GUIStyle(GUI.skin.label) { fontSize = 11, wordWrap = true };
-                rst.normal.textColor = new Color(0.9f, 0.94f, 0.96f);
                 float y = card.y + 66f;
                 for (int i = 0; i < def.rowKeys.Count; i++)
                 {
-                    float rh = def.rowVals[i].Length > 30 ? 36f : 19f;
+                    float rh = rowH[i];
                     GUI.Label(new Rect(card.x + 10, y, 104, 16), def.rowKeys[i], sst);
                     GUI.Label(new Rect(card.x + 114, y, card.width - 124, rh + 14f), def.rowVals[i], rst);
                     y += rh;

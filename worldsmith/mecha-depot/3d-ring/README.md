@@ -52,6 +52,7 @@ Rooms 11-14, the staff hallway `hall-2` and doors `door-9`..`door-15` were added
 | 13 | Settle the arena blast doors: both red blast panels move north of the arena doorways to the wall (z -4.9..-0.3), parked open beside door-2 and door-4, so the full 4.88 m arena doorways are clear for tall mechs (7 mechs fit door-2 and door-4). `doorClearance` now measures clearance between the 0.45 m step band and the 5.3 m header, adds `passage` and `clearHeight`, and records the blast panels as `passage: false`, `state: parked open`, `clearWidth: 0`, `walkerFits: false`, `mechsPass: []`. Same GLB/vertex/byte counts (168,208 vertices, 84,104 triangles, 6,004,028 bytes; 319 boxes, 1,493 oriented boxes); overview, overview2 and topdown renders rebuilt. Web and Unity door cards show clear width, headroom, state and mech pass count |
 | 14 | Full first-person play test in the built Unity player (`-ringplaytest`, 51 checks): scripted key and mouse input through the `Update` handlers covers mouse look drag, orbit drag / wheel, `[` `]` over all 17 cameras, `O` / `W` / `Esc` / `L` keys, WASD / arrows / Shift run, and a collision-grid A* room tour (`RingRouter` in `RingCollision.cs`) that walks into all 14 rooms with mouse-drag steering and held `W`. Closing an info card now clears its screen rect so a click there starts a drag. No geometry change: same GLB and collision counts |
 | 15 | Fix the hall-2 split: `build-ring3d.mjs` stops door-9 and door-10 tunnel side walls at the staff hallway (`sideHoles`) and cuts a hall wall only where a door crosses its wall thickness band, so `hall-2` is one open corridor x -105..-20 and door-9 / door-10 open into it (not into the barracks / medbay behind the wall). `hall-2` clear width 4.18 m fits 4 mechs. GLB 168,136 vertices, 84,068 triangles, 6,002,108 bytes; collision 318 boxes, 1,493 oriented boxes; renders rebuilt (eye-hall, eye-gallery, eye-practice, overview, overview2, topdown, manifest). RingVerifier 58 checks (adds hall-2 clearance, corridor lanes and a walk door-9 -> hall-2 -> door-10), play test 51 checks |
+| 16 | Door info cards (web viewer and Unity) show the names of the mechs that fit beside the count, e.g. `7 of 18 mechs fit: IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM)`. Names resolve duplicate mech keys (VANGUARD-7 and VANGUARD-7 GALLERY) in `data.mechs` order. Unity card rows size to their text, so long name lists wrap inside the card. Play test 52 checks (adds a door-9 card name check). Docs list the mechs that fit each door. No geometry or data change: same GLB and collision counts |
 
 ## Materials
 
@@ -81,7 +82,30 @@ Current export: 18 mechs. Tallest mech 4.96 m (0.34 m margin under the 5.3 m doo
 
 Walkable areas and room-to-room links are not exported; take them from the map rooms and doors in item 54, or use the wall and portal collision shapes.
 
-Door clear widths (2026-12-31, full height from the 0.45 m step band to the 5.3 m header; mech turning circle 2 x max radius): door-1, door-5, door-6 4.50 m; door-14 4.52 m; door-2, door-3, door-4, door-7, door-10 4.88 m; door-9 4.90 m; hall-1, door-11, door-12, door-13, door-15 4.98 m; hall-2 4.18 m; door-8 3.38 m (only `stripped` fits); blast panels are not passages. 7 of the 18 mechs fit the 4.5 m doors (champion 4.28, vanguard 4.12, vanguard gallery 4.02, colossus 4.28, stripped 2.52, stagedA 4.0, stagedB 4.28); phantom 4.98 also fits the 4.98 m links (8); the 4.18 m hall-2 fits 4 mechs (vanguard 4.12, vanguard gallery 4.02, stripped 2.52, stagedA 4.0). The 10 wider mechs (5.04..7.12 m) fit no door. `hall-2` is open end to end from x = -105 to -20: door-9 and door-10 tunnel walls stop at the hallway and the hall north wall is closed behind them. The 4.18 m width comes from the wall pilasters along the hallway.
+Door clear widths and the mechs that fit (2026-12-31, full height from the 0.45 m step band to the 5.3 m header; mech turning circle 2 x max radius). Names are the mech label names; the web viewer and Unity door cards show the same list.
+
+| Door | Clear width | Mechs that fit (of 18) |
+| --- | --- | --- |
+| door-1 | 4.50 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-2 | 4.88 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-3 | 4.88 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-4 | 4.88 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-5 | 4.50 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-6 | 4.50 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-7 | 4.88 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-8 | 3.38 m | STRIPPED HULL |
+| door-9 | 4.90 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-10 | 4.88 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-11 | 4.98 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, PHANTOM STEALTH UNIT, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-12 | 4.98 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, PHANTOM STEALTH UNIT, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-13 | 4.98 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, PHANTOM STEALTH UNIT, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-14 | 4.52 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| door-15 | 4.98 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, PHANTOM STEALTH UNIT, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| hall-1 | 4.98 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, PHANTOM STEALTH UNIT, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
+| hall-2 | 4.18 m | VANGUARD-7, VANGUARD-7 (GALLERY), STRIPPED HULL, STAGED FRAME A (SAW FIEND) |
+| blast-west, blast-east | no passage | none (parked panel) |
+
+Mech widths: champion 4.28, vanguard 4.12, vanguard gallery 4.02, colossus 4.28, phantom 4.98, stripped 2.52, stagedA 4.0, stagedB 4.28. The 10 wider mechs (5.04..7.12 m) fit no door. `hall-2` is open end to end from x = -105 to -20: door-9 and door-10 tunnel walls stop at the hallway and the hall north wall is closed behind them. The 4.18 m hall-2 width comes from the wall pilasters along the hallway.
 
 ## Commands
 
