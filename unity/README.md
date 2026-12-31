@@ -115,8 +115,8 @@ Or open `unity/IronholdRing` in Unity 6000.3.29f1 and use the `Ironhold` menu.
 - Entrance stairs: 5 steps down to floor -0.55 m, stops at z = 29.93 (stairs end at 30.0).
 - Stops: pit east wall x = 19.33; gallery display-case glass z = -3.17 (glass at -3.55).
 - Screenshots rendered: overview, topdown, eye-pit, eye-ring, eye-gallery, eye-staging, walk-ring, walk-gallery, walk-stairs (in `unity/IronholdRing/Screenshots/`).
-- Windows player rebuilt (115,599,594 bytes, 0 errors) and run in batch mode:
-  - `-ringplaytest`: **31 passed, 0 failed**. Labels (51), fill lamps (28), `_MapsOn` material, camera next/prev, label projection and MEDBAY card, labels/texture/quality toggles, orbit, walk from spawn to MEDBAY, MESS HALL and COMMAND OFFICE through the door-10 lane, stairs, pit wall, glass, arena blast panels parked (centres blocked, door-2 / door-4 fit 7 mechs each).
+- Windows player rebuilt (115,616,490 bytes, 0 errors) and run in batch mode:
+  - `-ringplaytest`: **51 passed, 0 failed**. Scripted key and mouse input through the `Update` handlers: labels (51), fill lamps (28), `_MapsOn` material, `]` / `[` camera next/prev and a full cycle forward and back over all 17 camera presets, label projection, `L` key labels off/on, MEDBAY card open/close, quality high/medium/low, texture toggle, `O` key orbit with mouse drag, wheel zoom and `Esc` back, `W` key walk at spawn (eye 1.70 m), walk mouse look drag (yaw/pitch and camera rotation), no turn without the button held, pitch clamp 1.45 rad, WASD / arrow keys / Shift run, walk into all 14 rooms with a collision-grid A* route steered by mouse drag and held `W` (one check per room plus a summary), stairs floor and bottom stop, pit wall stop, glass stop, blast panels parked, camera at the walker. See `unity/RELEASE.md` for the full list.
   - `-ringprofile 240` (windowed, hidden 640x480 window in this session, Intel UHD 630, high): overview avg 0.31 ms / p95 0.35 ms / max 0.45 ms / 3217 fps; walk-ring avg 0.31 ms / p95 0.35 ms / max 0.41 ms / 3188 fps. See `unity/RELEASE.md` for the limits of this number.
 
 Release packaging and the play test details are in `unity/RELEASE.md`.
@@ -173,6 +173,8 @@ The 10 wider mechs (5.04 to 7.12 m) pass no door.
 - `-ringuishot` (full window with labels and card) needs a visible desktop
   window; it could not be viewed in this headless session, so the OnGUI label
   and card drawing is checked by data / projection / open-close checks only.
+- The play test uses scripted input through the `Update` handlers; physical OS
+  mouse and keyboard events are not tested here.
 - Lighting intensities are tuned by eye against the web renders (zone and fill
   lamp ranges scaled by 55/95), not physically matched.
 - `unity/IronholdRing/Build/`, `Library/`, `Logs/`, `Temp/`, `UserSettings/`

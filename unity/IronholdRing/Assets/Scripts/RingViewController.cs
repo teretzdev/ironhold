@@ -49,6 +49,16 @@ namespace Ironhold
         Rect hudRect;
         Rect cardRectPx;
 
+        // Scripted input for the built-player play test. While scripted is true, Update
+        // reads these values instead of UnityEngine.Input, so the test goes through the
+        // same key, mouse, drag and scroll handlers as a real player.
+        bool scripted;
+        Vector3 sMouse;
+        bool sMouseDown, sMouseUp;
+        float sScroll;
+        readonly HashSet<KeyCode> sKeyDown = new HashSet<KeyCode>();
+        readonly HashSet<KeyCode> sKeyHeld = new HashSet<KeyCode>();
+
         // orbit state in map coordinates
         Vector3 orbitTarget;
         float orbitDist = 100f, orbitTheta = 0f, orbitPhi = 0.6f;
@@ -257,7 +267,7 @@ namespace Ironhold
 
         void UpdateLabelScreenRects()
         {
-            Vector3 mouse = Input.mousePosition;
+            Vector3 mouse = MousePos();
             for (int i = 0; i < labels.Count; i++)
             {
                 var def = labels[i];
@@ -302,7 +312,7 @@ namespace Ironhold
             JumpToLabel(labels[i]);
         }
 
-        void CloseCard() { selectedLabel = -1; }
+        void CloseCard() { selectedLabel = -1; cardRectPx = new Rect(); }
 
         void JumpToLabel(LabelDef def)
         {
@@ -486,6 +496,12 @@ namespace Ironhold
         }
 
         // ------------------------------------------------- built-player test ---
+        // Checks the built player through its normal Update input handlers. The test
+        // feeds scripted key and mouse values (scripted = true), so the same code a
+        // player uses runs: ] [ cycle cameras, O orbit, W walk, Esc back, mouse drag
+        // to look, WASD / arrows / Shift to move. The room tour plans a route on the
+        // ring collision grid and walks it with mouse-look steering and held W (Shift
+        // run when the frame step is small enough), and visits all 14 rooms.
         IEnumerator RunPlaytest()
         {
             for (int i = 0; i < 4; i++) yield return null;
@@ -505,22 +521,55 @@ namespace Ironhold
             check("sun light found", sunLight != null, sunLight != null ? sunLight.name : "missing");
             check("world material found", worldMat != null && worldMat.HasProperty("_MapsOn"), worldMat != null ? worldMat.shader.name : "missing");
 
-            // camera presets
+            // scripted input through Update starts here
+            scripted = true;
+            yield return null;
+
+            // camera switching with the [ and ] keys
+            int nCams = data.cams.Length;
             int c0 = camIndex;
-            CycleCam(1);
-            check("cam next", camIndex == (c0 + 1) % data.cams.Length && mode == Mode.Cam, "cam " + c0 + " -> " + camIndex);
-            CycleCam(-1);
-            check("cam prev", camIndex == c0 && mode == Mode.Cam, "cam back to " + camIndex);
+            yield return ScriptTap(KeyCode.RightBracket);
+            int c1 = (c0 + 1) % nCams;
+            check("cam next with ] key", camIndex == c1 && mode == Mode.Cam && PresetApplied(data.cams[c1]),
+                "cam " + c0 + " -> " + camIndex + " (" + data.cams[camIndex].key + "), preset applied");
+            yield return ScriptTap(KeyCode.LeftBracket);
+            check("cam prev with [ key", camIndex == c0 && mode == Mode.Cam && PresetApplied(data.cams[c0]),
+                "cam back to " + camIndex + " (" + data.cams[c0].key + "), preset applied");
+
+            bool allForward = true;
+            int applied = 0;
+            for (int i = 0; i < nCams; i++)
+            {
+                yield return ScriptTap(KeyCode.RightBracket);
+                int expect = (c0 + i + 1) % nCams;
+                if (camIndex == expect && mode == Mode.Cam && PresetApplied(data.cams[expect])) applied++;
+                else { allForward = false; break; }
+            }
+            check("] key cycles all cameras", allForward && applied == nCams && camIndex == c0,
+                applied + " of " + nCams + " camera presets applied in order");
+
+            bool allBack = true;
+            int backApplied = 0;
+            for (int i = 0; i < nCams; i++)
+            {
+                yield return ScriptTap(KeyCode.LeftBracket);
+                int expect = ((c0 - i - 1) % nCams + nCams) % nCams;
+                if (camIndex == expect && mode == Mode.Cam && PresetApplied(data.cams[expect])) backApplied++;
+                else { allBack = false; break; }
+            }
+            check("[ key cycles all cameras", allBack && backApplied == nCams && camIndex == c0,
+                backApplied + " of " + nCams + " camera presets applied backwards");
+
             UpdateLabelScreenRects();
             int visibleNow = 0;
             for (int i = 0; i < labels.Count; i++) if (labelVisible[i]) visibleNow++;
             check("labels projected in overview", visibleNow >= 8, visibleNow + " of " + labels.Count + " labels on screen " + Screen.width + "x" + Screen.height);
 
-            // label toggle, card and jump view
-            ToggleLabels();
-            check("labels off", !labelsOn && selectedLabel < 0, "off");
-            ToggleLabels();
-            check("labels on", labelsOn, "on");
+            // label keys, card and jump view
+            yield return ScriptTap(KeyCode.L);
+            check("L key labels off", !labelsOn && selectedLabel < 0, "off");
+            yield return ScriptTap(KeyCode.L);
+            check("L key labels on", labelsOn, "on");
             int medLabel = -1;
             for (int i = 0; i < labels.Count; i++) if (labels[i].kind == 0 && labels[i].title == "MEDBAY") { medLabel = i; break; }
             check("medbay label found", medLabel >= 0, medLabel >= 0 ? labels[medLabel].title : "missing");
@@ -555,50 +604,210 @@ namespace Ironhold
             bool texOn = worldMat.GetFloat("_MapsOn") > 0.5f;
             check("texture toggle", texOff && texOn, "off then on");
 
-            // orbit
-            EnterOrbit();
-            check("enter orbit", mode == Mode.Orbit && !cam.orthographic, "mode " + mode);
-            ExitToCam();
-            check("exit orbit", mode == Mode.Cam && !customCam, "mode " + mode);
+            // labels off for the mouse drag, orbit and walk tests
+            yield return ScriptTap(KeyCode.L);
+            check("labels off before mouse tests", !labelsOn, "off");
 
-            // walk mode, look, and routes through the doors
-            EnterWalkAt(data.spawn.x, data.spawn.z, data.spawn.yaw);
-            check("enter walk at spawn", mode == Mode.Walk && Mathf.Abs(walker.x - data.spawn.x) < 0.01f && Mathf.Abs(walker.z - data.spawn.z) < 0.01f,
-                "at (" + F(walker.x, 1) + "," + F(walker.z, 1) + ") floor " + F(walker.y, 2));
-            float yaw0 = walker.yaw, pitch0 = walker.pitch;
-            walker.Look(120f, 40f);
-            check("walk look", Mathf.Abs(walker.yaw - yaw0) > 0.05f && Mathf.Abs(walker.pitch - pitch0) > 0.05f,
-                "yaw " + F(walker.yaw, 2) + ", pitch " + F(walker.pitch, 2));
-            walker.yaw = data.spawn.yaw; walker.pitch = 0f;
-
-            bool toMedbay = false, toMess = false, toCommand = false;
+            // orbit: O key, mouse drag, wheel, Esc
+            yield return ScriptTap(KeyCode.O);
+            check("O key enters orbit", mode == Mode.Orbit && !cam.orthographic, "mode " + mode);
+            float oTheta = orbitTheta, oPhi = orbitPhi, oDist = orbitDist;
+            Vector3 oPos = cam.transform.position;
+            yield return ScriptDragStart();
+            sMouse += new Vector3(60f, -25f, 0f);
             yield return null;
-            // spawn -> door-3 -> gallery -> door-10 -> staff hallway -> door-13 -> medbay
-            // routes planned on the ring collision grid (0.35 m cells) and simplified to clear straight lines
-            var routeMed = new[] {
-                new Vector2(-15.05f, 4.45f), new Vector2(-30.45f, 4.45f), new Vector2(-35.7f, 10.05f),
-                new Vector2(-39.2f, 30.7f), new Vector2(-42.5f, 30f),
+            check("orbit mouse drag rotates the camera",
+                Mathf.Abs(orbitTheta - oTheta) > 0.05f && Mathf.Abs(orbitPhi - oPhi) > 0.02f && Vector3.Distance(cam.transform.position, oPos) > 1f,
+                "theta " + F(oTheta, 2) + " -> " + F(orbitTheta, 2) + ", phi " + F(oPhi, 2) + " -> " + F(orbitPhi, 2) + " rad, cam moved " + F(Vector3.Distance(cam.transform.position, oPos), 1) + " m");
+            float od = orbitDist;
+            sScroll = 1f;
+            yield return null;
+            check("orbit mouse wheel zooms", Mathf.Abs(orbitDist - od) > 0.5f, "dist " + F(od, 1) + " -> " + F(orbitDist, 1) + " m");
+            sMouseUp = true;
+            yield return null;
+            yield return ScriptTap(KeyCode.Escape);
+            check("Esc exits orbit to camera preset", mode == Mode.Cam && !customCam && PresetApplied(data.cams[camIndex]),
+                "mode " + mode + ", cam " + data.cams[camIndex].key + " preset applied");
+
+            // walk: W key, mouse look, pitch clamp
+            yield return ScriptTap(KeyCode.W);
+            float eyeH = cam.transform.position.y;
+            float wantEye = (col.FloorAt(walker.x, walker.z) ?? 0f) + col.eye;
+            check("W key enters walk at spawn",
+                mode == Mode.Walk && Mathf.Abs(walker.x - data.spawn.x) < 0.01f && Mathf.Abs(walker.z - data.spawn.z) < 0.01f && Mathf.Abs(eyeH - wantEye) < 0.02f,
+                "at (" + F(walker.x, 2) + "," + F(walker.z, 2) + ") eye " + F(eyeH, 2) + " m, yaw " + F(walker.yaw, 2));
+
+            yield return ScriptDragStart();
+            float yaw0 = walker.yaw, pitch0 = walker.pitch;
+            sMouse += new Vector3(100f, 40f, 0f);
+            yield return null;
+            float expYaw = yaw0 - 100f * 0.0032f;   // RingWalker.Look: yaw -= dx * 0.0032
+            float expPitch = Mathf.Clamp(pitch0 + 40f * 0.0032f, -1.45f, 1.45f);
+            bool lookOk = Mathf.Abs(Mathf.DeltaAngle(walker.yaw * Mathf.Rad2Deg, expYaw * Mathf.Rad2Deg)) < 0.01f && Mathf.Abs(walker.pitch - expPitch) < 0.005f;
+            float cpv = Mathf.Cos(walker.pitch);
+            Vector3 lookDir = U(-Mathf.Sin(walker.yaw) * cpv, Mathf.Sin(walker.pitch), -Mathf.Cos(walker.yaw) * cpv);
+            float rotErr = Vector3.Angle(cam.transform.forward, lookDir);
+            float camYErr = Mathf.Abs(cam.transform.position.y - ((col.FloorAt(walker.x, walker.z) ?? 0f) + col.eye));
+            check("walk mouse look drag turns and tilts the camera", lookOk && rotErr < 0.2f && camYErr < 0.02f,
+                "yaw " + F(yaw0, 2) + " -> " + F(walker.yaw, 2) + ", pitch " + F(pitch0, 3) + " -> " + F(walker.pitch, 3) + " rad, camera error " + F(rotErr, 2) + " deg, eye " + F(cam.transform.position.y, 2) + " m");
+
+            sMouseUp = true;
+            yield return null;
+            float yaw1 = walker.yaw, pitch1 = walker.pitch;
+            sMouse += new Vector3(80f, 20f, 0f);
+            yield return null;
+            check("walk mouse move without drag does not turn", Mathf.Abs(walker.yaw - yaw1) < 1e-4f && Mathf.Abs(walker.pitch - pitch1) < 1e-4f,
+                "yaw " + F(walker.yaw, 2) + ", pitch " + F(walker.pitch, 3) + " unchanged");
+
+            yield return ScriptDragStart();
+            sMouse += new Vector3(0f, 500f, 0f);
+            yield return null;
+            check("walk mouse look pitch clamp", Mathf.Abs(walker.pitch - 1.45f) < 0.01f, "pitch " + F(walker.pitch, 3) + " rad (limit 1.45)");
+            sMouseUp = true;
+            yield return null;
+            walker.yaw = data.spawn.yaw; walker.pitch = 0f;   // reset the pose for the key-move and room tests
+            dragging = false;
+
+            // WASD, arrow keys and Shift through Update (0.5 s of game time each)
+            Time.timeScale = 8f;
+            EnterWalkAt(data.spawn.x, data.spawn.z, 0f);   // test setup: at spawn, facing -z
+            float sx0 = walker.x, sz0 = walker.z;
+            yield return HoldKeysFor(0.5f, KeyCode.W);
+            float walkDist = Mathf.Sqrt((walker.x - sx0) * (walker.x - sx0) + (walker.z - sz0) * (walker.z - sz0));
+            bool fwdOk = (sz0 - walker.z) > 1.5f && Mathf.Abs(walker.x - sx0) < 0.05f;
+            EnterWalkAt(data.spawn.x, data.spawn.z, 0f);
+            yield return HoldKeysFor(0.5f, KeyCode.LeftShift, KeyCode.W);
+            float runDist = Mathf.Sqrt((walker.x - sx0) * (walker.x - sx0) + (walker.z - sz0) * (walker.z - sz0));
+            EnterWalkAt(data.spawn.x, data.spawn.z, 0f);
+            yield return HoldKeysFor(0.5f, KeyCode.S);
+            bool sOk = (walker.z - sz0) > 1.5f && Mathf.Abs(walker.x - sx0) < 0.05f;
+            EnterWalkAt(data.spawn.x, data.spawn.z, 0f);
+            yield return HoldKeysFor(0.5f, KeyCode.D);
+            float dStrafe = walker.x - sx0;
+            bool dOk = dStrafe > 1.5f && Mathf.Abs(walker.z - sz0) < 0.05f;
+            EnterWalkAt(data.spawn.x, data.spawn.z, 0f);
+            yield return HoldKeysFor(0.5f, KeyCode.A);
+            float aStrafe = sx0 - walker.x;
+            bool aOk = aStrafe > 1.5f && Mathf.Abs(walker.z - sz0) < 0.05f;
+            EnterWalkAt(data.spawn.x, data.spawn.z, 0f);
+            yield return HoldKeysFor(0.5f, KeyCode.LeftArrow);
+            float leftTurn = walker.yaw * Mathf.Rad2Deg;
+            bool leftOk = leftTurn > 30f && Mathf.Abs(walker.x - sx0) < 0.01f && Mathf.Abs(walker.z - sz0) < 0.01f;
+            EnterWalkAt(data.spawn.x, data.spawn.z, 0f);
+            yield return HoldKeysFor(0.5f, KeyCode.RightArrow);
+            float rightTurn = walker.yaw * Mathf.Rad2Deg;
+            bool rightOk = rightTurn < -30f && Mathf.Abs(walker.x - sx0) < 0.01f && Mathf.Abs(walker.z - sz0) < 0.01f;
+            float runRatio = walkDist > 0.01f ? runDist / walkDist : 0f;
+            check("WASD, arrow keys and Shift move the walker",
+                fwdOk && sOk && dOk && aOk && leftOk && rightOk && runRatio > 1.8f && runRatio < 2.2f,
+                "W " + F(walkDist, 2) + " m, S ok " + sOk + ", D " + F(dStrafe, 2) + " m, A " + F(aStrafe, 2) + " m, LeftArrow " + F(leftTurn, 0) + " deg, RightArrow " + F(rightTurn, 0) + " deg, Shift+W " + F(runDist, 2) + " m (" + F(runRatio, 2) + "x)");
+
+            // walk into every room: plan on the collision grid, steer with mouse drag, hold W
+            string[] tour = {
+                "THE PIT", "GALLERY & MECH DISPLAY", "PRACTICE LANE", "WAREHOUSE", "STAFF BARRACKS",
+                "MESS HALL", "MEDBAY", "COMMAND OFFICE", "ARENA DOORS", "STAGING HALL & CRANES",
+                "BAY RING & BELT", "CONSTRUCTION WORK AREA", "ARMORY WORKSHOP & VAULT", "MAINTENANCE WORK AREA",
             };
-            toMedbay = WalkRoute(routeMed);
-            check("playtest walk to medbay", toMedbay && col.RoomNameAt(walker.x, walker.z) == "MEDBAY",
-                "end (" + F(walker.x, 1) + "," + F(walker.z, 1) + ") room " + (col.RoomNameAt(walker.x, walker.z) ?? "none"));
-            if (toMedbay)
+            EnterWalkAt(data.spawn.x, data.spawn.z, data.spawn.yaw);
+            var router = new RingRouter(col);
+            var visited = new HashSet<string>();
+            string startRoom = col.RoomNameAt(walker.x, walker.z);
+            if (!string.IsNullOrEmpty(startRoom)) visited.Add(startRoom);
+            int roomsReached = 0;
+            float tourStart = Time.realtimeSinceStartup;
+            for (int leg = 0; leg < tour.Length; leg++)
             {
-                var routeMess = new[] {
-                    new Vector2(-44.45f, 19.15f), new Vector2(-60.55f, 19.15f), new Vector2(-63f, 32f),
-                };
-                toMess = WalkRoute(routeMess);
-                check("playtest walk to mess hall", toMess && col.RoomNameAt(walker.x, walker.z) == "MESS HALL",
-                    "end (" + F(walker.x, 1) + "," + F(walker.z, 1) + ") room " + (col.RoomNameAt(walker.x, walker.z) ?? "none"));
-                var routeCmd = new[] {
-                    new Vector2(-60.55f, 19.15f), new Vector2(-44.45f, 19.15f), new Vector2(-40.25f, 30.7f), new Vector2(-38.5f, 30f),
-                    new Vector2(-35.35f, 9.35f), new Vector2(-30.1f, 4.45f), new Vector2(-14.35f, 4.45f), new Vector2(-14.35f, 15.3f),
-                    new Vector2(-21f, 19.5f), new Vector2(-20.3f, 31.75f), new Vector2(-17.5f, 35f),
-                };
-                toCommand = WalkRoute(routeCmd);
-                check("playtest walk to command office", toCommand && col.RoomNameAt(walker.x, walker.z) == "COMMAND OFFICE",
-                    "end (" + F(walker.x, 1) + "," + F(walker.z, 1) + ") room " + (col.RoomNameAt(walker.x, walker.z) ?? "none"));
+                string room = tour[leg];
+                Vector2 target;
+                string tdetail;
+                if (!router.RoomTarget(room, out target, out tdetail))
+                {
+                    check("walk into " + room, false, "no room target: " + tdetail);
+                    continue;
+                }
+                var route = new List<Vector2>();
+                if (!router.Plan(walker.x, walker.z, target.x, target.y, route))
+                {
+                    check("walk into " + room, false, "no route from (" + F(walker.x, 1) + "," + F(walker.z, 1) + ") to target (" + F(target.x, 1) + "," + F(target.y, 1) + ")");
+                    continue;
+                }
+                int wp = 0;
+                float legTime = 0f;
+                string legWhy = "";
+                while (wp < route.Count)
+                {
+                    float tx = route[wp].x, tz = route[wp].y;
+                    float dx = tx - walker.x, dz = tz - walker.z;
+                    float dist = Mathf.Sqrt(dx * dx + dz * dz);
+                    if (dist <= 0.30f) { wp++; continue; }
+                    float dtSim = Mathf.Min(0.1f, Time.deltaTime);
+                    if (dtSim <= 0f) dtSim = 0.016f;
+                    // about 0.05 s of game time per frame: small steps, fast wall time
+                    Time.timeScale = Mathf.Clamp(0.05f / Mathf.Max(0.0005f, Time.unscaledDeltaTime), 1f, 8f);
+                    float desired = Mathf.Atan2(-dx, -dz);
+                    float delta = Mathf.DeltaAngle(walker.yaw * Mathf.Rad2Deg, desired * Mathf.Rad2Deg) * Mathf.Deg2Rad;
+                    if (Mathf.Abs(delta) > 0.02f)
+                    {
+                        // turn in place with a mouse drag (no walking while turning)
+                        sKeyHeld.Clear();
+                        if (!dragging) yield return ScriptDragStart();
+                        float rad = Mathf.Clamp(delta, -0.288f, 0.288f);   // at most 90 px of drag per frame
+                        float dxPix = -rad / 0.0032f;
+                        Vector3 nextMouse = sMouse + new Vector3(dxPix, 0f, 0f);
+                        if (nextMouse.x < 8f || nextMouse.x > Screen.width - 8f)
+                        {
+                            // lift the drag, move the mouse back, then press again
+                            sMouseUp = true;
+                            yield return null;
+                            sMouse = DragSpot();
+                            yield return null;
+                            sMouseDown = true;
+                            yield return null;
+                        }
+                        else
+                        {
+                            sMouse = nextMouse;
+                            yield return null;
+                        }
+                    }
+                    else
+                    {
+                        sKeyHeld.Clear();
+                        sKeyHeld.Add(KeyCode.W);
+                        if (8f * dtSim <= 0.42f) sKeyHeld.Add(KeyCode.LeftShift);
+                        yield return null;
+                    }
+                    string rm = col.RoomNameAt(walker.x, walker.z);
+                    if (!string.IsNullOrEmpty(rm)) visited.Add(rm);
+                    legTime += Mathf.Min(0.1f, Time.deltaTime);
+                    if (legTime > 150f)
+                    {
+                        legWhy = "timeout at (" + F(walker.x, 1) + "," + F(walker.z, 1) + ") waypoint " + wp + "/" + route.Count;
+                        break;
+                    }
+                }
+                sKeyHeld.Clear();
+                string endRoom = col.RoomNameAt(walker.x, walker.z);
+                if (!string.IsNullOrEmpty(endRoom)) visited.Add(endRoom);
+                bool legOk = wp >= route.Count && endRoom == room;
+                if (legOk) roomsReached++;
+                if (!legOk && legWhy.Length == 0)
+                    legWhy = "stopped in " + (endRoom ?? "corridor") + " at (" + F(walker.x, 1) + "," + F(walker.z, 1) + ") waypoint " + wp + "/" + route.Count;
+                check("walk into " + room, legOk,
+                    legOk ? "reached (" + F(walker.x, 1) + "," + F(walker.z, 1) + ") floor " + F(walker.y, 2) + " m in " + F(legTime, 1) + " s, " + route.Count + " waypoints"
+                          : legWhy);
             }
+            sKeyHeld.Clear();
+            dragging = false;
+            Time.timeScale = 1f;
+            float tourWall = Time.realtimeSinceStartup - tourStart;
+            var missingRooms = new List<string>();
+            if (data.rooms != null)
+                foreach (var r in data.rooms) if (!visited.Contains(r.name)) missingRooms.Add(r.name);
+            int totalRooms = data.rooms != null ? data.rooms.Length : 0;
+            check("walked into all " + totalRooms + " rooms", missingRooms.Count == 0 && roomsReached == tour.Length && visited.Count == totalRooms,
+                "visited " + visited.Count + " of " + totalRooms + " rooms, " + roomsReached + "/" + tour.Length + " legs reached in " + F(tourWall, 1) + " s (router " + router.Cells + " cells, planning radius " + F(router.PlanRadius, 2) + " m)" +
+                (missingRooms.Count > 0 ? ", missing: " + string.Join(", ", missingRooms.ToArray()) : ""));
 
             // entrance stairs and wall / glass stops with fresh walkers
             {
@@ -648,18 +857,63 @@ namespace Ironhold
 
             // walk-cycle / renderer check
             yield return new WaitForEndOfFrame();
-            check("playtest camera at walker", mode == Mode.Walk && cam.transform.position.y > 1.5f,
-                "cam y " + F(cam.transform.position.y, 2) + ", mode " + mode);
+            check("playtest camera at walker", mode == Mode.Walk && cam.transform.position.y > 1.5f && Mathf.Abs(cam.transform.position.x + walker.x) < 0.05f && Mathf.Abs(cam.transform.position.z - walker.z) < 0.05f,
+                "cam (" + F(cam.transform.position.x, 2) + "," + F(cam.transform.position.z, 2) + ") walker (" + F(walker.x, 2) + "," + F(walker.z, 2) + "), mode " + mode);
 
+            scripted = false;
+            Time.timeScale = 1f;
+            sKeyHeld.Clear();
+            sKeyDown.Clear();
             Debug.Log("RING_PLAYTEST_RESULT " + (failed == 0 ? "PASS" : "FAIL") + " passed=" + passed + " failed=" + failed);
             Application.Quit(failed == 0 ? 0 : 1);
         }
 
-        bool WalkRoute(Vector2[] waypoints)
+        // Test helpers: scripted keys, drag start, key hold and camera preset check.
+        IEnumerator ScriptTap(KeyCode k)
         {
-            bool ok = WalkWalker(walker, waypoints);
-            ApplyWalkPose(cam, col, walker.x, walker.z, walker.yaw, walker.pitch);
-            return ok;
+            sKeyDown.Add(k);
+            yield return null;
+        }
+
+        // Point just below the HUD panel: a left click there starts a drag and not a label or button.
+        Vector3 DragSpot()
+        {
+            return new Vector3(Screen.width * 0.5f, Mathf.Max(8f, Screen.height - hudRect.height - 12f), 0f);
+        }
+
+        IEnumerator ScriptDragStart()
+        {
+            sMouse = DragSpot();
+            yield return null;   // Update records lastMouse at this point
+            sMouseDown = true;
+            yield return null;   // Update starts dragging with zero mouse delta
+        }
+
+        float keyElapsed;
+        IEnumerator HoldKeysFor(float seconds, params KeyCode[] keys)
+        {
+            sKeyHeld.Clear();
+            foreach (var k in keys) sKeyHeld.Add(k);
+            keyElapsed = 0f;
+            int guard = 0;
+            while (keyElapsed < seconds && guard++ < 100000)
+            {
+                yield return null;
+                keyElapsed += Mathf.Min(0.1f, Time.deltaTime);
+            }
+            sKeyHeld.Clear();
+            yield return null;
+        }
+
+        bool PresetApplied(CamJson def)
+        {
+            Vector3 p = U(def.pos[0], def.pos[1], def.pos[2]);
+            Vector3 l = U(def.look[0], def.look[1], def.look[2]);
+            Vector3 up = def.up != null && def.up.Length == 3 ? U(def.up[0], def.up[1], def.up[2]) : Vector3.up;
+            float posErr = Vector3.Distance(cam.transform.position, p);
+            float rotErr = Quaternion.Angle(cam.transform.rotation, Quaternion.LookRotation((l - p).normalized, up));
+            bool sizeOk = def.ortho ? Mathf.Abs(cam.orthographicSize - def.halfH) < 0.01f : Mathf.Abs(cam.fieldOfView - def.fov) < 0.01f;
+            return posErr < 0.01f && rotErr < 0.1f && cam.orthographic == def.ortho && sizeOk;
         }
 
         bool WalkWalker(RingWalker w, Vector2[] waypoints)
@@ -832,6 +1086,14 @@ namespace Ironhold
             return false;
         }
 
+        // Input helpers: real UnityEngine.Input, or scripted values set by RunPlaytest.
+        bool KeyDown(KeyCode k) { return scripted ? sKeyDown.Contains(k) : Input.GetKeyDown(k); }
+        bool KeyHeld(KeyCode k) { return scripted ? sKeyHeld.Contains(k) : Input.GetKey(k); }
+        Vector3 MousePos() { return scripted ? sMouse : Input.mousePosition; }
+        bool MouseDown() { return scripted ? sMouseDown : Input.GetMouseButtonDown(0); }
+        bool MouseUp() { return scripted ? sMouseUp : Input.GetMouseButtonUp(0); }
+        float ScrollY() { return scripted ? sScroll : Input.mouseScrollDelta.y; }
+
         void Update()
         {
             if (data == null) return;
@@ -839,27 +1101,27 @@ namespace Ironhold
             if (dt > 0f) fpsSmoothed = Mathf.Lerp(fpsSmoothed, 1f / dt, 0.05f);
             if (labelGuiX.Length != labels.Count) { labelGuiX = new float[labels.Count]; labelGuiY = new float[labels.Count]; }
 
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (KeyDown(KeyCode.Escape))
             {
                 if (selectedLabel >= 0) CloseCard();
                 else if (mode != Mode.Cam) ExitToCam();
             }
-            if (Input.GetKeyDown(KeyCode.LeftBracket)) CycleCam(-1);
-            if (Input.GetKeyDown(KeyCode.RightBracket)) CycleCam(1);
-            if (Input.GetKeyDown(KeyCode.O))
+            if (KeyDown(KeyCode.LeftBracket)) CycleCam(-1);
+            if (KeyDown(KeyCode.RightBracket)) CycleCam(1);
+            if (KeyDown(KeyCode.O))
             {
                 if (mode == Mode.Orbit) ExitToCam(); else EnterOrbit();
             }
-            if (Input.GetKeyDown(KeyCode.W) && mode != Mode.Walk) EnterWalk();
-            if (Input.GetKeyDown(KeyCode.L)) ToggleLabels();
-            if (Input.GetKeyDown(KeyCode.T)) ToggleTextures();
-            if (Input.GetKeyDown(KeyCode.Q)) CycleQuality();
+            if (KeyDown(KeyCode.W) && mode != Mode.Walk) EnterWalk();
+            if (KeyDown(KeyCode.L)) ToggleLabels();
+            if (KeyDown(KeyCode.T)) ToggleTextures();
+            if (KeyDown(KeyCode.Q)) CycleQuality();
 
             // label projection + click / drag handling
             UpdateLabelScreenRects();
-            Vector3 mouse = Input.mousePosition;
+            Vector3 mouse = MousePos();
             bool overHud = IsOverHud(mouse);
-            if (Input.GetMouseButtonDown(0) && !overHud)
+            if (MouseDown() && !overHud)
             {
                 int hitIdx;
                 if (LabelHit(mouse, out hitIdx))
@@ -872,7 +1134,7 @@ namespace Ironhold
                     if (selectedLabel >= 0) CloseCard();
                 }
             }
-            if (Input.GetMouseButtonUp(0)) dragging = false;
+            if (MouseUp()) dragging = false;
             Vector3 delta = mouse - lastMouse;
             lastMouse = mouse;
 
@@ -890,7 +1152,7 @@ namespace Ironhold
             }
             if (mode == Mode.Orbit)
             {
-                float scroll = Input.mouseScrollDelta.y;
+                float scroll = ScrollY();
                 if (Mathf.Abs(scroll) > 1e-4f)
                     orbitDist = Mathf.Clamp(orbitDist * Mathf.Exp(scroll * 0.12f), 2f, 300f);
                 UpdateOrbitCamera();
@@ -899,15 +1161,23 @@ namespace Ironhold
             if (mode == Mode.Walk)
             {
                 float f = 0f, s = 0f, turn = 0f;
-                if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) f += 1f;
-                if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) f -= 1f;
-                if (Input.GetKey(KeyCode.D)) s += 1f;
-                if (Input.GetKey(KeyCode.A)) s -= 1f;
-                if (Input.GetKey(KeyCode.LeftArrow)) turn += 1f;
-                if (Input.GetKey(KeyCode.RightArrow)) turn -= 1f;
-                bool run = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+                if (KeyHeld(KeyCode.W) || KeyHeld(KeyCode.UpArrow)) f += 1f;
+                if (KeyHeld(KeyCode.S) || KeyHeld(KeyCode.DownArrow)) f -= 1f;
+                if (KeyHeld(KeyCode.D)) s += 1f;
+                if (KeyHeld(KeyCode.A)) s -= 1f;
+                if (KeyHeld(KeyCode.LeftArrow)) turn += 1f;
+                if (KeyHeld(KeyCode.RightArrow)) turn -= 1f;
+                bool run = KeyHeld(KeyCode.LeftShift) || KeyHeld(KeyCode.RightShift);
                 walker.Step(dt, f, s, turn, run);
                 ApplyWalkPose(cam, col, walker.x, walker.z, walker.yaw, walker.pitch);
+            }
+
+            if (scripted)
+            {
+                sKeyDown.Clear();
+                sMouseDown = false;
+                sMouseUp = false;
+                sScroll = 0f;
             }
         }
 

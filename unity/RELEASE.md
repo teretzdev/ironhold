@@ -63,15 +63,31 @@ intensity scale (web intensity / 120). Pixel light count is 8.
 
 - `-ringplaytest` runs the in-player test and logs `RING_PLAYTEST PASS ...` lines
   and `RING_PLAYTEST_RESULT PASS passed=N failed=0`; exit code 1 on a failure.
-  Checks (31): data + labels loaded (51), 28 fill lamps, sun light, world
-  material `_MapsOn`, camera next / prev, label projection in overview, labels
-  off / on, MEDBAY label card open / close and its projected rect, quality
-  high / medium / low and back, texture toggle, orbit enter / exit, walk start
-  at spawn, look, walk from spawn through the door-10 lane to MEDBAY, MESS HALL
-  and COMMAND OFFICE, stair floor -0.55 m and bottom stop z = 29.97, pit east
-  wall stop x = 19.33, gallery glass stop z = -3.17, arena blast panels parked
-  (centres at x = 25 and x = 70 blocked, door-2 and door-4 fit 7 mechs each),
-  camera follows the walker.
+  The test sets `scripted = true` and feeds key and mouse values into the same
+  `Update` handlers a player uses (key down / held, left mouse down / up / drag,
+  scroll wheel). Checks (51): data + labels loaded (51), 28 fill lamps, sun
+  light, world material `_MapsOn`; `]` / `[` camera next / prev and a full
+  forward and backward cycle over all 17 camera presets (position, rotation,
+  field of view / ortho size); label projection in overview; `L` key labels off
+  / on; MEDBAY label card open / close and its projected rect; quality high /
+  medium / low and back; texture toggle; `O` key orbit; orbit mouse drag, wheel
+  zoom and `Esc` back to the preset camera; `W` key walk at spawn with eye at
+  1.70 m; walk mouse look drag (yaw -0.32 rad, pitch +0.128 rad, camera
+  rotation matches); mouse move without the button held does not turn; pitch
+  clamp at 1.45 rad; WASD, arrow turn keys and Shift run (2.00x walk) through
+  Update; walk into every one of the 14 rooms (one check per room plus a
+  summary) with a grid A* route (0.40 m cells, 0.83 m planning radius) steered
+  by mouse drag and held `W` (Shift run when the step is small enough); stair
+  floor -0.55 m and bottom stop z = 29.97; pit east wall stop x = 19.33; gallery
+  glass stop z = -3.17; arena blast panels parked (centres at x = 25 and x = 70
+  blocked, door-2 and door-4 fit 7 mechs each); camera follows the walker.
+  Room tour order: THE PIT, GALLERY & MECH DISPLAY, PRACTICE LANE, WAREHOUSE,
+  STAFF BARRACKS, MESS HALL, MEDBAY, COMMAND OFFICE, ARENA DOORS, STAGING HALL &
+  CRANES, BAY RING & BELT, CONSTRUCTION WORK AREA, ARMORY WORKSHOP & VAULT,
+  MAINTENANCE WORK AREA. The tour runs at a raised `Time.timeScale` (about
+  0.05 s of game time per frame; measured 31.8 s wall time in this session) so
+  each movement step stays small (0.4 m or less). `-ringplaytest` took 38 s
+  total.
 - `-ringprofile [frames]` logs frame time for two views: `overview` preset and
   `walk-ring` at (2.5, -47.5) yaw 90°. It turns vsync off. It needs a window
   with a GPU; run it from a normal desktop session.
@@ -96,8 +112,8 @@ window measurement.
 
 - `RingVerifier.RunChecks`: **55 passed, 0 failed, 0 gaps** (exits 1 on any
   failed or gap check).
-- Built player: 115,599,594 bytes, 0 errors.
-- Play test: 31 passed, 0 failed.
+- Built player: 115,616,490 bytes, 0 errors.
+- Play test: 51 passed, 0 failed (38 s, room tour 31.8 s wall time).
 - Web stills rebuild from `build-ring3d.mjs` (17 PNGs in
   `worldsmith/mecha-depot/3d-ring/renders/`).
 
@@ -147,6 +163,10 @@ its turning circle (2 x max radius) fits `clearWidth` and its height fits
   saved a blank frame. The label data, selection, camera jump, projection rects
   and card open/close are checked by the play test. On a normal desktop, run
   `IronholdRing.exe -ringuishot shot.png -ringlabel MEDBAY`.
+- Physical mouse and keyboard events were not tested in this headless
+  batch-mode session. Mouse look, camera keys, movement keys and the room tour
+  feed scripted values into the same `Update` handlers that `UnityEngine.Input`
+  uses; real OS input is not covered.
 - The profile numbers above are from a 640x480 hidden window, not 1600x900.
 - Unity lighting is matched to the web lighting settings (3 directional tones,
   zone + fill lamps, map scale), not physically measured against the web
