@@ -90,6 +90,10 @@ npm run ring:build      # textures, atlases, GLB, ring-collision.json
 npm run ring:validate   # Khronos glTF validator on the GLB
 npm run ring:render     # 16 stills into renders/ (starts serve.mjs itself)
 npm run ring:all        # build + validate + render
+
+Full rebuild and check chain (GLB + collision, 17 stills, Unity assets, Unity scene, RingVerifier, Windows player, play test):
+
+    node rebuild-ring.mjs   # from the repo root; options: --skip-renders, --skip-player, --profile, --release
 npm run serve           # then open http://127.0.0.1:4180/ring-3d.html
 ```
 
