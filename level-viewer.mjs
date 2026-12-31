@@ -539,8 +539,20 @@ export function startLevelViewer(cfg) {
         });
       }
     }
+    const clearById = new Map(((data && data.doorClearance && data.doorClearance.doors) || []).map((x) => [x.id, x]));
     for (const d of cfg.doors || []) {
-      const rows = [['Connects', `${d.from} ↔ ${d.to}`], ['Clear width', `${fmt(d.width, 1)} m`], ['Header height', `${fmt(d.headerY, 1)} m`], ['Kind', d.kind || 'door']];
+      const dc = clearById.get(d.id);
+      const rows = [];
+      if (dc && dc.passage === false) {
+        rows.push(['Passage', 'none (panel only)'], ['State', dc.state], ['Panel', `y ${fmt(dc.panelY[0], 1)}..${fmt(dc.panelY[1], 2)} m`], ['Kind', d.kind || 'door']);
+      } else {
+        rows.push(['Connects', `${d.from} ↔ ${d.to}`]);
+        rows.push(['Clear width', `${fmt(dc ? dc.clearWidth : d.width, 2)} m`]);
+        rows.push(['Headroom', `${fmt(dc ? dc.clearHeight : d.headerY, 1)} m`]);
+        rows.push(['State', dc ? dc.state : 'open']);
+        if (dc && dc.mechsPass) rows.push(['Mech pass', `${dc.mechsPass.length} of ${((data && data.mechs) || []).length} mechs`]);
+        rows.push(['Kind', d.kind || 'door']);
+      }
       if (d.note) rows.push(['Note', d.note]);
       labelDefs.push({
         kind: 'door', id: d.id, title: d.name, short: d.short || d.name, sub: d.kind || 'Door',

@@ -69,8 +69,9 @@ intensity scale (web intensity / 120). Pixel light count is 8.
   high / medium / low and back, texture toggle, orbit enter / exit, walk start
   at spawn, look, walk from spawn through the door-10 lane to MEDBAY, MESS HALL
   and COMMAND OFFICE, stair floor -0.55 m and bottom stop z = 29.97, pit east
-  wall stop x = 19.33, gallery glass stop z = -3.17, arena blast floor passage
-  open at x = 25 and x = 70, camera follows the walker.
+  wall stop x = 19.33, gallery glass stop z = -3.17, arena blast panels parked
+  (centres at x = 25 and x = 70 blocked, door-2 and door-4 fit 7 mechs each),
+  camera follows the walker.
 - `-ringprofile [frames]` logs frame time for two views: `overview` preset and
   `walk-ring` at (2.5, -47.5) yaw 90°. It turns vsync off. It needs a window
   with a GPU; run it from a normal desktop session.
@@ -78,33 +79,35 @@ intensity scale (web intensity / 120). Pixel light count is 8.
   saves the full window with `ScreenCapture` after real-time waits. It needs a
   visible desktop window; in a headless session it saves a blank frame.
 
-Last profile run (2026-12-30, Intel UHD Graphics 630, high quality, 240 frames
+Last profile run (2026-12-31, Intel UHD Graphics 630, high quality, 240 frames
 per view, 640x480 hidden window in this session):
 
 | View | avg | p95 | max | fps |
 | --- | --- | --- | --- | --- |
-| overview | 0.31 ms | 0.35 ms | 0.46 ms | 3190 |
-| walk-ring | 0.31 ms | 0.34 ms | 0.47 ms | 3221 |
+| overview | 0.31 ms | 0.35 ms | 0.45 ms | 3217 |
+| walk-ring | 0.31 ms | 0.35 ms | 0.41 ms | 3188 |
 
 The session had no visible desktop window, so the window could not be set to
 1600x900 and the numbers are main-thread frame times at 640x480 without a
 present wait. Run `-ringprofile` from a normal desktop for a true 1600x900
 window measurement.
 
-## Verification results (2026-12-30)
+## Verification results (2026-12-31)
 
-- `RingVerifier.RunChecks`: **53 passed, 0 failed, 0 gaps** (exits 1 on any
+- `RingVerifier.RunChecks`: **55 passed, 0 failed, 0 gaps** (exits 1 on any
   failed or gap check).
-- Built player: 115,597,598 bytes, 0 errors.
+- Built player: 115,599,594 bytes, 0 errors.
 - Play test: 31 passed, 0 failed.
 - Web stills rebuild from `build-ring3d.mjs` (17 PNGs in
   `worldsmith/mecha-depot/3d-ring/renders/`).
 
 ## Doors, blast doors and mech pass
 
-`ring-collision.json` now exports `doorClearance`: 19 links (15 doors, 2 halls,
-2 blast doors), measured as the widest free span across the link for the 0.76 m
-mech collision band. Mech width is the full turning circle (2 x max radius).
+`ring-collision.json` exports `doorClearance`: 19 entries (15 doors, 2 halls,
+2 blast panels). Clear width is the widest free span across the link from the
+0.45 m step band to the 5.3 m door header (`clearHeight`). A mech passes when
+its turning circle (2 x max radius) fits `clearWidth` and its height fits
+`clearHeight`.
 
 | Link | Clear width | Walking | Mechs that fit (of 18) |
 | --- | --- | --- | --- |
@@ -114,7 +117,7 @@ mech collision band. Mech width is the full turning circle (2 x max radius).
 | door-9 | 4.90 m | yes | 7 |
 | hall-1, door-11, door-12, door-13, door-15 | 4.98 m | yes | 8 (adds phantom) |
 | door-8 (construction / armory) | 3.38 m | yes | 1 (stripped only) |
-| blast-west, blast-east | 4.60 m | yes | 0 (raised panel) |
+| blast-west, blast-east | no passage (`passage: false`) | no | 0 (parked panel) |
 | hall-2 | 0 m | split at x = -80 | 0 (hall segment blocked) |
 
 - The 7 mechs that fit the 4.5 m doors are IRONHOLD CHAMPION (4.28 m),
@@ -126,9 +129,12 @@ mech collision band. Mech width is the full turning circle (2 x max radius).
   6.2, IRONCLAD GALLERY 5.06, PROJECT CHIMERA 7.12, HAMMERMILL 6.08, TRAINING
   FRAME 6.56, SPECTER GALLERY 5.78) pass no door.
 - door-8 is the narrowest at 3.38 m; only stripped (2.52 m) passes.
-- Blast doors: both are raised red panels that hang at y 3.5..5.32 over the
-  doorway; the floor passage is open for the walker. No mech (height 3.78..4.96 m)
-  fits under the raised panel; mechs reach the arena through door-2 and door-4.
+- Arena blast doors: settled as open. Both red blast panels (y 3.5..5.32) are
+  parked on the arena wall north of each arena doorway (z -4.9..-0.3), clear of
+  the openings. They are not passages and their centres (25, 0) and (70, 0) are
+  solid wall. The arena doorways are door-2 (west, 4.88 m) and door-4 (east,
+  4.88 m); each fits 7 mechs. Before this change the panels hung across part of
+  those openings at y 3.5..5.32 and blocked tall mechs.
 - Known level finding (not changed in geometry): `hall-2` is split at x = -80 by
   the door-9 tunnel side wall (`min [-80, 0, 10]`, `max [-79.55, 5.3, 20]`).
   The west part (staff barracks side) is reached through door-9 from the

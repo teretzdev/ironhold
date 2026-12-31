@@ -193,25 +193,40 @@ namespace Ironhold
                         anchor = new Vector3(door.center[0], door.headerY + 0.45f, door.center[1]),
                         center = door.center,
                     };
-                    d.rowKeys.Add("Connects"); d.rowVals.Add((door.from ?? "?") + " / " + (door.to ?? "?"));
-                    float cw = door.width, hdr = door.headerY;
-                    string state = "open";
-                    string mechPass = "";
+                    float cw = door.width, hdr = door.headerY, ch = door.headerY;
+                    string state = "open", mechPass = "", note = door.note ?? "", doorway = "";
+                    bool passage = true;
                     if (data.doorClearance != null && data.doorClearance.doors != null)
                     {
                         foreach (var dc in data.doorClearance.doors)
                         {
                             if (dc.id != door.id) continue;
-                            cw = dc.clearWidth; hdr = dc.headerY; state = dc.state;
+                            cw = dc.clearWidth; hdr = dc.headerY; ch = dc.clearHeight > 0f ? dc.clearHeight : dc.headerY;
+                            state = dc.state;
+                            passage = dc.passage || dc.kind != "blast door";
+                            if (!string.IsNullOrEmpty(dc.note)) note = dc.note;
+                            if (door.id == "blast-west") doorway = "door-2";
+                            else if (door.id == "blast-east") doorway = "door-4";
                             mechPass = dc.mechsPass != null ? dc.mechsPass.Length + " of " + (data.mechs != null ? data.mechs.Length : 0) + " mechs fit" : "";
                             break;
                         }
                     }
-                    d.rowKeys.Add("Clear width"); d.rowVals.Add(F(cw, 2) + " m");
-                    d.rowKeys.Add("Header"); d.rowVals.Add(F(hdr) + " m");
-                    d.rowKeys.Add("State"); d.rowVals.Add(state);
-                    if (!string.IsNullOrEmpty(mechPass)) { d.rowKeys.Add("Mech pass"); d.rowVals.Add(mechPass); }
-                    if (!string.IsNullOrEmpty(door.note)) { d.rowKeys.Add("Note"); d.rowVals.Add(door.note); }
+                    if (passage)
+                    {
+                        d.rowKeys.Add("Connects"); d.rowVals.Add((door.from ?? "?") + " / " + (door.to ?? "?"));
+                        d.rowKeys.Add("Clear width"); d.rowVals.Add(F(cw, 2) + " m");
+                        d.rowKeys.Add("Headroom"); d.rowVals.Add(F(ch, 2) + " m");
+                        d.rowKeys.Add("State"); d.rowVals.Add(state);
+                        if (!string.IsNullOrEmpty(mechPass)) { d.rowKeys.Add("Mech pass"); d.rowVals.Add(mechPass); }
+                    }
+                    else
+                    {
+                        d.rowKeys.Add("Passage"); d.rowVals.Add("none (panel only)");
+                        d.rowKeys.Add("State"); d.rowVals.Add(state);
+                        d.rowKeys.Add("Panel"); d.rowVals.Add("y 3.5..5.32 m");
+                        d.rowKeys.Add("Arena doorway"); d.rowVals.Add(doorway);
+                    }
+                    if (!string.IsNullOrEmpty(note)) { d.rowKeys.Add("Note"); d.rowVals.Add(note); }
                     labels.Add(d);
                 }
             }
@@ -607,8 +622,29 @@ namespace Ironhold
                 check("playtest glass stop", gStart && w3.z < -2.9f && w3.z > -3.5f && !col.CanStand(w3.x, w3.z - 0.05f), "stopped at z=" + F(w3.z, 2));
             }
 
-            // blast doors: raised panels, floor passage open
-            check("playtest blast doors open", col.CanStand(25f, 2.5f) && col.CanStand(70f, 2.5f), "floor passage at x=25 and x=70");
+            // arena blast panels are parked open on the wall, not passages; the arena doorways are door-2 and door-4
+            {
+                bool centresBlocked = !col.CanStand(25f, 0f) && !col.CanStand(70f, 0f);
+                bool parked = data.doorClearance != null && data.doorClearance.doors != null;
+                int d2 = -1, d4 = -1;
+                if (parked)
+                {
+                    int blastCount = 0;
+                    foreach (var dc in data.doorClearance.doors)
+                    {
+                        if (dc.kind == "blast door")
+                        {
+                            blastCount++;
+                            if (dc.passage || dc.walkerFits || dc.clearWidth != 0f || (dc.mechsPass != null && dc.mechsPass.Length != 0)) parked = false;
+                        }
+                        if (dc.id == "door-2") d2 = dc.mechsPass != null ? dc.mechsPass.Length : -1;
+                        if (dc.id == "door-4") d4 = dc.mechsPass != null ? dc.mechsPass.Length : -1;
+                    }
+                    if (blastCount != 2) parked = false;
+                }
+                check("arena blast panels parked, mechs use door 2 / door 4", centresBlocked && parked && d2 == 7 && d4 == 7,
+                    "panel centres blocked, door-2 fits " + d2 + " mechs, door-4 fits " + d4);
+            }
 
             // walk-cycle / renderer check
             yield return new WaitForEndOfFrame();
@@ -966,7 +1002,9 @@ namespace Ironhold
             if (selectedLabel >= 0 && selectedLabel < labels.Count)
             {
                 var def = labels[selectedLabel];
-                float cw = 340f, ch = Mathf.Min(520f, 96f + def.rowKeys.Count * 19f);
+                float rowsH = 0f;
+                for (int i = 0; i < def.rowKeys.Count; i++) rowsH += def.rowVals[i].Length > 30 ? 36f : 19f;
+                float cw = 340f, ch = Mathf.Min(560f, 84f + rowsH);
                 var card = new Rect(Screen.width / scale - cw - 14f, 100f, cw, ch);
                 cardRectPx = new Rect(card.x * scale, card.y * scale, card.width * scale, card.height * scale);
                 GUI.Box(card, GUIContent.none);
@@ -985,9 +1023,10 @@ namespace Ironhold
                 float y = card.y + 66f;
                 for (int i = 0; i < def.rowKeys.Count; i++)
                 {
+                    float rh = def.rowVals[i].Length > 30 ? 36f : 19f;
                     GUI.Label(new Rect(card.x + 10, y, 104, 16), def.rowKeys[i], sst);
-                    GUI.Label(new Rect(card.x + 114, y, card.width - 124, 30), def.rowVals[i], rst);
-                    y += 19f;
+                    GUI.Label(new Rect(card.x + 114, y, card.width - 124, rh + 14f), def.rowVals[i], rst);
+                    y += rh;
                 }
                 if (GUI.Button(new Rect(card.x + card.width - 28, card.y + 6, 20, 20), "X")) CloseCard();
             }

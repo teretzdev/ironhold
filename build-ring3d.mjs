@@ -1016,10 +1016,14 @@ function buildArenaDoors() {
   for (const sx of [-1, 1]) {
     const x = sx < 0 ? r.x0 : r.x1;
     const fx = sx < 0 ? x - 0.3 : x - 0.02;
-    B('door_red').box(fx, 3.5, cz - 2.3, fx + 0.24, 5.32, cz + 2.3);
-    B('hazard').box(fx - 0.02, 3.5, cz - 2.3, fx + 0.26, 4.02, cz - 1.95);
-    B('hazard').box(fx - 0.02, 3.5, cz + 1.95, fx + 0.26, 4.02, cz + 2.3);
-    B('hazard').box(fx - 0.02, 4.8, cz - 2.3, fx + 0.26, 5.05, cz + 2.3);
+    // Red blast panel parked open on the arena wall north of the doorway (z -4.9..-0.3).
+    // The arena doorways are door-2 (west) and door-4 (east) at z 0..5; the panel must
+    // stay clear of them so tall mechs can pass under the 5.3 m header.
+    const pz = cz - 2.6;
+    B('door_red').box(fx, 3.5, pz - 2.3, fx + 0.24, 5.32, pz + 2.3);
+    B('hazard').box(fx - 0.02, 3.5, pz - 2.3, fx + 0.26, 4.02, pz - 1.95);
+    B('hazard').box(fx - 0.02, 3.5, pz + 1.95, fx + 0.26, 4.02, pz + 2.3);
+    B('hazard').box(fx - 0.02, 4.8, pz - 2.3, fx + 0.26, 5.05, pz + 2.3);
     for (const sz of [-1, 1]) obox(B('lamp'), x, 5.0, cz + sz * 3.0, 0.3, 0.22, 0.3);
   }
   for (let k = 0; k < 5; k++) {
@@ -1490,9 +1494,9 @@ function computeTangents(m, verts, idx) {
 }
 
 // ---------------------------------------------------- collision export (pass 4) ---
-// hit test for the door clearance pass (walking band, horizontal only)
-function hitsBand(x, z, radius) {
-  const yLo = BAND_Y0, yHi = BAND_Y1, r2q = radius * radius;
+// hit test for the door clearance pass (horizontal only, between yLo and yHi)
+function hitsBand(x, z, radius, yLo = BAND_Y0, yHi = BAND_Y1) {
+  const r2q = radius * radius;
   for (const b of COL.boxes) {
     if (b.max[1] <= yLo || b.min[1] >= yHi) continue;
     if (x < b.min[0] - radius || x > b.max[0] + radius || z < b.min[2] - radius || z > b.max[2] + radius) continue;
@@ -1531,18 +1535,20 @@ function hitsBand(x, z, radius) {
   return false;
 }
 // widest free gap across the passage cross-section between lo and hi on the cross axis
-function freeGap(px, pz, cross, lo, hi, radius) {
+function freeGap(px, pz, cross, lo, hi, radius, yLo = BAND_Y0, yHi = BAND_Y1) {
   let best = 0, run = 0;
   for (let t = lo; t <= hi + 1e-9; t += 0.02) {
     const x = cross === 'x' ? px + t : px, z = cross === 'z' ? pz + t : pz;
-    if (hitsBand(x, z, radius)) run = 0;
+    if (hitsBand(x, z, radius, yLo, yHi)) run = 0;
     else { run += 0.02; if (run > best) best = run; }
   }
   return best;
 }
-// Clear width of each door / hall from the collision shapes, and the mechs that fit.
-// The blast door panels in buildArenaDoors are raised: they hang at y 3.5..5.32 over
-// the arena doorways, so the floor passage under them is open.
+// Clear width of each door / hall from the collision shapes between the 0.45 m step band
+// and the 5.3 m door header, and the mechs that fit (turning-circle width and height).
+// The walkable room links are the map doors and halls. The red arena blast panels in
+// buildArenaDoors are parked open on the arena walls beside door-2 / door-4 and are not
+// passages.
 function doorClearance(DOOR_HEADER_Y) {
   const walkerWidth = 0.76; // 2 x player radius 0.38 m
   const mechs = COL.mechs.map((m) => ({ key: m.key, height: m.height, width: r2(2 * m.radius) }));
@@ -1559,29 +1565,30 @@ function doorClearance(DOOR_HEADER_Y) {
     let clear = Infinity;
     for (let o = -0.3 * len; o <= 0.3 * len + 1e-6; o += 0.5) {
       const px = axis === 'x' ? cx + o : cx, pz = axis === 'x' ? cz : cz + o;
-      clear = Math.min(clear, freeGap(px, pz, cross, c0 - (cross === 'x' ? px : pz), c1 - (cross === 'x' ? px : pz), 0.01));
+      clear = Math.min(clear, freeGap(px, pz, cross, c0 - (cross === 'x' ? px : pz), c1 - (cross === 'x' ? px : pz), 0.01, BAND_Y0, DOOR_HEADER_Y));
     }
     clear = r2(clear);
     doors.push({
       id: c.id, kind: c.kind === 'hall' ? 'hall' : 'door', type: c.kind === 'hall' ? 'hall' : (c.type || 'open'),
-      state: 'open', center: [r2(cx), r2(cz)], axis, headerY: DOOR_HEADER_Y, clearWidth: clear,
+      state: 'open', passage: true, center: [r2(cx), r2(cz)], axis, headerY: DOOR_HEADER_Y,
+      clearHeight: DOOR_HEADER_Y, clearWidth: clear,
       walkerFits: clear >= walkerWidth, mechsPass: passFor(clear, DOOR_HEADER_Y),
     });
   }
   const ar = ROOM[3];
-  for (const [id, side] of [['blast-west', ar.x0], ['blast-east', ar.x1]]) {
+  for (const [id, side, doorway] of [['blast-west', ar.x0, 'door-2'], ['blast-east', ar.x1, 'door-4']]) {
     doors.push({
-      id, kind: 'blast door', state: 'raised', center: [r2(side), 0], axis: 'x',
-      headerY: 5.3, clearWidth: 4.6, panelY: [3.5, 5.32],
-      floorPassageOpen: !hitsBand(side, 2.5, 0.0) && !hitsBand(side, 4.0, 0.0),
-      walkerFits: true, mechsPass: [],
-      note: 'Red arena blast panel is raised (hangs at y 3.5..5.32 over the doorway); the floor passage through the wall is open. Tall mechs must pass the clear span beside the panel.',
+      id, kind: 'blast door', type: 'panel', state: 'parked open', passage: false,
+      center: [r2(side), 0], axis: 'x', headerY: DOOR_HEADER_Y, clearWidth: 0, clearHeight: 0,
+      panelY: [3.5, 5.32], wallX: r2(side),
+      floorPassageOpen: false, walkerFits: false, mechsPass: [],
+      note: 'Red blast panel parked open on the arena wall beside ' + doorway + ' (y 3.5..5.32); it is not a passage. The arena doorway is ' + doorway + '.',
     });
   }
   const realDoors = doors.filter((d) => d.kind === 'door');
   const narrowest = Math.min(...realDoors.map((d) => d.clearWidth));
   return {
-    note: 'Clear width is the free span across the passage measured from the collision shapes in the walking band every 0.5 m over the middle 60% of each link; mechsPass lists mechs whose turning-circle width (2 x radius) fits that span and whose height fits the 5.3 m header.',
+    note: 'Clear width is the free span across the passage measured from the collision shapes between the 0.45 m step band and the 5.3 m door header, every 0.5 m over the middle 60% of each link. mechsPass lists mechs whose turning-circle width (2 x radius) is <= clearWidth and whose height is <= clearHeight. The two arena blast panels are parked open on the wall (passage false) and are not links; the arena doorways are door-2 and door-4.',
     walkerWidth, narrowestDoorWidth: r2(narrowest), doors,
     mechsFitNarrowest: passFor(narrowest, DOOR_HEADER_Y),
   };

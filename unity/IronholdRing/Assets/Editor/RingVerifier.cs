@@ -91,17 +91,49 @@ namespace Ironhold.EditorTools
             Check("mech pass by turning circle", dcl != null && dcl.narrowestDoorWidth >= 3.3f && dcl.narrowestDoorWidth < 4.0f && dcl.mechsFitNarrowest != null && dcl.mechsFitNarrowest.Length == 1,
                 "narrowest door " + (dcl != null ? dcl.narrowestDoorWidth.ToString("0.00") : "?") + " m fits " + fewestMechs + " only");
             string blastDetail = "";
+            bool blastOk = dcl != null && dcl.doors != null;
+            int blastCount = 0, d2Fit = 0, d4Fit = 0;
             if (dcl != null && dcl.doors != null)
             {
                 foreach (var d in dcl.doors)
                 {
-                    if (d.kind != "blast door") continue;
-                    bool open = col.CanStand(d.center[0], 2.5f);
-                    blastDetail += d.id + " state=" + d.state + " floorOpen=" + open + " panelY=" + (d.panelY != null ? d.panelY[0] + ".." + d.panelY[1] : "?") + "; ";
+                    if (d.kind == "blast door")
+                    {
+                        blastCount++;
+                        bool parked = !d.passage && d.clearWidth == 0f && !d.walkerFits && !d.floorPassageOpen && (d.mechsPass == null || d.mechsPass.Length == 0);
+                        bool blocked = d.center != null && !col.CanStand(d.center[0], d.center[1]);
+                        if (!parked || !blocked) blastOk = false;
+                        blastDetail += d.id + " passage=" + d.passage + " state=" + d.state + " centreWalkable=" + !blocked + " panelY=" + (d.panelY != null ? d.panelY[0] + ".." + d.panelY[1] : "?") + "; ";
+                    }
+                    if (d.id == "door-2" && d.mechsPass != null) d2Fit = d.mechsPass.Length;
+                    if (d.id == "door-4" && d.mechsPass != null) d4Fit = d.mechsPass.Length;
                 }
             }
-            bool blastBoth = dcl != null && dcl.doors != null && col.CanStand(25f, 2.5f) && col.CanStand(70f, 2.5f);
-            Check("blast doors raised, floor open", blastBoth, blastDetail + "floor passage at x=25 and x=70");
+            if (blastCount != 2) blastOk = false;
+            Check("arena blast panels parked, not passages", blastOk, blastDetail + "arena walls at x=25 and x=70");
+
+            bool passOk = dcl != null && dcl.doors != null;
+            string passBad = "";
+            int checkedLinks = 0;
+            if (dcl != null && dcl.doors != null)
+            {
+                foreach (var d in dcl.doors)
+                {
+                    if (!d.passage)
+                    {
+                        if (d.mechsPass != null && d.mechsPass.Length != 0) { passOk = false; passBad += d.id + " no-passage but lists mechs; "; }
+                        continue;
+                    }
+                    int expect = 0;
+                    foreach (var m in data.mechs) if (m.width <= d.clearWidth + 0.001f && m.height <= d.clearHeight + 0.001f) expect++;
+                    int got = d.mechsPass != null ? d.mechsPass.Length : -1;
+                    if (expect != got) { passOk = false; passBad += d.id + " expect " + expect + " got " + got + "; "; }
+                    checkedLinks++;
+                }
+            }
+            Check("mech pass matches clear width and height", passOk && checkedLinks == 17,
+                checkedLinks + " passages: mechsPass = mechs with turning-circle width <= clearWidth and height <= clearHeight" + (passBad.Length > 0 ? "; " + passBad : ""));
+            Check("arena mech route via door-2 and door-4", d2Fit == 7 && d4Fit == 7, "door-2 clear " + (dcl != null ? "fits " + d2Fit : "?") + " mechs, door-4 fits " + d4Fit + " mechs");
 
             // --------------------------------------------------------- scene ----
             if (!File.Exists(ScenePath)) throw new Exception("scene missing: " + ScenePath);

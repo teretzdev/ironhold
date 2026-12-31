@@ -56,8 +56,8 @@ namespace Ironhold
         public string id, kind, type, state, axis, note;
         public float[] center;
         public float[] panelY;
-        public float headerY, clearWidth;
-        public bool walkerFits, floorPassageOpen;
+        public float headerY, clearWidth, clearHeight, wallX;
+        public bool walkerFits, floorPassageOpen, passage;
         public string[] mechsPass;
     }
 

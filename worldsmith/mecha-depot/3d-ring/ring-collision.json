@@ -12,7 +12,7 @@
   "note": "Mech width is the full turning circle (2 x max radius). See doorClearance for measured door clear widths and the mechs that fit each link."
  },
  "doorClearance": {
-  "note": "Clear width is the free span across the passage measured from the collision shapes in the walking band every 0.5 m over the middle 60% of each link; mechsPass lists mechs whose turning-circle width (2 x radius) fits that span and whose height fits the 5.3 m header.",
+  "note": "Clear width is the free span across the passage measured from the collision shapes between the 0.45 m step band and the 5.3 m door header, every 0.5 m over the middle 60% of each link. mechsPass lists mechs whose turning-circle width (2 x radius) is <= clearWidth and whose height is <= clearHeight. The two arena blast panels are parked open on the wall (passage false) and are not links; the arena doorways are door-2 and door-4.",
   "walkerWidth": 0.76,
   "narrowestDoorWidth": 3.38,
   "doors": [
@@ -21,12 +21,14 @@
     "kind": "hall",
     "type": "hall",
     "state": "open",
+    "passage": true,
     "center": [
      -82.5,
      -20
     ],
     "axis": "z",
     "headerY": 5.3,
+    "clearHeight": 5.3,
     "clearWidth": 4.98,
     "walkerFits": true,
     "mechsPass": [
@@ -45,12 +47,14 @@
     "kind": "door",
     "type": "locked",
     "state": "open",
+    "passage": true,
     "center": [
      2.5,
      -22.5
     ],
     "axis": "z",
     "headerY": 5.3,
+    "clearHeight": 5.3,
     "clearWidth": 4.5,
     "walkerFits": true,
     "mechsPass": [
@@ -68,12 +72,14 @@
     "kind": "door",
     "type": "open",
     "state": "open",
+    "passage": true,
     "center": [
      22.5,
      2.5
     ],
     "axis": "x",
     "headerY": 5.3,
+    "clearHeight": 5.3,
     "clearWidth": 4.88,
     "walkerFits": true,
     "mechsPass": [
@@ -91,12 +97,14 @@
     "kind": "door",
     "type": "open",
     "state": "open",
+    "passage": true,
     "center": [
      -22.5,
      2.5
     ],
     "axis": "x",
     "headerY": 5.3,
+    "clearHeight": 5.3,
     "clearWidth": 4.88,
     "walkerFits": true,
     "mechsPass": [
@@ -114,12 +122,14 @@
     "kind": "door",
     "type": "unlocked",
     "state": "open",
+    "passage": true,
     "center": [
      72.5,
      2.5
     ],
     "axis": "x",
     "headerY": 5.3,
+    "clearHeight": 5.3,
     "clearWidth": 4.88,
     "walkerFits": true,
     "mechsPass": [
@@ -137,12 +147,14 @@
     "kind": "door",
     "type": "unlocked",
     "state": "open",
+    "passage": true,
     "center": [
      27.5,
      -47.5
     ],
     "axis": "x",
     "headerY": 5.3,
+    "clearHeight": 5.3,
     "clearWidth": 4.5,
     "walkerFits": true,
     "mechsPass": [
@@ -160,12 +172,14 @@
     "kind": "door",
     "type": "unlocked",
     "state": "open",
+    "passage": true,
     "center": [
      -22.5,
      -47.5
     ],
     "axis": "x",
     "headerY": 5.3,
+    "clearHeight": 5.3,
     "clearWidth": 4.5,
     "walkerFits": true,
     "mechsPass": [
@@ -183,12 +197,14 @@
     "kind": "door",
     "type": "unlocked",
     "state": "open",
+    "passage": true,
     "center": [
      -57.5,
      2.5
     ],
     "axis": "x",
     "headerY": 5.3,
+    "clearHeight": 5.3,
     "clearWidth": 4.88,
     "walkerFits": true,
     "mechsPass": [
@@ -206,12 +222,14 @@
     "kind": "door",
     "type": "open",
     "state": "open",
+    "passage": true,
     "center": [
      77.5,
      -47.5
     ],
     "axis": "x",
     "headerY": 5.3,
+    "clearHeight": 5.3,
     "clearWidth": 3.38,
     "walkerFits": true,
     "mechsPass": [
@@ -223,12 +241,14 @@
     "kind": "door",
     "type": "unlocked",
     "state": "open",
+    "passage": true,
     "center": [
      -82.5,
      15
     ],
     "axis": "z",
     "headerY": 5.3,
+    "clearHeight": 5.3,
     "clearWidth": 4.9,
     "walkerFits": true,
     "mechsPass": [
@@ -246,12 +266,14 @@
     "kind": "door",
     "type": "unlocked",
     "state": "open",
+    "passage": true,
     "center": [
      -37.5,
      15
     ],
     "axis": "z",
     "headerY": 5.3,
+    "clearHeight": 5.3,
     "clearWidth": 4.88,
     "walkerFits": true,
     "mechsPass": [
@@ -269,12 +291,14 @@
     "kind": "door",
     "type": "unlocked",
     "state": "open",
+    "passage": true,
     "center": [
      -92.5,
      25
     ],
     "axis": "z",
     "headerY": 5.3,
+    "clearHeight": 5.3,
     "clearWidth": 4.98,
     "walkerFits": true,
     "mechsPass": [
@@ -293,12 +317,14 @@
     "kind": "door",
     "type": "unlocked",
     "state": "open",
+    "passage": true,
     "center": [
      -62.5,
      25
     ],
     "axis": "z",
     "headerY": 5.3,
+    "clearHeight": 5.3,
     "clearWidth": 4.98,
     "walkerFits": true,
     "mechsPass": [
@@ -317,12 +343,14 @@
     "kind": "door",
     "type": "unlocked",
     "state": "open",
+    "passage": true,
     "center": [
      -42.5,
      25
     ],
     "axis": "z",
     "headerY": 5.3,
+    "clearHeight": 5.3,
     "clearWidth": 4.98,
     "walkerFits": true,
     "mechsPass": [
@@ -341,12 +369,14 @@
     "kind": "door",
     "type": "unlocked",
     "state": "open",
+    "passage": true,
     "center": [
      -22.5,
      25
     ],
     "axis": "z",
     "headerY": 5.3,
+    "clearHeight": 5.3,
     "clearWidth": 4.52,
     "walkerFits": true,
     "mechsPass": [
@@ -364,12 +394,14 @@
     "kind": "door",
     "type": "unlocked",
     "state": "open",
+    "passage": true,
     "center": [
      -17.5,
      17.5
     ],
     "axis": "x",
     "headerY": 5.3,
+    "clearHeight": 5.3,
     "clearWidth": 4.98,
     "walkerFits": true,
     "mechsPass": [
@@ -388,12 +420,14 @@
     "kind": "hall",
     "type": "hall",
     "state": "open",
+    "passage": true,
     "center": [
      -62.5,
      17.5
     ],
     "axis": "x",
     "headerY": 5.3,
+    "clearHeight": 5.3,
     "clearWidth": 0,
     "walkerFits": false,
     "mechsPass": []
@@ -401,42 +435,50 @@
    {
     "id": "blast-west",
     "kind": "blast door",
-    "state": "raised",
+    "type": "panel",
+    "state": "parked open",
+    "passage": false,
     "center": [
      25,
      0
     ],
     "axis": "x",
     "headerY": 5.3,
-    "clearWidth": 4.6,
+    "clearWidth": 0,
+    "clearHeight": 0,
     "panelY": [
      3.5,
      5.32
     ],
-    "floorPassageOpen": true,
-    "walkerFits": true,
+    "wallX": 25,
+    "floorPassageOpen": false,
+    "walkerFits": false,
     "mechsPass": [],
-    "note": "Red arena blast panel is raised (hangs at y 3.5..5.32 over the doorway); the floor passage through the wall is open. Tall mechs must pass the clear span beside the panel."
+    "note": "Red blast panel parked open on the arena wall beside door-2 (y 3.5..5.32); it is not a passage. The arena doorway is door-2."
    },
    {
     "id": "blast-east",
     "kind": "blast door",
-    "state": "raised",
+    "type": "panel",
+    "state": "parked open",
+    "passage": false,
     "center": [
      70,
      0
     ],
     "axis": "x",
     "headerY": 5.3,
-    "clearWidth": 4.6,
+    "clearWidth": 0,
+    "clearHeight": 0,
     "panelY": [
      3.5,
      5.32
     ],
-    "floorPassageOpen": true,
-    "walkerFits": true,
+    "wallX": 70,
+    "floorPassageOpen": false,
+    "walkerFits": false,
     "mechsPass": [],
-    "note": "Red arena blast panel is raised (hangs at y 3.5..5.32 over the doorway); the floor passage through the wall is open. Tall mechs must pass the clear span beside the panel."
+    "note": "Red blast panel parked open on the arena wall beside door-4 (y 3.5..5.32); it is not a passage. The arena doorway is door-4."
    }
   ],
   "mechsFitNarrowest": [

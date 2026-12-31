@@ -103,30 +103,33 @@ unity/IronholdRing/Build/IronholdRing.exe -batchmode -ringcam overview -ringshot
 
 Or open `unity/IronholdRing` in Unity 6000.3.29f1 and use the `Ironhold` menu.
 
-## Verification (run 2026-12-30)
+## Verification (run 2026-12-31)
 
-`RingVerifier.RunChecks`: **53 passed, 0 failed, 0 gaps**. The run exits with code 1 when a check fails or when a room or walk check is a gap (an isolated room).
+`RingVerifier.RunChecks`: **55 passed, 0 failed, 0 gaps**. The run exits with code 1 when a check fails or when a room or walk check is a gap (an isolated room).
 
 - Data: 319 boxes, 1,493 obbs, 58 cylinders, 3 arcs, 36 walkable shapes, 14 rooms, 19 doors, 28 fill lamps, 18 mech names, 19 door-clearance links (15 doors).
 - Scene: 1 mesh renderer, camera, 3 directional + 14 zone + 28 fill = 42 point lights, 4 Ironhold shaders, mesh counts match.
-- Door clearance: all 15 door links and hall-1 fit the 0.76 m walker; narrowest door door-8 3.38 m fits only the stripped mech; both blast doors are raised panels y 3.5..5.32 with the floor passage open at x = 25 and x = 70.
+- Door clearance: all 15 door links and hall-1 fit the 0.76 m walker; narrowest door door-8 3.38 m fits only the stripped mech; the arena blast panels are parked open on the wall beside door-2 / door-4 (`passage: false`) and their centres are not walkable; door-2 and door-4 each fit 7 mechs; `mechsPass` matches clear width and 5.3 m headroom for all 17 passages.
 - Flood fill parity with the JS reference: 352,940 reachable cells of 353,229 standable (JS: 352,985 of 353,274; small difference is float vs double rounding on cell edges). All 14 rooms connect to spawn.
 - Walker follows grid paths at 4 m/s from spawn to 14 rooms: pit, ring, arena, gallery, construction, maintenance, staging, practice, armory, warehouse, barracks, mess hall, medbay, command office.
 - Entrance stairs: 5 steps down to floor -0.55 m, stops at z = 29.93 (stairs end at 30.0).
 - Stops: pit east wall x = 19.33; gallery display-case glass z = -3.17 (glass at -3.55).
 - Screenshots rendered: overview, topdown, eye-pit, eye-ring, eye-gallery, eye-staging, walk-ring, walk-gallery, walk-stairs (in `unity/IronholdRing/Screenshots/`).
-- Windows player rebuilt (115,597,598 bytes, 0 errors) and run in batch mode:
-  - `-ringplaytest`: **31 passed, 0 failed**. Labels (51), fill lamps (28), `_MapsOn` material, camera next/prev, label projection and MEDBAY card, labels/texture/quality toggles, orbit, walk from spawn to MEDBAY, MESS HALL and COMMAND OFFICE through the door-10 lane, stairs, pit wall, glass, blast floor passage.
-  - `-ringprofile 240` (windowed, hidden 640x480 window in this session, Intel UHD 630, high): overview avg 0.31 ms / p95 0.34 ms / 3218 fps; walk-ring avg 0.31 ms / p95 0.33 ms / 3218 fps. See `unity/RELEASE.md` for the limits of this number.
+- Windows player rebuilt (115,599,594 bytes, 0 errors) and run in batch mode:
+  - `-ringplaytest`: **31 passed, 0 failed**. Labels (51), fill lamps (28), `_MapsOn` material, camera next/prev, label projection and MEDBAY card, labels/texture/quality toggles, orbit, walk from spawn to MEDBAY, MESS HALL and COMMAND OFFICE through the door-10 lane, stairs, pit wall, glass, arena blast panels parked (centres blocked, door-2 / door-4 fit 7 mechs each).
+  - `-ringprofile 240` (windowed, hidden 640x480 window in this session, Intel UHD 630, high): overview avg 0.31 ms / p95 0.35 ms / max 0.45 ms / 3217 fps; walk-ring avg 0.31 ms / p95 0.35 ms / max 0.41 ms / 3188 fps. See `unity/RELEASE.md` for the limits of this number.
 
 Release packaging and the play test details are in `unity/RELEASE.md`.
 
-## Door clearance, blast doors and mech pass (2026-12-30)
+## Door clearance, blast doors and mech pass (2026-12-31)
 
-`build-ring3d.mjs` now measures each room link across its cross-section in the
-0.45..2.6 m collision band (`freeGap`, every 0.5 m over the middle 60 % of the
-link) and exports `doorClearance` into `ring-collision.json`, `ring-data.json`
-and the info cards:
+`build-ring3d.mjs` measures each room link across its cross-section between
+the 0.45 m step band and the 5.3 m door header (`freeGap`, every 0.5 m over
+the middle 60 % of the link). It exports `doorClearance` into
+`ring-collision.json`, `ring-data.json` and the info cards. Each passage has
+`passage: true`, `clearWidth` and `clearHeight` (5.3 m); a mech passes when
+its turning circle (2 x max radius) fits `clearWidth` and its height fits
+`clearHeight`.
 
 | Link | Clear width | Mechs of 18 |
 | --- | --- | --- |
@@ -136,7 +139,7 @@ and the info cards:
 | door-9 | 4.90 m | 7 |
 | hall-1, door-11, door-12, door-13, door-15 | 4.98 m | 8 (adds phantom) |
 | door-8 | 3.38 m | 1 (stripped only) |
-| blast-west, blast-east | 4.60 m | 0 (panel at y 3.5..5.32) |
+| blast-west, blast-east | no passage (`passage: false`) | 0 |
 | hall-2 | 0 m | split at x = -80 |
 
 Mech widths are the full turning circle (2 x max radius). The 7 that pass the
@@ -145,9 +148,17 @@ Mech widths are the full turning circle (2 x max radius). The 7 that pass the
 STAGED FRAME B (4.28); PHANTOM STEALTH UNIT (4.98) also passes the 4.98 m links.
 The 10 wider mechs (5.04 to 7.12 m) pass no door.
 
-- Blast doors: both arena blast doors are raised red panels (y 3.5..5.32) over
-  an open floor passage; the walker passes underneath; tall mechs reach the
-  arena through door-2 and door-4.
+- Arena blast doors: settled as open. Both red blast panels (y 3.5..5.32) are
+  parked on the arena wall north of each arena doorway (z -4.9..-0.3), clear of
+  the openings. They are not passages (`passage: false`, `clearWidth: 0`,
+  `walkerFits: false`, `mechsPass: []`) and their centres (25, 0) and (70, 0)
+  are solid wall. The arena doorways are door-2 (west, 4.88 m, 7 mechs) and
+  door-4 (east, 4.88 m, 7 mechs). Before this change the panels hung across
+  part of those openings at y 3.5..5.32 and blocked tall mechs.
+- Info cards: the blast door card shows `Passage: none (panel only)`,
+  `State: parked open`, `Panel: y 3.5..5.32 m` and the arena doorway to use.
+  Passage cards show Connects, Clear width, Headroom, State and Mech pass
+  (count of 18).
 - Level finding, not changed in geometry: `hall-2` is split at x = -80 by the
   door-9 tunnel side wall (`min [-80, 0, 10]`, `max [-79.55, 5.3, 20]`). The
   west segment (staff barracks) is reached through door-9 from the practice
