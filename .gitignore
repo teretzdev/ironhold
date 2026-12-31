@@ -9,6 +9,7 @@
 !/bun.lock
 !/build-hubspoke-3d.mjs
 !/build-ring3d.mjs
+!/rebuild-ring.mjs
 !/draw-hubspoke-map.mjs
 !/hubspoke-3d.html
 !/hubspoke-viewer.config.mjs

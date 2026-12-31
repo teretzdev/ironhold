@@ -12,6 +12,14 @@ namespace Ironhold
     }
 
     [Serializable]
+    public class FillLightJson
+    {
+        public float x, y, z;
+        public int c;
+        public float i, range;
+    }
+
+    [Serializable]
     public class CamJson
     {
         public string key;
@@ -36,9 +44,30 @@ namespace Ironhold
     [Serializable]
     public class DoorJson
     {
-        public string id, name, kind, from, to;
+        public string id, name, shortName, kind, from, to, note;
         public float[] center;
+        public float[] fromCenter;
         public float width, headerY;
+    }
+
+    [Serializable]
+    public class DoorClearJson
+    {
+        public string id, kind, type, state, axis, note;
+        public float[] center;
+        public float[] panelY;
+        public float headerY, clearWidth;
+        public bool walkerFits, floorPassageOpen;
+        public string[] mechsPass;
+    }
+
+    [Serializable]
+    public class DoorClearanceJson
+    {
+        public string note;
+        public float walkerWidth, narrowestDoorWidth;
+        public DoorClearJson[] doors;
+        public string[] mechsFitNarrowest;
     }
 
     [Serializable]
@@ -125,9 +154,11 @@ namespace Ironhold
         public string title, subtitle, defaultCam;
         public float fogStart, fogEnd, doorHeaderY;
         public ZoneLightJson[] zoneLights;
+        public FillLightJson[] fillLights;
         public CamJson[] cams;
         public RoomJson[] rooms;
         public DoorJson[] doors;
+        public string[] mechNames;
         public MechJson[] mechs;
         public WalkShapeJson[] walkable;
         public SpawnJson spawn;
@@ -135,6 +166,7 @@ namespace Ironhold
         public CollisionJson collision;
         public CountsJson counts;
         public ClearanceJson clearance;
+        public DoorClearanceJson doorClearance;
         public string[] materials;
         public string[] textures;
     }

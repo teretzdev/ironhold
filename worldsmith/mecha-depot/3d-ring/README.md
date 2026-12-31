@@ -48,6 +48,7 @@ Rooms 11-14, the staff hallway `hall-2` and doors `door-9`..`door-15` were added
 | 9 | Staff annex: map 54 gets rooms 11-14 (staff barracks, mess hall, medbay, command office) and doors 9-12 with props, signs and lights; GLB 164,124 vertices, 82,062 triangles, 5,900,712 bytes; collision 272 boxes, 1,493 oriented boxes; renders add four eye-level views |
 | 10 | Staff hallway (`hall-2`) replaces the direct annex doors: doors 9-15 open the hallway to the practice lane, the gallery and THE PIT and to each staff room; hallway end caps, ceiling strip and lamps. THE PIT arena floor lift, shown lowered: six sunken spaces in two rows of three with a hazard frame, rib lines, a glow line under each rim and a piston boss. New `eye-hall` camera. GLB 168,208 vertices, 84,104 triangles, 6,004,028 bytes; collision 319 boxes, 1,493 oriented boxes; renders add `eye-hall` |
 | 11 | Fix door-10: the two gallery shelves move west of the door-10 opening (`x < -41`), so the shelf no longer blocks the path from the gallery to the staff hallway; mess hall and medbay connect to spawn. Rebuild GLB, collision data and renders (same 168,208 vertices, 84,104 triangles, 6,004,028 bytes; 319 boxes, 1,493 oriented boxes) |
+| 12 | Door clearance export: `build-ring3d.mjs` measures the free width across every room link (`freeGap` in the 0.45..2.6 m collision band, 15 doors, hall-1, hall-2, 2 blast doors) and lists the mechs whose turning circle fits (`doorClearance` in `ring-collision.json`). No geometry change: GLB and renders stay the same (168,208 vertices, 84,104 triangles, 6,004,028 bytes; 319 boxes, 1,493 oriented boxes) |
 
 ## Materials
 
@@ -70,10 +71,14 @@ Base textures and colours are stored as per-vertex colour (`COLOR_0`, normalized
 | `clearance` | Tallest and widest mech, height margin, `mechsPassDoorHeaders` |
 | `mechs` | Every mech: centre, height, max radius, width (turning circle), part count |
 | `collision` | Blockers that cross the walking band y = 0.45..2.6 m: axis-aligned boxes, oriented boxes (OBBs), cylinders, round-wall arcs. Low floor trim under 0.45 m (step-over height, such as the bay decks in the round hall) and overhead parts (headers, trusses, lights) are left out |
+| `doorClearance` | Free width of every room link (15 doors, hall-1, hall-2, blast-west, blast-east): `clearWidth` (widest free span across the link, `freeGap`, every 0.5 m over the middle 60 % of the link at `doorHeaderY`), `walkerFits` for the 0.76 m walker, `mechsPass` (mech keys whose turning circle fits), `headerY`, `kind`, plus `narrowestDoorWidth` and `mechsFitNarrowest` |
+| `doorClearance` blast doors | `blast-west` / `blast-east`: `state: raised`, `panelY: [3.5, 5.32]`, `floorPassageOpen: true`, `clearWidth: 4.6` — the red panel hangs over the doorway, the floor passage is open for the walker; no mech (3.78..4.96 m tall) passes under the panel, so mechs use door-2 and door-4 |
 
 Current export: 18 mechs. Tallest mech 4.96 m (0.34 m margin under the 5.3 m door headers); widest mech 7.12 m (full turning circle).
 
 Walkable areas and room-to-room links are not exported; take them from the map rooms and doors in item 54, or use the wall and portal collision shapes.
+
+Door clear widths (2026-12-30, 0.76 m mech turning-circle band): door-1, door-5, door-6 4.50 m; door-14 4.52 m; door-2, door-3, door-4, door-7, door-10 4.88 m; door-9 4.90 m; hall-1, door-11, door-12, door-13, door-15 4.98 m; door-8 3.38 m (only `stripped` fits); blast doors 4.60 m (raised panel, no mech). 7 of the 18 mechs fit the 4.5 m doors (champion 4.28, vanguard 4.12, vanguard gallery 4.02, colossus 4.28, stripped 2.52, stagedA 4.0, stagedB 4.28); phantom 4.98 also fits the 4.98 m links (8). The 10 wider mechs (5.04..7.12 m) fit no door. `hall-2` measures 0 m at x = -80: door-9 tunnel side wall (`min [-80, 0, 10]`, `max [-79.55, 5.3, 20]`) splits the hallway; the west segment is reached through door-9, the east segment through door-10.
 
 ## Commands
 

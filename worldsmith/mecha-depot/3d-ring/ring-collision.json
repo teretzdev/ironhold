@@ -9,7 +9,439 @@
   "mechMaxWidth": 7.12,
   "heightMargin": 0.34,
   "mechsPassDoorHeaders": true,
-  "note": "Mech width is the full turning circle (2 x max radius). Door clear widths are not exported; check the portal posts in the collision boxes."
+  "note": "Mech width is the full turning circle (2 x max radius). See doorClearance for measured door clear widths and the mechs that fit each link."
+ },
+ "doorClearance": {
+  "note": "Clear width is the free span across the passage measured from the collision shapes in the walking band every 0.5 m over the middle 60% of each link; mechsPass lists mechs whose turning-circle width (2 x radius) fits that span and whose height fits the 5.3 m header.",
+  "walkerWidth": 0.76,
+  "narrowestDoorWidth": 3.38,
+  "doors": [
+   {
+    "id": "hall-1",
+    "kind": "hall",
+    "type": "hall",
+    "state": "open",
+    "center": [
+     -82.5,
+     -20
+    ],
+    "axis": "z",
+    "headerY": 5.3,
+    "clearWidth": 4.98,
+    "walkerFits": true,
+    "mechsPass": [
+     "champion",
+     "vanguard",
+     "vanguard",
+     "colossus",
+     "phantom",
+     "stripped",
+     "stagedA",
+     "stagedB"
+    ]
+   },
+   {
+    "id": "door-1",
+    "kind": "door",
+    "type": "locked",
+    "state": "open",
+    "center": [
+     2.5,
+     -22.5
+    ],
+    "axis": "z",
+    "headerY": 5.3,
+    "clearWidth": 4.5,
+    "walkerFits": true,
+    "mechsPass": [
+     "champion",
+     "vanguard",
+     "vanguard",
+     "colossus",
+     "stripped",
+     "stagedA",
+     "stagedB"
+    ]
+   },
+   {
+    "id": "door-2",
+    "kind": "door",
+    "type": "open",
+    "state": "open",
+    "center": [
+     22.5,
+     2.5
+    ],
+    "axis": "x",
+    "headerY": 5.3,
+    "clearWidth": 4.88,
+    "walkerFits": true,
+    "mechsPass": [
+     "champion",
+     "vanguard",
+     "vanguard",
+     "colossus",
+     "stripped",
+     "stagedA",
+     "stagedB"
+    ]
+   },
+   {
+    "id": "door-3",
+    "kind": "door",
+    "type": "open",
+    "state": "open",
+    "center": [
+     -22.5,
+     2.5
+    ],
+    "axis": "x",
+    "headerY": 5.3,
+    "clearWidth": 4.88,
+    "walkerFits": true,
+    "mechsPass": [
+     "champion",
+     "vanguard",
+     "vanguard",
+     "colossus",
+     "stripped",
+     "stagedA",
+     "stagedB"
+    ]
+   },
+   {
+    "id": "door-4",
+    "kind": "door",
+    "type": "unlocked",
+    "state": "open",
+    "center": [
+     72.5,
+     2.5
+    ],
+    "axis": "x",
+    "headerY": 5.3,
+    "clearWidth": 4.88,
+    "walkerFits": true,
+    "mechsPass": [
+     "champion",
+     "vanguard",
+     "vanguard",
+     "colossus",
+     "stripped",
+     "stagedA",
+     "stagedB"
+    ]
+   },
+   {
+    "id": "door-5",
+    "kind": "door",
+    "type": "unlocked",
+    "state": "open",
+    "center": [
+     27.5,
+     -47.5
+    ],
+    "axis": "x",
+    "headerY": 5.3,
+    "clearWidth": 4.5,
+    "walkerFits": true,
+    "mechsPass": [
+     "champion",
+     "vanguard",
+     "vanguard",
+     "colossus",
+     "stripped",
+     "stagedA",
+     "stagedB"
+    ]
+   },
+   {
+    "id": "door-6",
+    "kind": "door",
+    "type": "unlocked",
+    "state": "open",
+    "center": [
+     -22.5,
+     -47.5
+    ],
+    "axis": "x",
+    "headerY": 5.3,
+    "clearWidth": 4.5,
+    "walkerFits": true,
+    "mechsPass": [
+     "champion",
+     "vanguard",
+     "vanguard",
+     "colossus",
+     "stripped",
+     "stagedA",
+     "stagedB"
+    ]
+   },
+   {
+    "id": "door-7",
+    "kind": "door",
+    "type": "unlocked",
+    "state": "open",
+    "center": [
+     -57.5,
+     2.5
+    ],
+    "axis": "x",
+    "headerY": 5.3,
+    "clearWidth": 4.88,
+    "walkerFits": true,
+    "mechsPass": [
+     "champion",
+     "vanguard",
+     "vanguard",
+     "colossus",
+     "stripped",
+     "stagedA",
+     "stagedB"
+    ]
+   },
+   {
+    "id": "door-8",
+    "kind": "door",
+    "type": "open",
+    "state": "open",
+    "center": [
+     77.5,
+     -47.5
+    ],
+    "axis": "x",
+    "headerY": 5.3,
+    "clearWidth": 3.38,
+    "walkerFits": true,
+    "mechsPass": [
+     "stripped"
+    ]
+   },
+   {
+    "id": "door-9",
+    "kind": "door",
+    "type": "unlocked",
+    "state": "open",
+    "center": [
+     -82.5,
+     15
+    ],
+    "axis": "z",
+    "headerY": 5.3,
+    "clearWidth": 4.9,
+    "walkerFits": true,
+    "mechsPass": [
+     "champion",
+     "vanguard",
+     "vanguard",
+     "colossus",
+     "stripped",
+     "stagedA",
+     "stagedB"
+    ]
+   },
+   {
+    "id": "door-10",
+    "kind": "door",
+    "type": "unlocked",
+    "state": "open",
+    "center": [
+     -37.5,
+     15
+    ],
+    "axis": "z",
+    "headerY": 5.3,
+    "clearWidth": 4.88,
+    "walkerFits": true,
+    "mechsPass": [
+     "champion",
+     "vanguard",
+     "vanguard",
+     "colossus",
+     "stripped",
+     "stagedA",
+     "stagedB"
+    ]
+   },
+   {
+    "id": "door-11",
+    "kind": "door",
+    "type": "unlocked",
+    "state": "open",
+    "center": [
+     -92.5,
+     25
+    ],
+    "axis": "z",
+    "headerY": 5.3,
+    "clearWidth": 4.98,
+    "walkerFits": true,
+    "mechsPass": [
+     "champion",
+     "vanguard",
+     "vanguard",
+     "colossus",
+     "phantom",
+     "stripped",
+     "stagedA",
+     "stagedB"
+    ]
+   },
+   {
+    "id": "door-12",
+    "kind": "door",
+    "type": "unlocked",
+    "state": "open",
+    "center": [
+     -62.5,
+     25
+    ],
+    "axis": "z",
+    "headerY": 5.3,
+    "clearWidth": 4.98,
+    "walkerFits": true,
+    "mechsPass": [
+     "champion",
+     "vanguard",
+     "vanguard",
+     "colossus",
+     "phantom",
+     "stripped",
+     "stagedA",
+     "stagedB"
+    ]
+   },
+   {
+    "id": "door-13",
+    "kind": "door",
+    "type": "unlocked",
+    "state": "open",
+    "center": [
+     -42.5,
+     25
+    ],
+    "axis": "z",
+    "headerY": 5.3,
+    "clearWidth": 4.98,
+    "walkerFits": true,
+    "mechsPass": [
+     "champion",
+     "vanguard",
+     "vanguard",
+     "colossus",
+     "phantom",
+     "stripped",
+     "stagedA",
+     "stagedB"
+    ]
+   },
+   {
+    "id": "door-14",
+    "kind": "door",
+    "type": "unlocked",
+    "state": "open",
+    "center": [
+     -22.5,
+     25
+    ],
+    "axis": "z",
+    "headerY": 5.3,
+    "clearWidth": 4.52,
+    "walkerFits": true,
+    "mechsPass": [
+     "champion",
+     "vanguard",
+     "vanguard",
+     "colossus",
+     "stripped",
+     "stagedA",
+     "stagedB"
+    ]
+   },
+   {
+    "id": "door-15",
+    "kind": "door",
+    "type": "unlocked",
+    "state": "open",
+    "center": [
+     -17.5,
+     17.5
+    ],
+    "axis": "x",
+    "headerY": 5.3,
+    "clearWidth": 4.98,
+    "walkerFits": true,
+    "mechsPass": [
+     "champion",
+     "vanguard",
+     "vanguard",
+     "colossus",
+     "phantom",
+     "stripped",
+     "stagedA",
+     "stagedB"
+    ]
+   },
+   {
+    "id": "hall-2",
+    "kind": "hall",
+    "type": "hall",
+    "state": "open",
+    "center": [
+     -62.5,
+     17.5
+    ],
+    "axis": "x",
+    "headerY": 5.3,
+    "clearWidth": 0,
+    "walkerFits": false,
+    "mechsPass": []
+   },
+   {
+    "id": "blast-west",
+    "kind": "blast door",
+    "state": "raised",
+    "center": [
+     25,
+     0
+    ],
+    "axis": "x",
+    "headerY": 5.3,
+    "clearWidth": 4.6,
+    "panelY": [
+     3.5,
+     5.32
+    ],
+    "floorPassageOpen": true,
+    "walkerFits": true,
+    "mechsPass": [],
+    "note": "Red arena blast panel is raised (hangs at y 3.5..5.32 over the doorway); the floor passage through the wall is open. Tall mechs must pass the clear span beside the panel."
+   },
+   {
+    "id": "blast-east",
+    "kind": "blast door",
+    "state": "raised",
+    "center": [
+     70,
+     0
+    ],
+    "axis": "x",
+    "headerY": 5.3,
+    "clearWidth": 4.6,
+    "panelY": [
+     3.5,
+     5.32
+    ],
+    "floorPassageOpen": true,
+    "walkerFits": true,
+    "mechsPass": [],
+    "note": "Red arena blast panel is raised (hangs at y 3.5..5.32 over the doorway); the floor passage through the wall is open. Tall mechs must pass the clear span beside the panel."
+   }
+  ],
+  "mechsFitNarrowest": [
+   "stripped"
+  ]
  },
  "mechs": [
   {

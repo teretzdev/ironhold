@@ -61,6 +61,47 @@ namespace Ironhold.EditorTools
             Check("walkable shapes", data.walkable != null && data.walkable.Length == data.counts.walkable && data.walkable.Length > 0, data.walkable.Length + " walkable, counts.walkable " + data.counts.walkable);
             Check("rooms and doors", data.rooms.Length == 14 && data.doors.Length == 19, data.rooms.Length + " rooms, " + data.doors.Length + " doors");
             Check("spawn standable", col.CanStand(data.spawn.x, data.spawn.z), "spawn (" + data.spawn.x + "," + data.spawn.z + ") floor " + col.FloorAt(data.spawn.x, data.spawn.z));
+            Check("fill lights data", data.fillLights != null && data.fillLights.Length == 28, (data.fillLights != null ? data.fillLights.Length : 0) + " fill lights (2 per zone x 14)");
+            Check("mech names data", data.mechNames != null && data.mechNames.Length == data.mechs.Length && data.mechNames.Length == 18,
+                (data.mechNames != null ? data.mechNames.Length : 0) + " mech names for " + data.mechs.Length + " mechs");
+
+            // ------------------------------------------- doors and mech pass ---
+            var dcl = data.doorClearance;
+            int linkCount = dcl != null && dcl.doors != null ? dcl.doors.Length : 0;
+            bool allLinksWalk = true;
+            float minDoor = 99f;
+            string minDoorId = "?";
+            int doorLinks = 0;
+            if (dcl != null && dcl.doors != null)
+            {
+                foreach (var d in dcl.doors)
+                {
+                    if (d.kind == "door")
+                    {
+                        doorLinks++;
+                        if (d.clearWidth < minDoor) { minDoor = d.clearWidth; minDoorId = d.id; }
+                        if (!d.walkerFits) allLinksWalk = false;
+                    }
+                    if (d.kind == "hall" && d.id == "hall-1" && !d.walkerFits) allLinksWalk = false;
+                }
+            }
+            Check("door clearance data", dcl != null && linkCount == 19 && doorLinks == 15 && allLinksWalk,
+                linkCount + " links (" + doorLinks + " doors), narrowest door " + minDoorId + " " + minDoor.ToString("0.00") + " m, all door links fit the 0.76 m walker");
+            string fewestMechs = dcl != null && dcl.mechsFitNarrowest != null ? string.Join(",", dcl.mechsFitNarrowest) : "";
+            Check("mech pass by turning circle", dcl != null && dcl.narrowestDoorWidth >= 3.3f && dcl.narrowestDoorWidth < 4.0f && dcl.mechsFitNarrowest != null && dcl.mechsFitNarrowest.Length == 1,
+                "narrowest door " + (dcl != null ? dcl.narrowestDoorWidth.ToString("0.00") : "?") + " m fits " + fewestMechs + " only");
+            string blastDetail = "";
+            if (dcl != null && dcl.doors != null)
+            {
+                foreach (var d in dcl.doors)
+                {
+                    if (d.kind != "blast door") continue;
+                    bool open = col.CanStand(d.center[0], 2.5f);
+                    blastDetail += d.id + " state=" + d.state + " floorOpen=" + open + " panelY=" + (d.panelY != null ? d.panelY[0] + ".." + d.panelY[1] : "?") + "; ";
+                }
+            }
+            bool blastBoth = dcl != null && dcl.doors != null && col.CanStand(25f, 2.5f) && col.CanStand(70f, 2.5f);
+            Check("blast doors raised, floor open", blastBoth, blastDetail + "floor passage at x=25 and x=70");
 
             // --------------------------------------------------------- scene ----
             if (!File.Exists(ScenePath)) throw new Exception("scene missing: " + ScenePath);
@@ -70,9 +111,18 @@ namespace Ironhold.EditorTools
             var cam = Camera.main;
             Check("scene camera", cam != null, cam != null ? cam.name : "no MainCamera");
             var lights = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
-            int dirs = 0, points = 0;
-            foreach (var l in lights) { if (l.type == LightType.Directional) dirs++; else if (l.type == LightType.Point) points++; }
-            Check("scene lights", dirs == 3 && points == 14, dirs + " directional, " + points + " point");
+            int dirs = 0, points = 0, zones = 0, fills = 0;
+            foreach (var l in lights)
+            {
+                if (l.type == LightType.Directional) dirs++;
+                else if (l.type == LightType.Point)
+                {
+                    points++;
+                    if (l.name.StartsWith("Zone Light")) zones++;
+                    else if (l.name.StartsWith("Fill Light")) fills++;
+                }
+            }
+            Check("scene lights", dirs == 3 && zones == 14 && fills == 28 && points == 42, dirs + " directional, " + zones + " zone + " + fills + " fill point lights");
             GameObject model = GameObject.Find("Ring Model");
             Mesh mesh = model != null && model.GetComponent<MeshFilter>() != null ? model.GetComponent<MeshFilter>().sharedMesh : null;
             Check("scene mesh asset", mesh != null, mesh != null ? mesh.vertexCount + " verts, " + (mesh.triangles.Length / 3) + " tris, " + mesh.subMeshCount + " submeshes" : "no mesh");

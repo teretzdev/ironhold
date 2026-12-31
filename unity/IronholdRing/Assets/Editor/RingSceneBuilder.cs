@@ -270,7 +270,25 @@ namespace Ironhold.EditorTools
                     pl.shadows = LightShadows.None;
                 }
             }
-            QualitySettings.pixelLightCount = 6;
+
+            // two softer fill lamps per zone (same as level-viewer.mjs)
+            if (data.fillLights != null)
+            {
+                for (int i = 0; i < data.fillLights.Length; i++)
+                {
+                    var fl = data.fillLights[i];
+                    var go = new GameObject("Fill Light " + (i + 1));
+                    go.transform.SetParent(lightsRoot.transform, false);
+                    go.transform.position = new Vector3(-fl.x, fl.y, fl.z);
+                    var pl = go.AddComponent<Light>();
+                    pl.type = LightType.Point;
+                    pl.color = Hex(fl.c);
+                    pl.range = fl.range;
+                    pl.intensity = Mathf.Max(0.15f, fl.i / 120f);
+                    pl.shadows = LightShadows.None;
+                }
+            }
+            QualitySettings.pixelLightCount = 8;
             QualitySettings.shadowDistance = 300f;
         }
 

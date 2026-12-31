@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using UnityEngine;
@@ -11,6 +12,10 @@ namespace Ironhold
     //  - Orbit: drag to rotate around the current look target, wheel to zoom
     //  - Walk:  first-person walk-through with the ring collision (WASD, Shift run, drag to look)
     //
+    // Also ported from the web viewer: room / door / mech labels with info cards (L toggles,
+    // click a label), surface texture toggle (T), quality high/medium/low (Q) and the two fill
+    // lamps per zone. Built-player extras: -ringplaytest and -ringprofile.
+    //
     // All gameplay coordinates are map coordinates (+x east, +z south, same as the
     // web viewer). Unity world positions use X = -mapX; the U() helper converts.
     public class RingViewController : MonoBehaviour
@@ -19,6 +24,18 @@ namespace Ironhold
 
         static readonly Color BgColor = new Color32(0x07, 0x0c, 0x12, 255);
 
+        class LabelDef
+        {
+            public int kind; // 0 room, 1 door, 2 mech
+            public string title, sub, shortName;
+            public Vector3 anchor; // map coordinates
+            public float[] center; // map x, z
+            public float extent;
+            public float height, radius;
+            public List<string> rowKeys = new List<string>();
+            public List<string> rowVals = new List<string>();
+        }
+
         RingDataJson data;
         RingCollision col;
         RingWalker walker;
@@ -26,15 +43,32 @@ namespace Ironhold
 
         public Mode mode = Mode.Cam;
         int camIndex;
+        bool customCam;
         bool dragging;
         Vector3 lastMouse;
         Rect hudRect;
+        Rect cardRectPx;
 
         // orbit state in map coordinates
         Vector3 orbitTarget;
         float orbitDist = 100f, orbitTheta = 0f, orbitPhi = 0.6f;
 
         float fpsSmoothed = 60f;
+
+        // labels / info card
+        List<LabelDef> labels = new List<LabelDef>();
+        bool labelsOn = true;
+        int selectedLabel = -1;
+        Rect[] labelRectsPx = new Rect[0];
+        bool[] labelVisible = new bool[0];
+
+        // render options
+        string quality = "high";
+        bool texturesOn = true;
+        Light sunLight;
+        readonly List<Light> fillLights = new List<Light>();
+        Material worldMat;
+        MeshRenderer ringRenderer;
 
         public static Vector3 U(float x, float y, float z) { return new Vector3(-x, y, z); }
         public static Vector3 U(Vector3 v) { return new Vector3(-v.x, v.y, v.z); }
@@ -43,6 +77,7 @@ namespace Ironhold
         {
             return new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, 1f);
         }
+        static string F(float v, int d = 1) { return v.ToString("0." + new string('0', d), CultureInfo.InvariantCulture); }
 
         public static int FindCam(RingDataJson d, string key)
         {
@@ -98,19 +133,252 @@ namespace Ironhold
             camIndex = FindCam(data, data.defaultCam);
             ApplyPreset(cam, data, data.cams[camIndex]);
             mode = Mode.Cam;
-            hudRect = new Rect(0, 0, 420, 170);
+            hudRect = new Rect(0, 0, 430, 240);
+
+            // scene lighting and mesh materials for the quality and texture toggles
+            foreach (var l in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+            {
+                if (l.name == "Sun Key") sunLight = l;
+                else if (l.name.StartsWith("Fill Light")) fillLights.Add(l);
+            }
+            var ringGo = GameObject.Find("Ring Model");
+            if (ringGo != null)
+            {
+                ringRenderer = ringGo.GetComponent<MeshRenderer>();
+                if (ringRenderer != null)
+                {
+                    var mats = ringRenderer.materials;
+                    if (mats != null && mats.Length > 0) worldMat = mats[0];
+                }
+            }
+            BuildLabels();
+            ApplyQuality(quality);
         }
 
+        // ------------------------------------------------------------- labels ---
+        void BuildLabels()
+        {
+            labels.Clear();
+            if (data.rooms != null)
+            {
+                foreach (var r in data.rooms)
+                {
+                    if (r.center == null || r.center.Length < 2) continue;
+                    var d = new LabelDef
+                    {
+                        kind = 0, title = r.name, sub = r.sub ?? "Area", shortName = r.name,
+                        anchor = new Vector3(r.center[0], r.labelY > 0f ? r.labelY : 3.4f, r.center[1]),
+                        center = r.center,
+                        extent = r.radius > 0f ? r.radius : (r.size != null ? Mathf.Max(r.size[0], r.size[1]) * 0.5f : 12f),
+                    };
+                    d.rowKeys.Add("Area"); d.rowVals.Add(r.num.ToString());
+                    d.rowKeys.Add("Centre"); d.rowVals.Add(F(r.center[0]) + ", " + F(r.center[1]) + " m");
+                    d.rowKeys.Add("Ceiling"); d.rowVals.Add(F(r.ceilingY > 0f ? r.ceilingY : 6f) + " m");
+                    if (r.radius > 0f) { d.rowKeys.Add("Radius"); d.rowVals.Add(F(r.radius, 2) + " m"); }
+                    if (r.size != null && r.size.Length >= 2) { d.rowKeys.Add("Size"); d.rowVals.Add(F(r.size[0]) + " x " + F(r.size[1]) + " m"); }
+                    d.rowKeys.Add("Floor"); d.rowVals.Add(F(r.floorY, 2) + " m");
+                    if (!string.IsNullOrEmpty(r.note)) { d.rowKeys.Add("Note"); d.rowVals.Add(r.note); }
+                    labels.Add(d);
+                }
+            }
+            if (data.doors != null)
+            {
+                foreach (var door in data.doors)
+                {
+                    if (door.center == null || door.center.Length < 2) continue;
+                    var d = new LabelDef
+                    {
+                        kind = 1, title = door.name, sub = door.kind ?? "Door",
+                        shortName = !string.IsNullOrEmpty(door.shortName) ? door.shortName : door.name,
+                        anchor = new Vector3(door.center[0], door.headerY + 0.45f, door.center[1]),
+                        center = door.center,
+                    };
+                    d.rowKeys.Add("Connects"); d.rowVals.Add((door.from ?? "?") + " / " + (door.to ?? "?"));
+                    float cw = door.width, hdr = door.headerY;
+                    string state = "open";
+                    string mechPass = "";
+                    if (data.doorClearance != null && data.doorClearance.doors != null)
+                    {
+                        foreach (var dc in data.doorClearance.doors)
+                        {
+                            if (dc.id != door.id) continue;
+                            cw = dc.clearWidth; hdr = dc.headerY; state = dc.state;
+                            mechPass = dc.mechsPass != null ? dc.mechsPass.Length + " of " + (data.mechs != null ? data.mechs.Length : 0) + " mechs fit" : "";
+                            break;
+                        }
+                    }
+                    d.rowKeys.Add("Clear width"); d.rowVals.Add(F(cw, 2) + " m");
+                    d.rowKeys.Add("Header"); d.rowVals.Add(F(hdr) + " m");
+                    d.rowKeys.Add("State"); d.rowVals.Add(state);
+                    if (!string.IsNullOrEmpty(mechPass)) { d.rowKeys.Add("Mech pass"); d.rowVals.Add(mechPass); }
+                    if (!string.IsNullOrEmpty(door.note)) { d.rowKeys.Add("Note"); d.rowVals.Add(door.note); }
+                    labels.Add(d);
+                }
+            }
+            if (data.mechs != null)
+            {
+                for (int i = 0; i < data.mechs.Length; i++)
+                {
+                    var m = data.mechs[i];
+                    string name = data.mechNames != null && i < data.mechNames.Length ? data.mechNames[i]
+                        : (!string.IsNullOrEmpty(m.key) && m.key != "mech" ? m.key.ToUpperInvariant() : "MECH " + (i + 1));
+                    var d = new LabelDef
+                    {
+                        kind = 2, title = name, sub = "Mech", shortName = name,
+                        anchor = new Vector3(m.x, m.height + 0.45f, m.z),
+                        center = new[] { m.x, m.z }, height = m.height, radius = m.radius,
+                    };
+                    d.rowKeys.Add("Position"); d.rowVals.Add(F(m.x, 2) + ", " + F(m.z, 2) + " m");
+                    d.rowKeys.Add("Height"); d.rowVals.Add(F(m.height, 2) + " m");
+                    d.rowKeys.Add("Width"); d.rowVals.Add(F(m.width, 2) + " m");
+                    d.rowKeys.Add("Radius"); d.rowVals.Add(F(m.radius, 2) + " m");
+                    d.rowKeys.Add("Parts"); d.rowVals.Add(m.parts.ToString());
+                    labels.Add(d);
+                }
+            }
+            labelRectsPx = new Rect[labels.Count];
+            labelVisible = new bool[labels.Count];
+        }
+
+        void UpdateLabelScreenRects()
+        {
+            Vector3 mouse = Input.mousePosition;
+            for (int i = 0; i < labels.Count; i++)
+            {
+                var def = labels[i];
+                bool vis = labelsOn;
+                Vector3 sp = Vector3.zero;
+                if (vis)
+                {
+                    sp = cam.WorldToScreenPoint(U(def.anchor));
+                    vis = sp.z > 0.05f && sp.x >= -20f && sp.x <= Screen.width + 20f && sp.y >= -20f && sp.y <= Screen.height + 20f;
+                }
+                if (vis)
+                {
+                    float dist = Vector3.Distance(cam.transform.position, U(def.anchor));
+                    if (def.kind == 1 && dist > 75f) vis = false;
+                    else if (def.kind == 2 && dist > 62f) vis = false;
+                    if (vis && mode == Mode.Walk)
+                    {
+                        float dx = def.anchor.x - walker.x, dz = def.anchor.z - walker.z;
+                        if (Mathf.Sqrt(dx * dx + dz * dz) > 70f) vis = false;
+                    }
+                }
+                labelVisible[i] = vis;
+                if (!vis) { labelRectsPx[i] = new Rect(); continue; }
+                float w = Mathf.Max(46f, 8.2f * def.shortName.Length + 18f), h = 22f;
+                // label text rect in GUI (scaled) space around the projected point
+                float scale = Mathf.Clamp(Screen.height / 900f, 0.75f, 1.6f);
+                float gx = sp.x / scale, gy = (Screen.height - sp.y) / scale;
+                float pxW = w * scale, pxH = h * scale;
+                float px = sp.x - pxW * 0.5f, py = Screen.height - sp.y - pxH * 0.5f;
+                labelRectsPx[i] = new Rect(px, py, pxW, pxH);
+                // store GUI-space centre in anchorU temporarily? keep separate arrays below
+                labelGuiX[i] = gx; labelGuiY[i] = gy;
+            }
+        }
+        float[] labelGuiX = new float[0];
+        float[] labelGuiY = new float[0];
+
+        void SelectLabel(int i)
+        {
+            if (i < 0 || i >= labels.Count) return;
+            selectedLabel = i;
+            JumpToLabel(labels[i]);
+        }
+
+        void CloseCard() { selectedLabel = -1; }
+
+        void JumpToLabel(LabelDef def)
+        {
+            float px, py, pz, lx, ly, lz;
+            if (def.kind == 0)
+            {
+                float ext = Mathf.Max(def.extent, 8f);
+                float dist = Mathf.Max(18f, ext * 1.9f);
+                px = def.center[0] + 0.62f * dist; py = Mathf.Max(13f, ext * 0.95f); pz = def.center[1] + 0.78f * dist;
+                lx = def.center[0]; ly = 1.4f; lz = def.center[1];
+            }
+            else if (def.kind == 1)
+            {
+                float[] fc = def.center;
+                foreach (var door in data.doors) if (door.name == def.title && door.fromCenter != null) { fc = door.fromCenter; break; }
+                float dx = def.center[0] - fc[0], dz = def.center[1] - fc[1];
+                float len = Mathf.Sqrt(dx * dx + dz * dz);
+                if (len < 1e-4f) { dx = 0f; dz = 1f; len = 1f; }
+                dx /= len; dz /= len;
+                px = def.center[0] + dx * 13f; py = 3.4f; pz = def.center[1] + dz * 13f;
+                lx = def.center[0]; ly = 2.2f; lz = def.center[1];
+            }
+            else
+            {
+                float h = def.height > 0f ? def.height : 4f;
+                float dist = Mathf.Max(8f, h * 1.75f + 3f);
+                px = def.center[0] + 0.65f * dist; py = h * 0.78f; pz = def.center[1] + 0.76f * dist;
+                lx = def.center[0]; ly = h * 0.48f; lz = def.center[1];
+            }
+            mode = Mode.Cam;
+            customCam = true;
+            cam.orthographic = false;
+            cam.fieldOfView = 52f;
+            cam.nearClipPlane = 0.1f;
+            cam.farClipPlane = 900f;
+            Vector3 p = U(px, py, pz), l = U(lx, ly, lz);
+            cam.transform.position = p;
+            cam.transform.rotation = Quaternion.LookRotation((l - p).normalized, Vector3.up);
+        }
+
+        // ---------------------------------------------------- render options ---
+        void ApplyMapsToMaterial()
+        {
+            bool on = texturesOn && quality != "low";
+            if (worldMat != null && worldMat.HasProperty("_MapsOn")) worldMat.SetFloat("_MapsOn", on ? 1f : 0f);
+        }
+
+        void ApplyQuality(string q)
+        {
+            quality = (q == "medium" || q == "low") ? q : "high";
+            if (sunLight != null)
+            {
+                sunLight.shadows = quality == "high" ? LightShadows.Soft : LightShadows.None;
+            }
+            bool fills = quality != "low";
+            foreach (var l in fillLights) if (l != null) l.enabled = fills;
+            if (cam != null) cam.allowMSAA = quality != "low";
+            ApplyMapsToMaterial();
+        }
+
+        void CycleQuality()
+        {
+            ApplyQuality(quality == "high" ? "medium" : quality == "medium" ? "low" : "high");
+        }
+
+        void ToggleTextures()
+        {
+            texturesOn = !texturesOn;
+            ApplyMapsToMaterial();
+        }
+
+        void ToggleLabels()
+        {
+            labelsOn = !labelsOn;
+            if (!labelsOn) CloseCard();
+        }
+
+        // ------------------------------------------------------------ start ---
         void Start()
         {
             var args = Environment.GetCommandLineArgs();
-            string shot = null;
+            string shot = null, uiShot = null;
+            string uiLabel = "MEDBAY";
+            int profileFrames = 0;
+            bool playtest = false;
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "-ringcam" && i + 1 < args.Length)
                 {
                     camIndex = FindCam(data, args[i + 1]);
-                    if (mode == Mode.Cam) ApplyPreset(cam, data, data.cams[camIndex]);
+                    if (mode == Mode.Cam) { customCam = false; ApplyPreset(cam, data, data.cams[camIndex]); }
                 }
                 else if (args[i] == "-ringwalk" && i + 3 < args.Length)
                 {
@@ -128,8 +396,29 @@ namespace Ironhold
                 {
                     shot = args[i + 1];
                 }
+                else if (args[i] == "-ringuishot" && i + 1 < args.Length)
+                {
+                    uiShot = args[i + 1];
+                }
+                else if (args[i] == "-ringlabel" && i + 1 < args.Length)
+                {
+                    uiLabel = args[i + 1];
+                }
+                else if (args[i] == "-ringplaytest")
+                {
+                    playtest = true;
+                }
+                else if (args[i] == "-ringprofile")
+                {
+                    profileFrames = 240;
+                    if (i + 1 < args.Length) int.TryParse(args[i + 1], out profileFrames);
+                    if (profileFrames < 30) profileFrames = 240;
+                }
             }
-            if (!string.IsNullOrEmpty(shot)) StartCoroutine(CaptureAndQuit(shot));
+            if (playtest) StartCoroutine(RunPlaytest());
+            else if (profileFrames > 0) StartCoroutine(RunProfile(profileFrames));
+            else if (!string.IsNullOrEmpty(uiShot)) StartCoroutine(CaptureUI(uiShot, uiLabel));
+            else if (!string.IsNullOrEmpty(shot)) StartCoroutine(CaptureAndQuit(shot));
         }
 
         IEnumerator CaptureAndQuit(string path)
@@ -162,24 +451,275 @@ namespace Ironhold
             Application.Quit(0);
         }
 
+        // full-window capture (includes the OnGUI labels and info card)
+        IEnumerator CaptureUI(string path, string labelTitle)
+        {
+            yield return new WaitForSecondsRealtime(0.5f);
+            for (int i = 0; i < labels.Count; i++)
+            {
+                if (labels[i].title == labelTitle) { SelectLabel(i); break; }
+            }
+            yield return new WaitForSecondsRealtime(0.6f);
+            yield return new WaitForEndOfFrame();
+            string full = Path.GetFullPath(path);
+            Directory.CreateDirectory(Path.GetDirectoryName(full));
+            ScreenCapture.CaptureScreenshot(full);
+            for (int i = 0; i < 120 && !File.Exists(full); i++) yield return null;
+            for (int i = 0; i < 10; i++) yield return null;
+            Debug.Log("RING_UISHOT_SAVED " + full + " exists=" + File.Exists(full) + " screen=" + Screen.width + "x" + Screen.height);
+            Application.Quit(0);
+        }
+
+        // ------------------------------------------------- built-player test ---
+        IEnumerator RunPlaytest()
+        {
+            for (int i = 0; i < 4; i++) yield return null;
+            int passed = 0, failed = 0;
+            Action<string, bool, string> check = (name, ok, detail) =>
+            {
+                if (ok) passed++; else failed++;
+                Debug.Log((ok ? "RING_PLAYTEST PASS " : "RING_PLAYTEST FAIL ") + name + " :: " + detail);
+            };
+
+            // data + labels
+            int wantLabels = (data.rooms != null ? data.rooms.Length : 0) + (data.doors != null ? data.doors.Length : 0) + (data.mechs != null ? data.mechs.Length : 0);
+            check("labels loaded", labels.Count == wantLabels && labels.Count >= 50,
+                labels.Count + " labels (rooms+doors+mechs), " + wantLabels + " expected");
+            check("fill lights found", fillLights.Count == (data.fillLights != null ? data.fillLights.Length : 0) && fillLights.Count == 28,
+                fillLights.Count + " fill lights");
+            check("sun light found", sunLight != null, sunLight != null ? sunLight.name : "missing");
+            check("world material found", worldMat != null && worldMat.HasProperty("_MapsOn"), worldMat != null ? worldMat.shader.name : "missing");
+
+            // camera presets
+            int c0 = camIndex;
+            CycleCam(1);
+            check("cam next", camIndex == (c0 + 1) % data.cams.Length && mode == Mode.Cam, "cam " + c0 + " -> " + camIndex);
+            CycleCam(-1);
+            check("cam prev", camIndex == c0 && mode == Mode.Cam, "cam back to " + camIndex);
+            UpdateLabelScreenRects();
+            int visibleNow = 0;
+            for (int i = 0; i < labels.Count; i++) if (labelVisible[i]) visibleNow++;
+            check("labels projected in overview", visibleNow >= 8, visibleNow + " of " + labels.Count + " labels on screen " + Screen.width + "x" + Screen.height);
+
+            // label toggle, card and jump view
+            ToggleLabels();
+            check("labels off", !labelsOn && selectedLabel < 0, "off");
+            ToggleLabels();
+            check("labels on", labelsOn, "on");
+            int medLabel = -1;
+            for (int i = 0; i < labels.Count; i++) if (labels[i].kind == 0 && labels[i].title == "MEDBAY") { medLabel = i; break; }
+            check("medbay label found", medLabel >= 0, medLabel >= 0 ? labels[medLabel].title : "missing");
+            if (medLabel >= 0)
+            {
+                SelectLabel(medLabel);
+                check("label card open", selectedLabel == medLabel && customCam && cam.fieldOfView == 52f,
+                    "title " + labels[medLabel].title + ", fov " + cam.fieldOfView);
+                UpdateLabelScreenRects();
+                var mr = labelRectsPx[medLabel];
+                check("label projection at medbay", labelVisible[medLabel] && mr.width > 10f && mr.xMin >= -5f && mr.xMax <= Screen.width + 5f && mr.yMin >= -5f && mr.yMax <= Screen.height + 5f,
+                    "medbay rect " + F(mr.x, 0) + "," + F(mr.y, 0) + " " + F(mr.width, 0) + "x" + F(mr.height, 0) + " on " + Screen.width + "x" + Screen.height);
+                CloseCard();
+                check("label card closed", selectedLabel < 0, "closed");
+            }
+
+            // quality + textures
+            ApplyQuality("high");
+            bool highOk = sunLight != null && sunLight.shadows == LightShadows.Soft && fillLights.TrueForAll(l => l.enabled) && worldMat.GetFloat("_MapsOn") > 0.5f;
+            check("quality high", highOk, "shadows soft, fills on, maps on");
+            CycleQuality();
+            bool medOk = quality == "medium" && sunLight.shadows == LightShadows.None && fillLights.TrueForAll(l => l.enabled);
+            check("quality medium", medOk, "shadows off, fills on");
+            CycleQuality();
+            bool lowOk = quality == "low" && sunLight.shadows == LightShadows.None && fillLights.TrueForAll(l => !l.enabled) && worldMat.GetFloat("_MapsOn") < 0.5f;
+            check("quality low", lowOk, "shadows off, fills off, maps off");
+            CycleQuality();
+            check("quality back to high", quality == "high", quality);
+            ToggleTextures();
+            bool texOff = worldMat.GetFloat("_MapsOn") < 0.5f;
+            ToggleTextures();
+            bool texOn = worldMat.GetFloat("_MapsOn") > 0.5f;
+            check("texture toggle", texOff && texOn, "off then on");
+
+            // orbit
+            EnterOrbit();
+            check("enter orbit", mode == Mode.Orbit && !cam.orthographic, "mode " + mode);
+            ExitToCam();
+            check("exit orbit", mode == Mode.Cam && !customCam, "mode " + mode);
+
+            // walk mode, look, and routes through the doors
+            EnterWalkAt(data.spawn.x, data.spawn.z, data.spawn.yaw);
+            check("enter walk at spawn", mode == Mode.Walk && Mathf.Abs(walker.x - data.spawn.x) < 0.01f && Mathf.Abs(walker.z - data.spawn.z) < 0.01f,
+                "at (" + F(walker.x, 1) + "," + F(walker.z, 1) + ") floor " + F(walker.y, 2));
+            float yaw0 = walker.yaw, pitch0 = walker.pitch;
+            walker.Look(120f, 40f);
+            check("walk look", Mathf.Abs(walker.yaw - yaw0) > 0.05f && Mathf.Abs(walker.pitch - pitch0) > 0.05f,
+                "yaw " + F(walker.yaw, 2) + ", pitch " + F(walker.pitch, 2));
+            walker.yaw = data.spawn.yaw; walker.pitch = 0f;
+
+            bool toMedbay = false, toMess = false, toCommand = false;
+            yield return null;
+            // spawn -> door-3 -> gallery -> door-10 -> staff hallway -> door-13 -> medbay
+            // routes planned on the ring collision grid (0.35 m cells) and simplified to clear straight lines
+            var routeMed = new[] {
+                new Vector2(-15.05f, 4.45f), new Vector2(-30.45f, 4.45f), new Vector2(-35.7f, 10.05f),
+                new Vector2(-39.2f, 30.7f), new Vector2(-42.5f, 30f),
+            };
+            toMedbay = WalkRoute(routeMed);
+            check("playtest walk to medbay", toMedbay && col.RoomNameAt(walker.x, walker.z) == "MEDBAY",
+                "end (" + F(walker.x, 1) + "," + F(walker.z, 1) + ") room " + (col.RoomNameAt(walker.x, walker.z) ?? "none"));
+            if (toMedbay)
+            {
+                var routeMess = new[] {
+                    new Vector2(-44.45f, 19.15f), new Vector2(-60.55f, 19.15f), new Vector2(-63f, 32f),
+                };
+                toMess = WalkRoute(routeMess);
+                check("playtest walk to mess hall", toMess && col.RoomNameAt(walker.x, walker.z) == "MESS HALL",
+                    "end (" + F(walker.x, 1) + "," + F(walker.z, 1) + ") room " + (col.RoomNameAt(walker.x, walker.z) ?? "none"));
+                var routeCmd = new[] {
+                    new Vector2(-60.55f, 19.15f), new Vector2(-44.45f, 19.15f), new Vector2(-40.25f, 30.7f), new Vector2(-38.5f, 30f),
+                    new Vector2(-35.35f, 9.35f), new Vector2(-30.1f, 4.45f), new Vector2(-14.35f, 4.45f), new Vector2(-14.35f, 15.3f),
+                    new Vector2(-21f, 19.5f), new Vector2(-20.3f, 31.75f), new Vector2(-17.5f, 35f),
+                };
+                toCommand = WalkRoute(routeCmd);
+                check("playtest walk to command office", toCommand && col.RoomNameAt(walker.x, walker.z) == "COMMAND OFFICE",
+                    "end (" + F(walker.x, 1) + "," + F(walker.z, 1) + ") room " + (col.RoomNameAt(walker.x, walker.z) ?? "none"));
+            }
+
+            // entrance stairs and wall / glass stops with fresh walkers
+            {
+                var w = new RingWalker(col);
+                EnterWalkAt(0f, 12f, 0f);
+                bool stairStart = w.Set(0f, 12f, 0f) && WalkWalker(w, new[] { new Vector2(0f, 25f), new Vector2(0f, 29.0f) });
+                float fy = col.FloorAt(w.x, w.z) ?? 99f;
+                check("playtest stairs floor", stairStart && Mathf.Abs(fy - (-0.55f)) < 0.02f, "at (" + F(w.x, 2) + "," + F(w.z, 2) + ") floor " + F(fy, 2));
+                w.yaw = Mathf.PI;
+                for (int i = 0; i < 120; i++) w.Step(1f / 60f, 1f, 0f, 0f, false);
+                check("playtest stairs bottom stop", w.z > 29.6f && w.z <= 30.01f && !col.CanStand(w.x, 30.2f), "stopped at z=" + F(w.z, 2));
+
+                var w2 = new RingWalker(col);
+                w2.Set(15f, -10f, -Mathf.PI * 0.5f);
+                for (int i = 0; i < 150; i++) w2.Step(1f / 60f, 1f, 0f, 0f, false);
+                check("playtest pit wall stop", w2.x > 18.8f && w2.x < 19.8f && !col.CanStand(w2.x + 0.25f, w2.z), "stopped at x=" + F(w2.x, 2));
+
+                var w3 = new RingWalker(col);
+                bool gStart = w3.Set(-29.5f, -1.5f, 0f);
+                for (int i = 0; i < 120; i++) w3.Step(1f / 60f, 1f, 0f, 0f, false);
+                check("playtest glass stop", gStart && w3.z < -2.9f && w3.z > -3.5f && !col.CanStand(w3.x, w3.z - 0.05f), "stopped at z=" + F(w3.z, 2));
+            }
+
+            // blast doors: raised panels, floor passage open
+            check("playtest blast doors open", col.CanStand(25f, 2.5f) && col.CanStand(70f, 2.5f), "floor passage at x=25 and x=70");
+
+            // walk-cycle / renderer check
+            yield return new WaitForEndOfFrame();
+            check("playtest camera at walker", mode == Mode.Walk && cam.transform.position.y > 1.5f,
+                "cam y " + F(cam.transform.position.y, 2) + ", mode " + mode);
+
+            Debug.Log("RING_PLAYTEST_RESULT " + (failed == 0 ? "PASS" : "FAIL") + " passed=" + passed + " failed=" + failed);
+            Application.Quit(failed == 0 ? 0 : 1);
+        }
+
+        bool WalkRoute(Vector2[] waypoints)
+        {
+            bool ok = WalkWalker(walker, waypoints);
+            ApplyWalkPose(cam, col, walker.x, walker.z, walker.yaw, walker.pitch);
+            return ok;
+        }
+
+        bool WalkWalker(RingWalker w, Vector2[] waypoints)
+        {
+            float dt = 1f / 120f;
+            for (int p = 0; p < waypoints.Length; p++)
+            {
+                float tx = waypoints[p].x, tz = waypoints[p].y;
+                bool reached = false;
+                float t = 0f;
+                float tol = p == waypoints.Length - 1 ? 0.4f : 0.05f;
+                for (; t < 120f; t += dt)
+                {
+                    float dx = tx - w.x, dz = tz - w.z;
+                    if (Mathf.Sqrt(dx * dx + dz * dz) <= tol) { reached = true; break; }
+                    w.yaw = Mathf.Atan2(-dx, -dz);
+                    w.Step(dt, 1f, 0f, 0f, false);
+                }
+                if (!reached)
+                {
+                    Debug.Log("RING_PLAYTEST_ROUTE blocked near waypoint " + p + " (" + F(tx) + "," + F(tz) + ") at (" + F(w.x, 2) + "," + F(w.z, 2) + ")");
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        // ----------------------------------------------------- frame profile ---
+        IEnumerator RunProfile(int frames)
+        {
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
+            for (int i = 0; i < 30; i++) yield return null;
+
+            yield return ProfileView("overview", frames);
+
+            mode = Mode.Cam;
+            customCam = false;
+            ApplyPreset(cam, data, data.cams[camIndex]);
+            yield return null;
+            // second pass: first-person view at the bay ring
+            ApplyWalkPose(cam, col, 2.5f, -47.5f, Mathf.PI * 0.5f, 0f);
+            yield return ProfileView("walk-ring", frames);
+
+            Application.Quit(0);
+        }
+
+        IEnumerator ProfileView(string name, int frames)
+        {
+            var sw = new System.Diagnostics.Stopwatch();
+            var times = new float[frames];
+            for (int i = 0; i < 10; i++) yield return null;
+            sw.Start();
+            for (int i = 0; i < frames; i++)
+            {
+                float t0 = sw.ElapsedTicks * 1000f / System.Diagnostics.Stopwatch.Frequency;
+                yield return null;
+                float t1 = sw.ElapsedTicks * 1000f / System.Diagnostics.Stopwatch.Frequency;
+                times[i] = t1 - t0;
+            }
+            sw.Stop();
+            float sum = 0f, max = 0f;
+            foreach (float t in times) { sum += t; if (t > max) max = t; }
+            var sorted = (float[])times.Clone();
+            Array.Sort(sorted);
+            float p95 = sorted[Mathf.Clamp(Mathf.FloorToInt(sorted.Length * 0.95f), 0, sorted.Length - 1)];
+            float avg = sum / frames;
+            Debug.Log("RING_PROFILE cam=" + name + " frames=" + frames + " avg_ms=" + F(avg, 2) + " p95_ms=" + F(p95, 2) +
+                      " max_ms=" + F(max, 2) + " fps=" + F(avg > 0f ? 1000f / avg : 0f, 1) +
+                      " resolution=" + Screen.width + "x" + Screen.height + " quality=" + quality);
+        }
+
+        // ------------------------------------------------------------ camera ---
         public void EnterWalkAt(float x, float z, float yaw)
         {
             if (!walker.Set(x, z, yaw)) walker.Enter();
             else { walker.pitch = 0f; walker.y = col.FloorAt(x, z) ?? 0f; }
             mode = Mode.Walk;
+            customCam = false;
+            CloseCard();
+            ApplyWalkPose(cam, col, walker.x, walker.z, walker.yaw, walker.pitch);
         }
 
         void EnterWalk()
         {
             walker.Enter();
             mode = Mode.Walk;
-            ApplyPreset(cam, data, data.cams[camIndex]);
+            customCam = false;
+            CloseCard();
             ApplyWalkPose(cam, col, walker.x, walker.z, walker.yaw, walker.pitch);
         }
 
         void ExitToCam()
         {
             mode = Mode.Cam;
+            customCam = false;
             ApplyPreset(cam, data, data.cams[camIndex]);
         }
 
@@ -204,6 +744,7 @@ namespace Ironhold
             orbitTheta = Mathf.Atan2(off.x, off.z);
             orbitPhi = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(off.y / (len > 1e-6f ? len : 1f), -1f, 1f)), 0.03f, 1.52f);
             mode = Mode.Orbit;
+            customCam = false;
             UpdateOrbitCamera();
         }
 
@@ -229,7 +770,30 @@ namespace Ironhold
             int n = data.cams.Length;
             camIndex = ((camIndex + dir) % n + n) % n;
             mode = Mode.Cam;
+            customCam = false;
             ApplyPreset(cam, data, data.cams[camIndex]);
+        }
+
+        bool IsOverHud(Vector3 mouse)
+        {
+            float my = Screen.height - mouse.y;
+            if (hudRect.width > 0 && my < hudRect.height && mouse.x < hudRect.width) return true;
+            if (cardRectPx.width > 0 && cardRectPx.Contains(new Vector2(mouse.x, Screen.height - mouse.y))) return true;
+            return false;
+        }
+
+        bool LabelHit(Vector3 mouse, out int index)
+        {
+            index = -1;
+            if (!labelsOn) return false;
+            float my = Screen.height - mouse.y;
+            var mp = new Vector2(mouse.x, my);
+            for (int i = 0; i < labels.Count; i++)
+            {
+                if (!labelVisible[i]) continue;
+                if (labelRectsPx[i].Contains(mp)) { index = i; return true; }
+            }
+            return false;
         }
 
         void Update()
@@ -237,8 +801,13 @@ namespace Ironhold
             if (data == null) return;
             float dt = Mathf.Min(0.1f, Time.deltaTime);
             if (dt > 0f) fpsSmoothed = Mathf.Lerp(fpsSmoothed, 1f / dt, 0.05f);
+            if (labelGuiX.Length != labels.Count) { labelGuiX = new float[labels.Count]; labelGuiY = new float[labels.Count]; }
 
-            if (Input.GetKeyDown(KeyCode.Escape) && mode != Mode.Cam) { ExitToCam(); }
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (selectedLabel >= 0) CloseCard();
+                else if (mode != Mode.Cam) ExitToCam();
+            }
             if (Input.GetKeyDown(KeyCode.LeftBracket)) CycleCam(-1);
             if (Input.GetKeyDown(KeyCode.RightBracket)) CycleCam(1);
             if (Input.GetKeyDown(KeyCode.O))
@@ -246,11 +815,27 @@ namespace Ironhold
                 if (mode == Mode.Orbit) ExitToCam(); else EnterOrbit();
             }
             if (Input.GetKeyDown(KeyCode.W) && mode != Mode.Walk) EnterWalk();
+            if (Input.GetKeyDown(KeyCode.L)) ToggleLabels();
+            if (Input.GetKeyDown(KeyCode.T)) ToggleTextures();
+            if (Input.GetKeyDown(KeyCode.Q)) CycleQuality();
 
-            // Mouse look / orbit drag: ignore drags that start on the HUD panel
+            // label projection + click / drag handling
+            UpdateLabelScreenRects();
             Vector3 mouse = Input.mousePosition;
-            bool overHud = hudRect.width > 0 && (Screen.height - mouse.y) < hudRect.height && mouse.x < hudRect.width;
-            if (Input.GetMouseButtonDown(0) && !overHud) dragging = true;
+            bool overHud = IsOverHud(mouse);
+            if (Input.GetMouseButtonDown(0) && !overHud)
+            {
+                int hitIdx;
+                if (LabelHit(mouse, out hitIdx))
+                {
+                    SelectLabel(hitIdx);
+                }
+                else
+                {
+                    dragging = true;
+                    if (selectedLabel >= 0) CloseCard();
+                }
+            }
             if (Input.GetMouseButtonUp(0)) dragging = false;
             Vector3 delta = mouse - lastMouse;
             lastMouse = mouse;
@@ -290,6 +875,7 @@ namespace Ironhold
             }
         }
 
+        // --------------------------------------------------------------- HUD ---
         void OnGUI()
         {
             if (data == null) return;
@@ -304,7 +890,7 @@ namespace Ironhold
             var hint = new GUIStyle(GUI.skin.label) { fontSize = 11, wordWrap = true };
             hint.normal.textColor = new Color(0.85f, 0.9f, 0.93f);
 
-            var panel = new Rect(10, 10, 400, 156);
+            var panel = new Rect(10, 10, 420, 232);
             hudRect = new Rect(0, 0, (panel.xMax + 8) * scale, (panel.yMax + 8) * scale);
             GUI.Box(panel, GUIContent.none);
             GUI.Label(new Rect(panel.x + 10, panel.y + 6, panel.width - 20, 22), data.title, title);
@@ -322,6 +908,10 @@ namespace Ironhold
             {
                 line = string.Format(CultureInfo.InvariantCulture, "ORBIT  dist {0:0.0} m  {1:0} fps", orbitDist, fpsSmoothed);
             }
+            else if (customCam)
+            {
+                line = string.Format(CultureInfo.InvariantCulture, "LABEL VIEW  {0}  {1:0} fps", selectedLabel >= 0 ? labels[selectedLabel].title : "custom", fpsSmoothed);
+            }
             else
             {
                 line = string.Format(CultureInfo.InvariantCulture, "CAM {0}/{1}  {2}  {3:0} fps",
@@ -330,6 +920,8 @@ namespace Ironhold
             GUI.Label(new Rect(panel.x + 10, panel.y + 47, panel.width - 20, 18), line, hint);
             GUI.Label(new Rect(panel.x + 10, panel.y + 65, panel.width - 20, 30),
                 "[ ] cameras  ·  drag orbit  ·  wheel zoom  ·  W walk  ·  O orbit  ·  Esc back", hint);
+            GUI.Label(new Rect(panel.x + 10, panel.y + 88, panel.width - 20, 18),
+                string.Format("L labels: {0}  ·  T textures: {1}  ·  Q quality: {2}", labelsOn ? "on" : "off", texturesOn ? "on" : "off", quality), hint);
 
             float bw = 86f, bh = 26f, by = panel.y + 112f;
             if (GUI.Button(new Rect(panel.x + 10, by, bw, bh), "Walk (W)")) EnterWalk();
@@ -341,12 +933,67 @@ namespace Ironhold
             if (GUI.Button(new Rect(panel.x + 10 + (bw + 8) * 3, by, bw, bh), "Next ]")) CycleCam(1);
             if (GUI.Button(new Rect(panel.x + 10, by + 34, bw, bh), mode == Mode.Cam ? "Cameras" : "Exit (Esc)"))
                 ExitToCam();
+            if (GUI.Button(new Rect(panel.x + 10 + bw + 8, by + 34, bw, bh), labelsOn ? "Labels on" : "Labels off")) ToggleLabels();
+            if (GUI.Button(new Rect(panel.x + 10 + (bw + 8) * 2, by + 34, bw, bh), texturesOn ? "Maps on" : "Maps off")) ToggleTextures();
+            if (GUI.Button(new Rect(panel.x + 10 + (bw + 8) * 3, by + 34, bw, bh), "Quality " + quality)) CycleQuality();
 
             if (mode == Mode.Walk)
             {
                 var wh = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, fontSize = 12 };
                 GUI.Box(new Rect(Screen.width / scale * 0.5f - 210, 10, 420, 28),
-                    "WASD move  ·  Shift run  ·  drag to look  ·  Esc exit", wh);
+                    "WASD move  ·  Shift run  ·  drag to look  ·  Esc exit");
+            }
+
+            // world labels (port of the web viewer labels)
+            if (labelsOn && labelVisible.Length == labels.Count)
+            {
+                for (int i = 0; i < labels.Count; i++)
+                {
+                    if (!labelVisible[i]) continue;
+                    var def = labels[i];
+                    var st = new GUIStyle(GUI.skin.box) { fontSize = 11, alignment = TextAnchor.MiddleCenter, wordWrap = false, padding = new RectOffset(4, 4, 2, 2) };
+                    if (def.kind == 0) st.normal.textColor = new Color(0.87f, 0.94f, 1f);
+                    else if (def.kind == 1) st.normal.textColor = new Color(1f, 0.85f, 0.55f);
+                    else st.normal.textColor = new Color(0.72f, 0.95f, 0.82f);
+                    if (i == selectedLabel) { st.normal.textColor = Color.white; st.fontStyle = FontStyle.Bold; }
+                    float w = Mathf.Max(46f, 8.2f * def.shortName.Length + 18f), h = 22f;
+                    var r = new Rect(labelGuiX[i] - w * 0.5f, labelGuiY[i] - h * 0.5f, w, h);
+                    GUI.Box(r, def.shortName, st);
+                }
+            }
+
+            // info card for the selected label
+            if (selectedLabel >= 0 && selectedLabel < labels.Count)
+            {
+                var def = labels[selectedLabel];
+                float cw = 340f, ch = Mathf.Min(520f, 96f + def.rowKeys.Count * 19f);
+                var card = new Rect(Screen.width / scale - cw - 14f, 100f, cw, ch);
+                cardRectPx = new Rect(card.x * scale, card.y * scale, card.width * scale, card.height * scale);
+                GUI.Box(card, GUIContent.none);
+                string kindText = def.kind == 0 ? "ROOM / AREA" : def.kind == 1 ? "DOOR" : "MECH";
+                var kst = new GUIStyle(GUI.skin.label) { fontSize = 10, fontStyle = FontStyle.Bold };
+                kst.normal.textColor = new Color(1f, 0.81f, 0.42f);
+                GUI.Label(new Rect(card.x + 10, card.y + 6, card.width - 44, 16), kindText, kst);
+                var tst = new GUIStyle(GUI.skin.label) { fontSize = 14, fontStyle = FontStyle.Bold, wordWrap = true };
+                tst.normal.textColor = Color.white;
+                GUI.Label(new Rect(card.x + 10, card.y + 22, card.width - 44, 22), def.title, tst);
+                var sst = new GUIStyle(GUI.skin.label) { fontSize = 11 };
+                sst.normal.textColor = new Color(0.72f, 0.82f, 0.88f);
+                GUI.Label(new Rect(card.x + 10, card.y + 45, card.width - 20, 16), def.sub, sst);
+                var rst = new GUIStyle(GUI.skin.label) { fontSize = 11, wordWrap = true };
+                rst.normal.textColor = new Color(0.9f, 0.94f, 0.96f);
+                float y = card.y + 66f;
+                for (int i = 0; i < def.rowKeys.Count; i++)
+                {
+                    GUI.Label(new Rect(card.x + 10, y, 104, 16), def.rowKeys[i], sst);
+                    GUI.Label(new Rect(card.x + 114, y, card.width - 124, 30), def.rowVals[i], rst);
+                    y += 19f;
+                }
+                if (GUI.Button(new Rect(card.x + card.width - 28, card.y + 6, 20, 20), "X")) CloseCard();
+            }
+            else
+            {
+                cardRectPx = new Rect();
             }
             GUI.matrix = old;
         }

@@ -1490,11 +1490,108 @@ function computeTangents(m, verts, idx) {
 }
 
 // ---------------------------------------------------- collision export (pass 4) ---
+// hit test for the door clearance pass (walking band, horizontal only)
+function hitsBand(x, z, radius) {
+  const yLo = BAND_Y0, yHi = BAND_Y1, r2q = radius * radius;
+  for (const b of COL.boxes) {
+    if (b.max[1] <= yLo || b.min[1] >= yHi) continue;
+    if (x < b.min[0] - radius || x > b.max[0] + radius || z < b.min[2] - radius || z > b.max[2] + radius) continue;
+    const px = Math.max(b.min[0], Math.min(x, b.max[0])), pz = Math.max(b.min[2], Math.min(z, b.max[2]));
+    const dx = x - px, dz = z - pz;
+    if (dx * dx + dz * dz < r2q) return true;
+  }
+  for (const o of COL.obbs) {
+    if (o.y1 <= yLo || o.y0 >= yHi) continue;
+    const dx = x - o.x, dz = z - o.z, rr = Math.hypot(o.w, o.d) / 2 + radius;
+    if (dx * dx + dz * dz > rr * rr) continue;
+    const co = Math.cos(o.rot), si = Math.sin(o.rot);
+    const lx = dx * co + dz * si, lz = -dx * si + dz * co;
+    const qx = Math.max(-o.w / 2, Math.min(lx, o.w / 2)), qz = Math.max(-o.d / 2, Math.min(lz, o.d / 2));
+    const ex = lx - qx, ez = lz - qz;
+    if (ex * ex + ez * ez < r2q) return true;
+  }
+  for (const cy of COL.cyls) {
+    if (cy.y1 <= yLo || cy.y0 >= yHi) continue;
+    const dx = x - cy.x, dz = z - cy.z, rr = cy.r + radius;
+    if (dx * dx + dz * dz < rr * rr) return true;
+  }
+  for (const a of COL.arcs) {
+    if (a.y1 <= yLo || a.y0 >= yHi) continue;
+    const dx = x - a.cx, dz = z - a.cz, d = Math.hypot(dx, dz), half = a.thick / 2;
+    if (d < a.r - half - radius || d > a.r + half + radius) continue;
+    const ang = Math.atan2(dz, dx);
+    let inArc = false;
+    for (let k = -2; k <= 2; k++) { const t = ang + k * Math.PI * 2; if (t >= a.a0 && t <= a.a1) { inArc = true; break; } }
+    if (inArc) return true;
+    for (const t of [a.a0, a.a1]) {
+      const ex = a.cx + a.r * Math.cos(t) - x, ez = a.cz + a.r * Math.sin(t) - z, rr = half + radius;
+      if (ex * ex + ez * ez < rr * rr) return true;
+    }
+  }
+  return false;
+}
+// widest free gap across the passage cross-section between lo and hi on the cross axis
+function freeGap(px, pz, cross, lo, hi, radius) {
+  let best = 0, run = 0;
+  for (let t = lo; t <= hi + 1e-9; t += 0.02) {
+    const x = cross === 'x' ? px + t : px, z = cross === 'z' ? pz + t : pz;
+    if (hitsBand(x, z, radius)) run = 0;
+    else { run += 0.02; if (run > best) best = run; }
+  }
+  return best;
+}
+// Clear width of each door / hall from the collision shapes, and the mechs that fit.
+// The blast door panels in buildArenaDoors are raised: they hang at y 3.5..5.32 over
+// the arena doorways, so the floor passage under them is open.
+function doorClearance(DOOR_HEADER_Y) {
+  const walkerWidth = 0.76; // 2 x player radius 0.38 m
+  const mechs = COL.mechs.map((m) => ({ key: m.key, height: m.height, width: r2(2 * m.radius) }));
+  const passFor = (clearWidth, headerY) => mechs.filter((m) => m.width <= clearWidth && m.height <= headerY).map((m) => m.key);
+  const doors = [];
+  for (const c of CONNS) {
+    if (c.kind !== 'door' && c.kind !== 'hall') continue;
+    const axis = (c.x1 - c.x0) >= (c.z1 - c.z0) ? 'x' : 'z'; // passage direction
+    const cross = axis === 'x' ? 'z' : 'x';
+    const len = axis === 'x' ? c.x1 - c.x0 : c.z1 - c.z0;
+    const cx = (c.x0 + c.x1) / 2, cz = (c.z0 + c.z1) / 2;
+    // stations every 0.5 m across the middle 60% of the link (the doorway and its approach)
+    const c0 = axis === 'x' ? c.z0 : c.x0, c1 = axis === 'x' ? c.z1 : c.x1;
+    let clear = Infinity;
+    for (let o = -0.3 * len; o <= 0.3 * len + 1e-6; o += 0.5) {
+      const px = axis === 'x' ? cx + o : cx, pz = axis === 'x' ? cz : cz + o;
+      clear = Math.min(clear, freeGap(px, pz, cross, c0 - (cross === 'x' ? px : pz), c1 - (cross === 'x' ? px : pz), 0.01));
+    }
+    clear = r2(clear);
+    doors.push({
+      id: c.id, kind: c.kind === 'hall' ? 'hall' : 'door', type: c.kind === 'hall' ? 'hall' : (c.type || 'open'),
+      state: 'open', center: [r2(cx), r2(cz)], axis, headerY: DOOR_HEADER_Y, clearWidth: clear,
+      walkerFits: clear >= walkerWidth, mechsPass: passFor(clear, DOOR_HEADER_Y),
+    });
+  }
+  const ar = ROOM[3];
+  for (const [id, side] of [['blast-west', ar.x0], ['blast-east', ar.x1]]) {
+    doors.push({
+      id, kind: 'blast door', state: 'raised', center: [r2(side), 0], axis: 'x',
+      headerY: 5.3, clearWidth: 4.6, panelY: [3.5, 5.32],
+      floorPassageOpen: !hitsBand(side, 2.5, 0.0) && !hitsBand(side, 4.0, 0.0),
+      walkerFits: true, mechsPass: [],
+      note: 'Red arena blast panel is raised (hangs at y 3.5..5.32 over the doorway); the floor passage through the wall is open. Tall mechs must pass the clear span beside the panel.',
+    });
+  }
+  const realDoors = doors.filter((d) => d.kind === 'door');
+  const narrowest = Math.min(...realDoors.map((d) => d.clearWidth));
+  return {
+    note: 'Clear width is the free span across the passage measured from the collision shapes in the walking band every 0.5 m over the middle 60% of each link; mechsPass lists mechs whose turning-circle width (2 x radius) fits that span and whose height fits the 5.3 m header.',
+    walkerWidth, narrowestDoorWidth: r2(narrowest), doors,
+    mechsFitNarrowest: passFor(narrowest, DOOR_HEADER_Y),
+  };
+}
 function writeCollision() {
   const DOOR_HEADER_Y = 5.3; // addPortal headY
   const mechs = COL.mechs;
   const mechMaxHeight = Math.max(...mechs.map((m) => m.height));
   const mechMaxWidth = Math.max(...mechs.map((m) => 2 * m.radius));
+  const dc = doorClearance(DOOR_HEADER_Y);
   const data = {
     level: 'ironhold-mecha-depot-ring',
     generatedBy: 'build-ring3d.mjs',
@@ -1505,8 +1602,9 @@ function writeCollision() {
       mechMaxHeight: r2(mechMaxHeight), mechMaxWidth: r2(mechMaxWidth),
       heightMargin: r2(DOOR_HEADER_Y - mechMaxHeight),
       mechsPassDoorHeaders: mechMaxHeight <= DOOR_HEADER_Y,
-      note: 'Mech width is the full turning circle (2 x max radius). Door clear widths are not exported; check the portal posts in the collision boxes.',
+      note: 'Mech width is the full turning circle (2 x max radius). See doorClearance for measured door clear widths and the mechs that fit each link.',
     },
+    doorClearance: dc,
     mechs: mechs.map((m) => ({ ...m, width: r2(2 * m.radius) })),
     collision: {
       note: 'Axis-aligned boxes, oriented boxes (OBBs), cylinders and round-wall arcs that cross the walking band y = 0.45..2.6 m. Low floor trim under 0.45 m (step-over height) and overhead parts (headers, trusses, lights) are not included.',
@@ -1519,7 +1617,8 @@ function writeCollision() {
     },
   };
   fs.writeFileSync(COLLISION_FILE, JSON.stringify(data, null, 1) + '\n');
-  return { file: COLLISION_FILE, counts: data.collision.counts, clearance: data.clearance };
+  return { file: COLLISION_FILE, counts: data.collision.counts, clearance: data.clearance,
+    doorClearance: { doors: dc.doors.length, narrowestDoorWidth: dc.narrowestDoorWidth, mechsFitNarrowest: dc.mechsFitNarrowest.length } };
 }
 
 const merged = [

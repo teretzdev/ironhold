@@ -167,13 +167,34 @@ const data = {
   title: cfg.title, subtitle: cfg.subtitle,
   fogStart: cfg.fog[0], fogEnd: cfg.fog[1],
   zoneLights: (cfg.zoneLights || []).map((l) => ({ p: l.p, c: l.c, i: l.i })),
+  // one main lamp per zone + two softer fill lamps per zone (same as level-viewer.mjs)
+  fillLights: (() => {
+    const zw = cfg.zoneLight || {};
+    const out = [];
+    const offsets = zw.fillOffsets || [[-6.5, -6.0, 40], [6.5, 6.0, 40]];
+    for (const l of cfg.zoneLights || []) {
+      for (const [ox, oz, inten] of offsets) {
+        const cr = (l.c >> 16) & 255, cg = (l.c >> 8) & 255, cb = l.c & 255;
+        const mix = (v) => Math.round(v * 0.65 + 255 * 0.35);
+        out.push({
+          x: l.p[0] + ox, y: Math.min(l.p[1] - (zw.fillDrop ?? 0.4), zw.fillYMax ?? 4.4), z: l.p[2] + oz,
+          c: (mix(cr) << 16) | (mix(cg) << 8) | mix(cb), i: inten,
+          // Unity zone lamps use 55 m for the web mainRange 95 m; scale the fill range the same way
+          range: Math.round(((zw.fillRange ?? 28) * 55) / (zw.mainRange ?? 95)),
+        });
+      }
+    }
+    return out;
+  })(),
+  mechNames: cfg.mechNames || [],
   cams, defaultCam: cfg.defaultCam || (cams[0] && cams[0].key),
-  rooms: cfg.rooms || [], doors: cfg.doors || [],
+  rooms: cfg.rooms || [], doors: (cfg.doors || []).map((d) => ({ ...d, shortName: d.short || d.name })),
   mechs: level.mechs || [],
   walkable: cfg.walkable || [], spawn: cfg.spawn || { x: 0, z: 0, yaw: 0 },
   walk: cfg.walk || { eye: 1.7, radius: 0.38, speed: 4, runSpeed: 8 },
   doorHeaderY: level.doorHeaderY ?? 5.3,
   clearance: level.clearance || {},
+  doorClearance: level.doorClearance || { doors: [], walkerWidth: 0.76, narrowestDoorWidth: 0, mechsFitNarrowest: [] },
   collision: {
     boxes: col.boxes || [], obbs: col.obbs || [], cylinders: col.cylinders || [], arcs: col.arcs || [],
   },
@@ -193,4 +214,4 @@ console.log('verts', totalVerts, 'tris', totalTris, 'bytes', fs.statSync(meshPat
 console.log('bounds min', bmin.map((v) => +v.toFixed(2)), 'max', bmax.map((v) => +v.toFixed(2)));
 console.log('color min', colorStat.min.map((v) => +v.toFixed(3)), 'max', colorStat.max.map((v) => +v.toFixed(3)), 'mean', colorStat.sum.map((v) => +(v / Math.max(1, colorStat.n)).toFixed(3)));
 console.log('textures', texNames.map((t) => t.name).join(', '));
-console.log('counts', JSON.stringify(data.counts), 'cams', cams.length, 'zoneLights', data.zoneLights.length);
+console.log('counts', JSON.stringify(data.counts), 'cams', cams.length, 'zoneLights', data.zoneLights.length, 'fillLights', data.fillLights.length, 'doors', data.doorClearance.doors.length);

@@ -11,12 +11,13 @@ built-in render pipeline, no extra packages.
 | Web viewer / repo | Unity project |
 | --- | --- |
 | `ironhold-mecha-depot-ring.glb` (150k verts, 4 materials, embedded atlas) | `Assets/Ring/Data/ring-mesh.bytes` → `Assets/Ring/Generated/RingMesh.asset` (168,208 verts, 84,104 tris, 4 submeshes) + `Assets/Ring/Textures/` |
-| `ring-viewer.config.mjs` (cams, rooms, doors, walkable, spawn, walk speed, zone lights, fog) | `Assets/Resources/ring-data.json` (read by `RingStore`) |
-| `ring-collision.json` (319 boxes, 1,493 obbs, 58 cylinders, 3 arcs) | same data in `ring-data.json`, used by `RingCollision` |
+| `ring-viewer.config.mjs` (cams, rooms, doors, walkable, spawn, walk speed, zone lights, fog, mech names) | `Assets/Resources/ring-data.json` (read by `RingStore`) |
+| `ring-collision.json` (319 boxes, 1,493 obbs, 58 cylinders, 3 arcs, `doorClearance`, `mechs`) | same data in `ring-data.json`, used by `RingCollision` and the labels |
 | `level-viewer.mjs` walk-through (floorAt, hitsShape, canStand, walk step) | `Assets/Scripts/RingCollision.cs` (`RingCollision`, `RingWalker`) — exact port |
 | viewer cameras / orbit / walk / HUD | `Assets/Scripts/RingViewController.cs` (cam presets, orbit, walk, OnGUI HUD) |
-| viewer shaders (glTF PBR + emissive + glass) | `Assets/Shaders/RingWorld.shader`, `RingSolid.shader`, `RingEmissive.shader`, `RingGlass.shader` |
-| viewer lighting (hemisphere, sun key, cool fill, warm rim, 14 zone lamps, linear fog) | `RingSceneBuilder.SetupEnvironment`: Trilight ambient, 3 directional lights, 14 point lights, linear fog 300..620 |
+| viewer room / door / mech labels, info cards, `L`, `T`, `Q` keys | `RingViewController.cs`: 51 labels (14 rooms, 19 doors, 18 mechs), click to jump and open the info card, surface map toggle, quality high / medium / low |
+| viewer shaders (glTF PBR + emissive + glass) | `Assets/Shaders/RingWorld.shader` (`_MapsOn` for the texture toggle), `RingSolid.shader`, `RingEmissive.shader`, `RingGlass.shader` |
+| viewer lighting (hemisphere, sun key, cool fill, warm rim, 14 zone lamps + 28 fill lamps, linear fog) | `RingSceneBuilder.SetupEnvironment`: Trilight ambient, 3 directional lights, 14 zone + 28 fill point lights, linear fog 300..620 |
 
 Mesh conversion: the GLB is decoded by `unity/tools/prepare-ring-unity.mjs`
 (KHR_mesh_quantization aware), node translation/scale is applied, X is negated
@@ -37,21 +38,37 @@ converts to Unity world positions only when it places objects:
 
 - `IRONHOLD MECHA DEPOT - RING LEVEL`
   - `Ring Model` — MeshFilter + MeshRenderer (RingWorld, RingEmissive, RingSolid, RingGlass)
-  - `Lighting` — Sun Key, Fill Cool, Rim Warm, Zone Light 1..14
+  - `Lighting` — Sun Key, Fill Cool, Rim Warm, Zone Light 1..14, Fill Light 1..28
   - `Main Camera` — Camera + AudioListener + `RingViewController` (starts on `overview`)
+
+Fill lamps come from `ring-viewer.config.mjs` `zoneLight.fillOffsets` (2 per
+zone, colour 0.65 zone + 0.35 white, y = min(zone y - 0.4, 4.4), web intensity
+70 → Unity 0.58). Unity zone lamps use range 55 m for the web 95 m; fill lamps
+use 41 m for the web 70 m. Pixel light count is 8.
 
 ## Controls
 
-- `[` `]` — previous / next camera preset (17 presets: topdown, overview, overview2, 14 eye views)
+- `[` `]` or HUD Prev / Next — previous / next camera preset (17 presets: topdown, overview, overview2, 14 eye views)
 - Mouse drag — orbit (in Orbit mode) or look (in Walk mode); wheel — orbit zoom
-- `W` — enter walk-through mode (first person, eye 1.7 m, radius 0.38 m, speed 4 m/s, Shift 8 m/s)
-- `O` — toggle orbit mode; `Esc` — back to camera presets
+- `W` — enter walk-through mode at the last position (spawn first time; first person, eye 1.7 m, radius 0.38 m, speed 4 m/s, Shift 8 m/s)
+- `O` — toggle orbit mode; `Esc` — close the info card, else back to camera presets
 - Walk: `WASD` / arrows move, left/right arrows turn, drag to look
-- HUD buttons: Walk, Orbit, Prev, Next, Cameras/Exit
+- `L` or HUD Labels — show / hide room, door and mech labels (doors under 75 m, mechs under 62 m, in Walk mode under 70 m); click a label to jump the camera there and open its info card (`X` or `Esc` closes it)
+- `T` or HUD Maps — surface maps on / off (base, normal, roughness)
+- `Q` or HUD Quality — high (soft shadows, fill lamps, maps) / medium (no shadows, fill lamps, maps) / low (no shadows, no fill lamps, no maps)
+- HUD buttons: Walk, Orbit, Prev, Next, Cameras/Exit, Labels, Maps, Quality
 
 ## Commands
 
 Run from the repo root (Git Bash on Windows):
+
+```bash
+# One script: build GLB + collision, web stills, Unity assets, scene, verifier, player, play test
+node rebuild-ring.mjs
+# options: --skip-renders  --skip-player  --profile (windowed frame profile)  --release (zip)
+```
+
+Individual steps:
 
 ```bash
 # 1. Regenerate Unity assets from the ring GLB, config and collision data
@@ -64,6 +81,7 @@ node unity/tools/prepare-ring-unity.mjs
   -logFile "$TEMP/unity-build.log"
 
 # 3. Run the checks and render screenshots to unity/IronholdRing/Screenshots
+#    (no -quit: the verifier exits the editor with code 1 when a check fails or a gap is found)
 "/c/Program Files/Unity/Hub/Editor/6000.3.29f1/Editor/Unity.exe" -batchmode \
   -projectPath "$(pwd -W)/unity/IronholdRing" \
   -executeMethod Ironhold.EditorTools.RingVerifier.RunChecks \
@@ -75,46 +93,76 @@ node unity/tools/prepare-ring-unity.mjs
   -executeMethod Ironhold.EditorTools.RingSceneBuilder.BuildWindowsPlayer \
   -logFile "$TEMP/unity-player.log"
 
-# 5. Optional: start the player in a set view, save a PNG and quit
-unity/IronholdRing/Build/IronholdRing.exe -batchmode -ringcam overview \
-  -ringshot "$TEMP/shot.png" -logFile "$TEMP/ring-player-run.log"
+# 5. Play test / profile / shots in the built player
+unity/IronholdRing/Build/IronholdRing.exe -batchmode -ringplaytest -logFile "$TEMP/ring-playtest.log"
+unity/IronholdRing/Build/IronholdRing.exe -ringprofile 240 -screen-fullscreen 0 -screen-width 1600 -screen-height 900 -logFile "$TEMP/ring-profile.log"
+unity/IronholdRing/Build/IronholdRing.exe -batchmode -ringcam overview -ringshot "$TEMP/shot.png" -logFile "$TEMP/ring-player-run.log"
 # walk start: -ringwalk <x> <z> <yaw>   orbit start: -ringorbit
+# full window with labels + card (needs a visible desktop): -ringuishot shot.png -ringlabel MEDBAY
 ```
 
 Or open `unity/IronholdRing` in Unity 6000.3.29f1 and use the `Ironhold` menu.
 
 ## Verification (run 2026-12-30)
 
-`RingVerifier.RunChecks`: **48 passed, 0 failed, 0 gaps**. The run exits with code 1 when a check fails or when a room or walk check is a gap (an isolated room).
+`RingVerifier.RunChecks`: **53 passed, 0 failed, 0 gaps**. The run exits with code 1 when a check fails or when a room or walk check is a gap (an isolated room).
 
-- Data: 319 boxes, 1,493 obbs, 58 cylinders, 3 arcs, 36 walkable shapes, 14 rooms, 19 doors.
-- Scene: 1 mesh renderer, camera, 3 directional + 14 point lights, 4 Ironhold shaders, mesh counts match.
+- Data: 319 boxes, 1,493 obbs, 58 cylinders, 3 arcs, 36 walkable shapes, 14 rooms, 19 doors, 28 fill lamps, 18 mech names, 19 door-clearance links (15 doors).
+- Scene: 1 mesh renderer, camera, 3 directional + 14 zone + 28 fill = 42 point lights, 4 Ironhold shaders, mesh counts match.
+- Door clearance: all 15 door links and hall-1 fit the 0.76 m walker; narrowest door door-8 3.38 m fits only the stripped mech; both blast doors are raised panels y 3.5..5.32 with the floor passage open at x = 25 and x = 70.
 - Flood fill parity with the JS reference: 352,940 reachable cells of 353,229 standable (JS: 352,985 of 353,274; small difference is float vs double rounding on cell edges). All 14 rooms connect to spawn.
 - Walker follows grid paths at 4 m/s from spawn to 14 rooms: pit, ring, arena, gallery, construction, maintenance, staging, practice, armory, warehouse, barracks, mess hall, medbay, command office.
 - Entrance stairs: 5 steps down to floor -0.55 m, stops at z = 29.93 (stairs end at 30.0).
 - Stops: pit east wall x = 19.33; gallery display-case glass z = -3.17 (glass at -3.55).
 - Screenshots rendered: overview, topdown, eye-pit, eye-ring, eye-gallery, eye-staging, walk-ring, walk-gallery, walk-stairs (in `unity/IronholdRing/Screenshots/`).
-- Windows player rebuilt (115 MB, 0 errors) with the fixed data and started in batch mode: `-ringwalk -37.5 8.0 3.14159` saved a PNG of the clear door-10 lane with no exceptions.
+- Windows player rebuilt (115,597,598 bytes, 0 errors) and run in batch mode:
+  - `-ringplaytest`: **31 passed, 0 failed**. Labels (51), fill lamps (28), `_MapsOn` material, camera next/prev, label projection and MEDBAY card, labels/texture/quality toggles, orbit, walk from spawn to MEDBAY, MESS HALL and COMMAND OFFICE through the door-10 lane, stairs, pit wall, glass, blast floor passage.
+  - `-ringprofile 240` (windowed, hidden 640x480 window in this session, Intel UHD 630, high): overview avg 0.31 ms / p95 0.34 ms / 3218 fps; walk-ring avg 0.31 ms / p95 0.33 ms / 3218 fps. See `unity/RELEASE.md` for the limits of this number.
 
-## Gallery shelf fix (2026-12-30)
+Release packaging and the play test details are in `unity/RELEASE.md`.
 
-The two gallery shelves in `build-ring3d.mjs` now stand west of the door-10
-opening (`x < -41`) instead of in front of it. Door-10 joins the gallery to the
-staff hallway, so the mess hall and medbay connect to spawn again. The ring
-GLB, `ring-collision.json`, the web renders and the Unity assets were rebuilt
-from the fixed `build-ring3d.mjs`. `render-ring.mjs` now sets camera presets
-without the viewer camera tween when it captures headless stills, and
-`RingVerifier` uses the new flood-fill reference numbers.
+## Door clearance, blast doors and mech pass (2026-12-30)
 
-## Known gaps (inherited from the source level, not from the Unity port)
+`build-ring3d.mjs` now measures each room link across its cross-section in the
+0.45..2.6 m collision band (`freeGap`, every 0.5 m over the middle 60 % of the
+link) and exports `doorClearance` into `ring-collision.json`, `ring-data.json`
+and the info cards:
 
-- The two arena blast doors (`blast-west`, `blast-east`) are closed at their
-  centres, as in the web data; 17 of 19 door centres are standable.
-- Not converted from the web viewer: 3D room labels / info cards, the texture
-  map toggles (`T`), the collision debug overlay (`C`), the fly/jump cameras,
-  and the 28 small fill lamps per zone (kept: 14 main zone lamps). Lighting
-  intensities are tuned by eye against the web renders, not physically matched.
-- Quality `?quality=low/high` switch is not ported; shadows are one soft
-  directional light with shadow distance 300 m, 6 pixel lights.
+| Link | Clear width | Mechs of 18 |
+| --- | --- | --- |
+| door-1, door-5, door-6 | 4.50 m | 7 |
+| door-14 | 4.52 m | 7 |
+| door-2, door-3, door-4, door-7, door-10 | 4.88 m | 7 |
+| door-9 | 4.90 m | 7 |
+| hall-1, door-11, door-12, door-13, door-15 | 4.98 m | 8 (adds phantom) |
+| door-8 | 3.38 m | 1 (stripped only) |
+| blast-west, blast-east | 4.60 m | 0 (panel at y 3.5..5.32) |
+| hall-2 | 0 m | split at x = -80 |
+
+Mech widths are the full turning circle (2 x max radius). The 7 that pass the
+4.5 m doors are IRONHOLD CHAMPION (4.28), VANGUARD-7 (4.12), VANGUARD-7 GALLERY
+(4.02), COLOSSUS FRAME (4.28), STRIPPED HULL (2.52), STAGED FRAME A (4.0) and
+STAGED FRAME B (4.28); PHANTOM STEALTH UNIT (4.98) also passes the 4.98 m links.
+The 10 wider mechs (5.04 to 7.12 m) pass no door.
+
+- Blast doors: both arena blast doors are raised red panels (y 3.5..5.32) over
+  an open floor passage; the walker passes underneath; tall mechs reach the
+  arena through door-2 and door-4.
+- Level finding, not changed in geometry: `hall-2` is split at x = -80 by the
+  door-9 tunnel side wall (`min [-80, 0, 10]`, `max [-79.55, 5.3, 20]`). The
+  west segment (staff barracks) is reached through door-9 from the practice
+  lane, the east segment through door-10 from the gallery.
+
+## Known gaps
+
+- Not converted from the web viewer: the collision debug overlay (`C`), the
+  fly/jump cameras, separate base / normal / roughness / emissive map switches
+  with the normal-strength slider, and deep links. `T` toggles all surface maps
+  together.
+- `-ringuishot` (full window with labels and card) needs a visible desktop
+  window; it could not be viewed in this headless session, so the OnGUI label
+  and card drawing is checked by data / projection / open-close checks only.
+- Lighting intensities are tuned by eye against the web renders (zone and fill
+  lamp ranges scaled by 55/95), not physically matched.
 - `unity/IronholdRing/Build/`, `Library/`, `Logs/`, `Temp/`, `UserSettings/`
-  are local only and ignored by git.
+  and `Build/Release/` are local only and ignored by git.

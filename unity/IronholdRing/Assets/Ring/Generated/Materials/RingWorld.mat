@@ -38,6 +38,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _BumpScale: 0.8
+    - _MapsOn: 1
     - _Metallic: 0.3
     m_Colors: []
   m_BuildTextureStacks: []
