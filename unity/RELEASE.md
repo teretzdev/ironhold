@@ -145,7 +145,8 @@ its turning circle (2 x max radius) fits `clearWidth` and its height fits
 | door-15 | 4.98 m | yes | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, PHANTOM STEALTH UNIT, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
 | hall-1 | 4.98 m | yes | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, PHANTOM STEALTH UNIT, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
 | hall-2 (staff hallway) | 4.18 m | yes | VANGUARD-7, VANGUARD-7 (GALLERY), STRIPPED HULL, STAGED FRAME A (SAW FIEND) |
-| blast-west, blast-east | no passage (`passage: false`) | no | none (parked panel) |
+| blast-west | no passage (`passage: false`) | no | none (parked panel) |
+| blast-east | no passage (`passage: false`) | no | none (parked panel) |
 
 Door info cards show the same list: `Mech pass: 7 of 18 mechs fit: IRONHOLD
 CHAMPION, ...` in the Unity card and in the web viewer card.

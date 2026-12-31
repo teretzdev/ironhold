@@ -103,7 +103,8 @@ Door clear widths and the mechs that fit (2026-12-31, full height from the 0.45 
 | door-15 | 4.98 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, PHANTOM STEALTH UNIT, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
 | hall-1 | 4.98 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, PHANTOM STEALTH UNIT, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
 | hall-2 | 4.18 m | VANGUARD-7, VANGUARD-7 (GALLERY), STRIPPED HULL, STAGED FRAME A (SAW FIEND) |
-| blast-west, blast-east | no passage | none (parked panel) |
+| blast-west | no passage | none (parked panel) |
+| blast-east | no passage | none (parked panel) |
 
 Mech widths: champion 4.28, vanguard 4.12, vanguard gallery 4.02, colossus 4.28, phantom 4.98, stripped 2.52, stagedA 4.0, stagedB 4.28. The 10 wider mechs (5.04..7.12 m) fit no door. `hall-2` is open end to end from x = -105 to -20: door-9 and door-10 tunnel walls stop at the hallway and the hall north wall is closed behind them. The 4.18 m hall-2 width comes from the wall pilasters along the hallway.
 

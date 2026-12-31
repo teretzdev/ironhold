@@ -153,7 +153,8 @@ Mechs that fit each link (of 18), in card and label name order:
 | door-15 | 4.98 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, PHANTOM STEALTH UNIT, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
 | hall-1 | 4.98 m | IRONHOLD CHAMPION, VANGUARD-7, VANGUARD-7 (GALLERY), COLOSSUS FRAME, PHANTOM STEALTH UNIT, STRIPPED HULL, STAGED FRAME A (SAW FIEND), STAGED FRAME B (FIRESTORM) |
 | hall-2 (staff hallway) | 4.18 m | VANGUARD-7, VANGUARD-7 (GALLERY), STRIPPED HULL, STAGED FRAME A (SAW FIEND) |
-| blast-west, blast-east | no passage (`passage: false`) | none (parked panel) |
+| blast-west | no passage (`passage: false`) | none (parked panel) |
+| blast-east | no passage (`passage: false`) | none (parked panel) |
 
 Mech widths are the full turning circle (2 x max radius). The 7 that pass the
 4.5 m doors are IRONHOLD CHAMPION (4.28), VANGUARD-7 (4.12), VANGUARD-7 GALLERY
